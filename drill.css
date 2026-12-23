@@ -12,7 +12,7 @@
 /* パソコンでは、答えのボタンまで1画面に入るよう、上の絵の高さを画面の高さから決める */
 @media (min-width: 701px) {
   .drill .scene-frame { width: min(860px, 100%); } .drill .scene-stage { height: clamp(176px, calc(100dvh - 520px), 440px); } .drill .scene-stage canvas { height: 100%; object-fit: fill; }
-  .drill .scene-actor { width: auto; height: 92%; } .drill .scene-fig { left: 50%; top: 5%; width: auto; height: 78%; aspect-ratio: 2; transform: translateX(-50%); }
+  .drill .scene-actor.left, .drill .scene-actor.right { height: 88%; } .drill .scene-fig { left: 50%; top: 5%; width: auto; height: 78%; aspect-ratio: 2; transform: translateX(-50%); }
   .drill .keys.few { grid-template-columns: repeat(12, 1fr); } .drill .scene-box.asking { padding: 10px 22px 12px; }
 }
 @media (min-width: 701px) and (max-height: 860px) { .drill .work-now .keys button { min-height: 36px; } .drill .scene-choice.work { gap: 6px; margin-top: 0; } .drill .asking .scene-text { margin: 0; min-height: 0; } .drill .asking .scene-name { display: none; } }

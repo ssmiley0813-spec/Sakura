@@ -6,33 +6,33 @@
 const has = q => !!document.querySelector(q);
 const GUIDES = {
   course: { title: "科目のえらび方", on: "course", open: () => go("course", {}, true), steps: [
-    ["[data-course]", ["mio", "4つの科目が、それぞれ別の旅になってる。迷ったら、数学Ⅰから始めよう。あとで変えるときは、ロードマップの左下にある科目の名前を押してね。"]] ] },
-  home: { title: "船内のきほん", on: "home", when: () => has(".cockpit"), also: ["sound"], open: () => go("home", { room: 0 }, true), steps: [
-    [".ship", ["mio", "ここは ORBIT の船内、私たちのホームだよ。旅に出るときも、帰ってくるときも、ここからだ。", "smile"]],
-    ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできマス〜。静かな場所でも安心デス。"]],
-    [".win [data-nav=map]", ["mio", "準備ができたら、ここから星図へ出発しよう。"]] ] },
+    ["[data-course]", ["mio", "4つの科目が、それぞれ別の旅になってる。迷ったら、数学Ⅰから始めよう。物語も、そこから始まるよ。あとで変えるときは、ロードマップの左下にある科目の名前を押してね。"]] ] },
+  home: { title: "秘密基地のきほん", on: "home", when: () => has(".cockpit"), also: ["sound"], open: () => go("home", { room: 0 }, true), steps: [
+    [".ship", ["mio", "ここは秘密基地「ORBIT」。木の上にある、私たちの家みたいな場所だよ。出かけるときも、帰ってくるときも、ここから。", "smile"]],
+    ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできますも。静かな場所でも安心ですも。"]],
+    [".win [data-nav=map]", ["mio", "準備ができたら、ここから地図へ出発しよう。"]] ] },
   edit: { title: "もようがえ", on: "home", when: () => has(".ship.editing"), open: async () => { await go("home", { room: 0 }, true); Home.click({ home: "edit" }); }, steps: [
-    [".goods-grid", ["ao", "飾りたい品物をえらんで、光ったマスをタップすると置けるよ。どこに飾ろうかな？", "smile"]],
+    [".goods-grid", ["ao", "飾りたい品物をえらんで、光ったますをタップすると置けるよ。どこに飾ろうかな？", "smile"]],
     [".ship", ["mio", "置いた家具をタップすると、動かす、向きを変える、しまう、ができる。何度やり直してもいいからね。"]],
-    ["[data-home=done]", ["roku", "終わったら「できた！」デス〜。置いた場所は、自動でセーブされマス。"]] ] },
+    ["[data-home=done]", ["roku", "終わったら「できた！」ですも。置いた場所は、自動でセーブされますも。"]] ] },
   rooms: { title: "増える部屋", on: "home", when: () => state.done.length && has(".room-tabs"), open: () => go("home", { room: 0 }, true), steps: [
-    [".room-tabs", ["roku", "科目の任務をぜんぶ解決すると、船の部屋が1つ増えマス〜。鍵のついたボタンを押すと、どんな部屋か、のぞけマスヨ。"]] ] },
+    [".room-tabs", ["roku", "科目の任務をぜんぶ解決すると、基地の部屋が1つ増えますも。鍵のついたボタンを押すと、どんな部屋か、のぞけますも。"]] ] },
   save: { title: "セーブと引き継ぎ", on: "home", when: () => state.done.length, open: () => go("home", { room: 0 }, true), steps: [
     [".save-btn", ["mio", "任務を解決したり、買い物をしたりすると、自動でセーブされる。自分で残したいときは、このボタンだよ。"]],
     ["#tabs [data-nav=log]", ["mio", "データは3つまで持てる。別の端末に引き継ぐときは、「記録」のいちばん下から、セーブデータの一覧を開いてね。"]] ] },
   sound: { title: "音の入り切り", on: "home", open: () => go("home", { room: 0 }, true), steps: [
-    ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできマス〜。音の大きさは「記録」で変えられマス。"]] ] },
-  map: { title: "星図の見方", on: "map", also: ["chip", "back"], open: () => go("map", { pick: here() }, true), steps: [
-    ["#roadmap", ["mio", "上にあるのが旅のロードマップ。宇宙船のしるしが、いまいる場所だよ。「つづきへ」を押すと、次の任務がある惑星へすぐ行ける。"]],
-    ["[data-land]", ["ao", "惑星をタップすると、困りごとが見られる！ 行き先が決まったら、このボタンか、もう一度タップで着陸しよう！ どの星から行ってもいいんだって。", "smile"]] ] },
-  back: { title: "惑星への行き方", on: "map", open: () => go("map", { pick: here() }, true), steps: [
-    [".resume, #roadmap", ["mio", "惑星へは、この星図から行くようになったよ。続きの任務なら、「つづきへ」ですぐに行ける。"]] ] },
+    ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできますも。音の大きさは「記録」で変えられますも。"]] ] },
+  map: { title: "地図の見方", on: "map", also: ["chip", "back"], open: () => go("map", { pick: here() }, true), steps: [
+    ["#roadmap", ["mio", "上にあるのが冒険のロードマップ。小さい{name}が立っている所が、いまいる場所だよ。「つづきへ」を押すと、次の任務がある町へすぐ行ける。"]],
+    ["[data-land]", ["ao", "町をタップすると、困りごとが見られる！ 行き先が決まったら、このボタンか、もう一度タップで出発しよう！ どの町から行ってもいいんだって。", "smile"]] ] },
+  back: { title: "町への行き方", on: "map", open: () => go("map", { pick: here() }, true), steps: [
+    [".resume, #roadmap", ["mio", "町へは、この地図から行くようになったよ。続きの任務なら、「つづきへ」ですぐに行ける。"]] ] },
   chip: { title: "科目の変え方", on: "map", when: () => !state.guides.includes("course"), open: () => go("map", { pick: here() }, true), steps: [
-    [".course-chip", ["mio", "旅先に、数学A、Ⅱ、Bが増えたよ。科目を変えるときは、ここを押してね。名前もコインも、そのまま持っていける。", "smile"]] ] },
+    [".course-chip", ["mio", "冒険の行き先は、数学A、Ⅱ、Bもあるよ。科目を変えるときは、ここを押してね。名前もコインも、そのまま持っていける。", "smile"]] ] },
   planet: { title: "任務と★", on: "planet", also: ["star"], open: () => go("planet", { ci: here() }, true), steps: [
     [".mission-row.next, .mission-row", ["ao", "困ってる人がいるみたい。「次はここ！」の任務をタップして、話を聞きに行こう！", "smile"]],
     [".lv-guide", ["mio", "★は難しさの目安だよ。★1つから慣らして、力がついたら★3つに挑戦しよう。"]],
-    [".to-map", ["roku", "ほかの惑星へ行くときは、ここから星図にもどれマス〜。下の「星図」でも、だいじょうぶデス。"]] ] },
+    [".to-map", ["roku", "ほかの町へ行くときは、ここから地図にもどれますも。下の「地図」でも、だいじょうぶですも。"]] ] },
   formula: { title: "公式ヒントと公式集", on: "planet", open: () => go("planet", { ci: here() }, true), steps: [
     [".mission-row.next, .mission-row", ["mio", "公式を忘れても大丈夫。問題の画面の上にある「公式ヒント」を押すと、使う公式と例が見られるよ。何度見ても、XPは減らないからね。"]],
     [".book-link", ["mio", "ぜんぶの公式をまとめて見返したいときは、この「公式集」を開いてね。「データ」の画面からも開けるよ。"]] ] },
@@ -40,27 +40,27 @@ const GUIDES = {
     [".lv-guide", ["mio", "任務に、難しさの目安の★がついたよ。★1つから慣らして、力がついたら★3つに挑戦しよう。"]] ] },
   mode: { title: "問題の解き方", on: "planet", when: () => has(".mode-card"), open: () => go("planet", { ci: 0 }, true), steps: [
     [".mode-card", ["mio", "同じ問題を、3つの解き方から選べるよ。迷ったら「きほん」。1歩ずつ、いっしょに進もう。", "smile"]],
-    [".mode-card", ["roku", "慣れたら「ひょうじゅん」や「チャレンジ」もどうゾ〜。問題のとちゅうでも変えられマス。もらえるコインは、どれも同じデス。"]] ] },
+    [".mode-card", ["roku", "慣れたら「ひょうじゅん」や「チャレンジ」もどうぞも。問題のとちゅうでも変えられますも。もらえるコインは、どれも同じですも。"]] ] },
   coin: { title: "コインとお店", on: "planet", when: () => state.done.length, open: () => go("planet", { ci: here() }, true), steps: [
-    ["#coinLabel", ["roku", "任務を解決すると、XPといっしょにコインがたまりマス〜。使っても、XPは減りマセン。"]],
-    [".shop-link", ["ao", "コインはお店で使えるんだって！ 船内に飾るもの、さがしに行こう！", "smile"]] ] },
+    ["#coinLabel", ["roku", "任務を解決すると、XPといっしょにコインがたまりますも。使っても、XPは減りませんも。"]],
+    [".shop-link", ["ao", "コインはお店で使えるんだって！ 町ごとに、ちがうお店があるよ。秘密基地に飾るもの、さがしに行こう！", "smile"]] ] },
   shop: { title: "買い物のしかた", on: "shop", open: () => go("shop", { ci: Home.shopOf(here()) }, true), steps: [
-    [".shelf li", ["roku", "ほしい品物のボタンを押すと買えマス〜。買った品物は「船内で飾る」から、すぐに置けマスヨ。"]],
-    [".shelf li:has(.rare)", ["mio", "「限定品」は、その店がある惑星の任務をぜんぶ解決すると買えるよ。がんばったごほうびだね。"]] ] },
+    [".shelf li", ["roku", "ほしい品物のボタンを押すと買えますも。買った品物は「秘密基地で飾る」から、すぐに置けますも。"]],
+    [".shelf li:has(.rare)", ["mio", "「限定品」は、その店がある町の任務をぜんぶ解決すると買えるよ。がんばったごほうびだね。"]] ] },
   lab: { title: "ラボのえらび方", on: "lab", when: () => has(".lab-card"), open: () => go("lab", {}, true), steps: [
-    [".lab-card", ["roku", "ラボは、図をさわって遊ぶ場所デス〜。任務を解決していなくても、ぜんぶ使えマス。気になるカードをタップしてクダサイ。"]] ] },
+    [".lab-card", ["roku", "ラボは、図をさわって遊ぶ場所ですも。任務を解決していなくても、ぜんぶ使えますも。気になるカードをタップしてくださいも。"]] ] },
   labroom: { title: "ラボの動かし方", on: "lab", when: () => has(".lab-room"), open: () => go("lab", { lab: Labs.LABS[0].id }, true), steps: [
     [".lab-stage", ["ao", "オレンジのつまみを動かしてみて！ 式と値も、いっしょに変わるよ。", "smile"]],
     [".lab-goal", ["mio", "お題は3つ。できると「発見」が1つもらえるよ。計算しなくても大丈夫。まずは動かして、感じをつかんでみよう。"]] ] },
   db: { title: DB.name, on: "quest", when: () => has("#dbList"), open: () => go("quest", {}, true), steps: [
-    [".db-card", ["roku", `任務を1つ解決すると、カードが1枚開きマス〜。その数学が、地球のどこで使われているかを読めマス。下の「${DB.tab}」に NEW が付いたら、増えた合図デス。`]],
-    [".db-find", ["roku", "カードが増えたら、ことばや分野でさがせマス。ワタシのじまんの検索デス！"]] ] },
+    [".db-card", ["roku", `任務を1つ解決すると、カードが1枚開きますも。その数学が、世の中のどこで使われているかを読めますも。下の「${DB.tab}」に NEW が付いたら、増えた合図ですも。`]],
+    [".db-find", ["roku", "カードが増えたら、ことばや分野でさがせますも。ケモンのじまんの検索ですも！"]] ] },
   log: { title: "記録でできること", on: "log", open: () => go("log", {}, true), steps: [
     [".profile", ["mio", "名前と見た目は、ここでいつでも変えられるよ。"]],
-    ["#guideList", ["roku", "ワタシたちの案内を忘れたら、ここから何度でも見返してクダサイ〜。"]] ] },
+    ["#guideList", ["roku", "ケモンたちの案内を忘れたら、ここから何度でも見返してくださいも。"]] ] },
   saves: { title: "セーブデータの使い方", on: "save", when: () => state.player, open: () => go("save", { from: "log" }, true), steps: [
     [".slot", ["mio", "データは3つ。「はじめから」や「消す」を押すと、前の記録はもどせない。きょうだいや友だちと使うときは、別のデータにしてね。"]],
-    [".save-in", ["roku", "別の端末へ引っこすときは、前の端末で「書き出す」、新しい端末でここに読み込みマス〜。"]] ] }
+    [".save-in", ["roku", "別の端末へ引っこすときは、前の端末で「書き出す」、新しい端末でここに読み込みますも。"]] ] }
 };
 
 const Guide = (() => {
@@ -119,7 +119,7 @@ const Guide = (() => {
   function next() { if (now || has("dialog[open]")) return; for (const [id, g] of Object.entries(GUIDES)) if (g.on === screen && !state.guides.includes(id) && (!g.when || g.when()) && start(id)) return; }
   const on = () => !!now;
   async function again(id) { if (busy) return; close(); await GUIDES[id].open(); start(id); }
-  const panel = () => `<section class="win" id="guideList"><h2 class="win-head">案内を見返す</h2><div class="win-body"><p>えらぶと、その画面を開いて、もう一度案内します。船を直すチュートリアルは、下の航海日誌から見られます。</p><div class="guide-list">${Object.entries(GUIDES).filter(([id]) => !["sound", "star", "chip", "back"].includes(id)).map(([id, g]) => `<button class="btn sub" data-guide="${id}">${g.title}</button>`).join("")}</div></div></section>`;
+  const panel = () => `<section class="win" id="guideList"><h2 class="win-head">案内を見返す</h2><div class="win-body"><p>えらぶと、その画面を開いて、もう一度案内します。秘密基地を直すチュートリアルは、下の冒険日記から見られます。</p><div class="guide-list">${Object.entries(GUIDES).filter(([id]) => !["sound", "star", "chip", "back"].includes(id)).map(([id, g]) => `<button class="btn sub" data-guide="${id}">${g.title}</button>`).join("")}</div></div></section>`;
   function click(d) { if (d.guide) { again(d.guide); return true; } if (d.coach !== undefined) { show(Number(d.coach)); return true; } return false; }
   document.addEventListener("keydown", e => { if (e.key === "Escape" && now && !has("dialog[open]")) close(); });
   return { next, close, on, panel, click };

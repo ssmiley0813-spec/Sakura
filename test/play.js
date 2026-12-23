@@ -3,7 +3,7 @@
 const {chromium}=require('playwright');const [,,MODE,KEY,SHOT,W,H]=process.argv;
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:+W||390,height:+H||844},deviceScaleFactor:SHOT?2:1,reducedMotion:SHOT?"no-preference":"reduce"});
 const errs=[];p.on("pageerror",e=>errs.push(e.message));p.on("console",m=>m.type()=="error"&&!/ERR_|Failed to load/.test(m.text())&&errs.push(m.text()));
-await p.addInitScript(m=>{if(!localStorage.getItem("orbit-math-state"))localStorage.setItem("orbit-math-state",JSON.stringify({done:[],cleared:[],xp:0,log:[],scenes:["prologue","tutorial","depart","open0"],guides:["home","map","planet","star","coin","mode","save","db"],story:3,course:0,mode:m,player:{name:"アオ",body:"girl"}}))},+MODE);
+await p.addInitScript(m=>{if(!localStorage.getItem("orbit-math-state"))localStorage.setItem("orbit-math-state",JSON.stringify({done:[],cleared:[],xp:0,log:[],scenes:["prologue","tutorial","depart","open0"],guides:["home","map","planet","star","coin","mode","save","db"],story:4,course:0,mode:m,player:{name:"アオ",body:"girl"}}))},+MODE);
 await p.goto(process.env.SITE||"file://"+require("path").resolve(__dirname,"../index.html"));await p.waitForTimeout(300);
 const [ci,li]=KEY.split("-").map(Number);await p.evaluate(ci=>go("planet",{ci},true),ci);await p.waitForTimeout(700);
 await p.evaluate(([ci,li])=>{startMission(ci,li)},[ci,li]);await p.waitForTimeout(200);

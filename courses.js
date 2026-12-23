@@ -1,11 +1,11 @@
 /* 科目の一覧と、科目を足すための道具。数学Ⅰの中身は lessons.js、quiz.js、planets.js、talks.js、figures.js、scenario.js。
    数学A、数学Ⅱ、数学Bの中身は、科目ごとに1つのファイル(course-a.js、course-2.js、course-b.js)にまとめてある。
-   from=最初の惑星の番号(修了の記録に使うので変えない)  size=惑星の数  token=集める物  goal=ゴールの名前  open / end=最初と最後の場面(SCENES の名前) */
+   from=最初の町の番号(修了の記録に使うので変えない)  size=町の数  token=集める物  goal=ゴールの名前  open / end=最初と最後の場面(SCENES の名前) */
 const COURSES = [
-  { name: "数学Ⅰ", chart: "帰還の星図", from: 0, size: 5, token: "かけら", goal: "帰還", open: "depart", end: "ending", ready: true, text: "まっ白になった星図のかけらを集めて、帰り道を見つける旅。はじめての人におすすめ。", units: ["数と式", "集合と論証", "2次関数", "図形と計量", "データの分析"] },
-  { name: "数学A", chart: "星まつりの星図", from: 5, size: 3, token: "まつりの灯", goal: "星まつり", open: "departA", end: "endingA", text: "消えてしまった「星まつり」の灯を、3つの星でともしなおす旅。", units: ["図形の性質", "場合の数と確率", "数学と人間の活動"] },
-  { name: "数学Ⅱ", chart: "深宇宙の星図", from: 8, size: 5, token: "ゲートの鍵", goal: "星の門", open: "depart2", end: "ending2", text: "だれも行ったことのない深宇宙へ。5つの鍵で、星の門をひらく旅。", units: ["いろいろな式", "図形と方程式", "指数関数・対数関数", "三角関数", "微分・積分の考え"] },
-  { name: "数学B", chart: "未来の星図", from: 13, size: 3, token: "町の設計図", goal: "未来の町", open: "departB", end: "endingB", text: "まだない町の未来を予想して、みんなが暮らす星をつくる旅。", units: ["数列", "統計的な推測", "数学と社会生活"] }
+  { name: "数学Ⅰ", chart: "夏の、なぜのかけら", from: 0, size: 5, token: "かけら", goal: "灯台の丘", open: "depart", end: "ending", ready: true, text: "夏の夜、空からきた「ナゼナシ」が、みんなの「なぜ」を食べてしまった。5つの町で、なぜのかけらを集める冒険。はじめての人におすすめ。", units: ["数と式", "集合と論証", "2次関数", "図形と計量", "データの分析"] },
+  { name: "数学A", chart: "秋の、星まつり", from: 5, size: 3, token: "かけら", goal: "星まつり", open: "departA", end: "endingA", text: "星まつりの灯が、むらさきの影に食べられた。3つの町でかけらを集めて、灯をともしなおす冒険。", units: ["図形の性質", "場合の数と確率", "数学と人間の活動"] },
+  { name: "数学Ⅱ", chart: "あれから数年、星の門", from: 8, size: 5, token: "かけら", goal: "星の門", open: "depart2", end: "ending2", text: "{name}たちは大きくなった。ナゼナシも、大きくなって帰ってきた。5つのかけらで星の門をひらき、ナゼナシに会いにいく冒険。", units: ["いろいろな式", "図形と方程式", "指数関数・対数関数", "三角関数", "微分・積分の考え"] },
+  { name: "数学B", chart: "食べられた、あした", from: 13, size: 3, token: "かけら", goal: "あしたの町", open: "departB", end: "endingB", text: "ねむるナゼナシのわるい夢が、みんなの「あした」を食べてしまう。3つのかけらを集めて、まだない町を作る冒険。", units: ["数列", "統計的な推測", "数学と社会生活"] }
 ];
 const planetsOf = k => Array.from({ length: COURSES[k].size }, (_, i) => COURSES[k].from + i);
 const courseOf = ci => COURSES.findIndex(c => ci >= c.from && ci < c.from + c.size);

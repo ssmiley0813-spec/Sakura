@@ -4,15 +4,62 @@ const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const atoms = s => (s.match(/\$[^$]+\$|[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[0] === "$" && a.length > 2 ? MathText.html(a) : a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
 const rich = s => atoms(s).join("");
 const plain = s => (s.includes("$") ? MathText.read(s) : s).replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
-const imgSrc = name => `assets/${name}.png?v=s1223214514`;
-const faceName = (who, face) => CAST[who].faces[face] || CAST[who].faces.normal;
-const faceSrc = (who, face) => imgSrc(faceName(who, face));                                 // 立ち絵
-const iconSrc = (who, face) => imgSrc(faceName(who, face) + (CAST[who].icon ? "-face" : "")); // 会話の横に出す顔
+const imgSrc = name => `assets/${name}.png?v=k1224a`;
+const faceSrc = who => who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who));                         // 立ち絵
+const iconSrc = who => who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
+const EMOTE = { smile: "♪", shock: "！", serious: "…" }; // 表情のしるし
+const emote = face => EMOTE[face] ? `<i class="emote ${face}" aria-hidden="true">${EMOTE[face]}</i>` : "";
 const sprites = {}; // キャンバスに描く小さな絵
 const sprite = name => { if (!sprites[name]) { sprites[name] = new Image(); sprites[name].src = imgSrc(name); } return sprites[name]; };
+const heroSprite = () => `${era}-${CAST.ao.art}-s`; // 「いまここ」の目印
 function talkRow([who, text, face]) {
-  return `<div class="talk-row"><img src="${iconSrc(who, face)}" alt=""><div style="--who:${CAST[who].color}"><b>${safe(CAST[who].name)}</b><p>${safe(say(text))}</p></div></div>`;
+  const p = whoIs(who); return `<div class="talk-row"><span class="talk-face"><img src="${iconSrc(who)}" alt="">${emote(face)}</span><div style="--who:${p.color}"><b>${safe(p.name)}</b><p>${safe(say(text))}</p></div></div>`;
 }
+
+/* 町の人の絵。名前から髪形や服の色を決めて、40×72 のドット絵にする。名前のことば(おじいさん、少年など)で年ごろも変わる */
+const Folk = (() => {
+  const W = 40, H = 72, made = {};
+  const SKIN = [["#ffdcb8", "#eab48a"], ["#f3c79c", "#d79f70"], ["#ffe6cf", "#efbf9f"], ["#d9a273", "#b87f52"]];
+  const HAIR = [["#3a2f45", "#59496a"], ["#6b4226", "#8f5e38"], ["#a4632c", "#c98644"], ["#23324f", "#3b5078"], ["#7d3340", "#a14d58"]];
+  const WEAR = [["#d9574f", "#a83c3c"], ["#3f8fc4", "#2c6b98"], ["#4fa06a", "#37784d"], ["#e0a03a", "#b27a22"], ["#8a6cc0", "#664c98"], ["#e58a5a", "#b9643a"], ["#5b8f97", "#3f6c74"]];
+  const PANTS = ["#3f4a6b", "#5a4636", "#4a5a48", "#6b5a7a"];
+  const kindOf = n => /ラジオ/.test(n) ? "radio" : /おじいさん|老人|名人|番人|職人|おやかた|親方/.test(n) ? "old" : /おばあさん/.test(n) ? "granny" : /おばさん|おかみ|園長|おねえさん|娘|人$/.test(n) ? "woman" : /少年|ぼうや|子$|むすこ|ふたご|新人|親子/.test(n) ? "kid" : "man";
+  function radio(g) {
+    const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+    R("#8a5632", 5, 12, 30, 22); R("#b5794a", 7, 14, 26, 18); R("#4a2f22", 9, 16, 12, 14); for (let y = 17; y < 30; y += 3) R("#d9a066", 10, y, 10, 1); R("#ffe9a8", 23, 17, 8, 5); R("#d9574f", 26, 17, 1, 5); R("#f4ead8", 23, 25, 3, 3); R("#f4ead8", 28, 25, 3, 3); for (let k = 0; k < 9; k++) R("#5b6387", 27 + k * .6, 12 - k, 1, 1);
+  }
+  function draw(name) {
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), n = seedOf(name), kind = kindOf(name), at = (list, k) => list[Math.floor(n / k) % list.length];
+    const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }, oval = (c, cx, cy, rx, ry) => { for (let y = -ry; y <= ry; y++) { const q = Math.round(rx * Math.sqrt(1 - (y / (ry + .5)) ** 2)); R(c, cx - q, cy + y, q * 2, 1); } };
+    if (kind === "radio") radio(g); else {
+      const [sk, sd] = at(SKIN, 1), gray = kind === "old" || kind === "granny", [h1, h2] = gray ? ["#c9c4d4", "#efecf6"] : at(HAIR, 3), [w1, w2] = at(WEAR, 11), pants = at(PANTS, 5), kid = kind === "kid", lady = kind === "woman" || kind === "granny", d = kid ? 14 : 0, hat = !lady && at([0, 1, 2, 0], 17);
+      const top = 4 + d, hy = top + 13; // 頭の上、頭の中心
+      // 足、体、うで
+      if (lady) { R(sk, 14, 60, 4, 7); R(sk, 22, 60, 4, 7); for (let y = 0; y < 27; y++) R(y > 22 ? w2 : w1, 11 - y * .16, 36 + y, 18 + Math.round(y * .32), 1); R(w2, 25, 40, 4, 22); } else { R(pants, 13, 54, 6, 13); R(pants, 21, 54, 6, 13); const b = 33 + d; R(w1, 11, b, 18, 57 - b); R(w2, 25, b + 1, 4, 56 - b); }
+      R("#4a352c", 12, 66, 7, 4); R("#4a352c", 21, 66, 7, 4);
+      const b = 34 + (kid ? d : 0), arm = kid ? 12 : 17; R(w1, 7, b, 5, arm); R(w2, 28, b, 5, arm); R(sk, 7, b + arm, 5, 4); R(sd, 28, b + arm, 5, 4);
+      if (n % 3 === 0) { R("#f6efe2", 14, b + 5, 12, lady ? 21 : 57 - b - 7); R("#d8cfc0", 24, b + 5, 2, lady ? 21 : 57 - b - 7); } else if (n % 3 === 1) { R("#fff3cf", 17, b, 6, 3); R("#fff3cf", 19, b + 3, 2, 3); }
+      // 頭
+      if (lady) oval(h1, 20, hy + 2, 14, 14); if (kind === "granny" || (kind === "woman" && n % 2)) { oval(h1, 20, top - 1, 5, 4); R(h2, 17, top - 3, 4, 2); }
+      oval(sk, 20, hy + 2, 12, 12); R(sd, 9, hy + 10, 22, 2); oval(sk, 20, hy + 3, 11, 10); R(sk, 7, hy + 2, 3, 5); R(sd, 30, hy + 2, 3, 5);
+      if (kind === "old" && n % 2) { R(h1, 7, hy - 3, 4, 7); R(h1, 29, hy - 3, 4, 7); R("#ffffff", 15, top + 3, 5, 2); } else { for (let y = 0; y < 10; y++) { const q = Math.round(13 * Math.sqrt(1 - ((10 - y) / 13) ** 2 * .9)); R(h1, 20 - q, top + y - 1, q * 2, 1); } R(h1, 7, top + 8, 4, lady ? 14 : 6); R(h1, 29, top + 8, 4, lady ? 14 : 6); for (const x of n % 2 ? [11, 18, 25] : [13, 21]) R(h1, x, top + 9, 5, 3); R(h2, 13, top + 1, 9, 2); R(h2, 11, top + 3, 4, 2); }
+      if (hat === 1) { R(w2, 8, top + 5, 24, 3); for (let y = 0; y < 8; y++) R(w1, 11 - (y > 3), top - 2 + y, 18 + (y > 3) * 2, 1); R(w1, 6, top + 7, 28, 2); } if (hat === 2) { R("#f4ead8", 9, top + 5, 22, 3); R("#d8495a", 9, top + 7, 22, 1); }
+      // 顔
+      const ey = hy + 3; R("#2b2140", 14, ey, 3, 4); R("#2b2140", 23, ey, 3, 4); R("#fff", 14, ey, 1, 1); R("#fff", 23, ey, 1, 1); R("#f29a86", 11, ey + 5, 3, 2); R("#f29a86", 26, ey + 5, 3, 2); R("#b5645a", 18, ey + 7, 4, 1);
+      if (kind === "old") { R(h2, 13, ey - 3, 5, 2); R(h2, 22, ey - 3, 5, 2); oval(h2, 20, ey + 9, 8, 3); R(h1, 15, ey + 11, 10, 1); R("#b5645a", 18, ey + 7, 4, 1); } else if (kind === "man" && n % 5 < 2) { R(h1, 14, ey + 6, 5, 2); R(h1, 21, ey + 6, 5, 2); }
+      if (n % 4 === 2) { const k = "#4a4468"; for (const x of [12, 21]) { R(k, x, ey - 1, 7, 1); R(k, x, ey + 4, 7, 1); R(k, x, ey, 1, 4); R(k, x + 6, ey, 1, 4); } R(k, 19, ey + 1, 2, 1); }
+    }
+    const im = g.getImageData(0, 0, W, H), on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && im.data[(y * W + x) * 4 + 3] > 0; // ふちどり
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) R("#2b2140", x, y, 1, 1);
+    return cv;
+  }
+  const canvas = name => made[name] ||= draw(name), urls = {};
+  function src(name, face) {
+    const id = name + (face ? "|f" : ""); if (urls[id]) return urls[id]; const cv = canvas(name); if (!face) return urls[id] = cv.toDataURL();
+    const f = document.createElement("canvas"); f.width = f.height = 38; f.getContext("2d").drawImage(cv, 1, kindOf(name) === "kid" ? 14 : 1, 38, 38, 0, 0, 38, 38); return urls[id] = f.toDataURL();
+  }
+  return { src, canvas };
+})();
 
 const Scene = (() => {
   const W = 320, H = 180;
@@ -25,18 +72,29 @@ const Scene = (() => {
   function text(col, s, x, y, size = 10) { c.fillStyle = col; c.font = `700 ${size}px "Noto Sans JP", sans-serif`; c.fillText(s, x, y); }
   function sky(t, cols = ["#070b24", "#0c1438", "#141d4f", "#22285f"]) { cols.forEach((k, i) => R(k, 0, i * 45, W, 45)); stars.forEach(([x, y, k]) => { if ((Math.floor(t * 1.5) + k) % 5) R(k === 1 ? "#8fd8ff" : "#dfe6ff", x, y, k === 2 ? 2 : 1, k === 2 ? 2 : 1); }); }
   function fog(t, a = 1, base = 95) { for (let r = 0; r < 5; r++) for (let i = 0; i < 9; i++) { const x = ((i * 46 + r * 21 + t * (4 + r * 2)) % (W + 80)) - 60; c.globalAlpha = a * (.16 + r * .05); R(r % 2 ? "#8c7bd8" : "#5f78c9", x, base + r * 15 + Math.sin(i * 2 + r) * 5, 62, 15); } c.globalAlpha = 1; }
-  function ship(x, y, on, t) { // 絵は assets/ship-m.png(94×48)
-    y += Math.round(Math.sin(t * 1.3) * 2);
-    if (on) { const f = Math.floor(t * 9) % 3; R("#6de2ff", x - 12 - f * 4, y + 15, 16 + f * 4, 5); R("#ffffff", x - 5, y + 16, 8, 2); }
-    c.globalAlpha = 1; c.drawImage(sprite("ship-m"), Math.round(x), Math.round(y - 12));
+  const put = (name, x, y, w) => { const im = sprite(name); if (im.width) { const k = (w || im.width) / im.width; c.drawImage(im, Math.round(x), Math.round(y), Math.round(im.width * k), Math.round(im.height * k)); } };
+  const party = (x, y, t, gap = 20) => [["mio", -1.6], ["ao", -.5], ["shin", .5], ["roku", 1.5]].forEach(([who, k], i) => { const im = sprite(artOf(who) + "-s"); put(artOf(who) + "-s", x + k * gap - 7, y - (im.height || 28) - (Math.floor(t * 3 + i) % 4 ? 0 : 1)); });
+  const lights = (n, y0, t) => { for (let i = 0; i < n; i++) { const x = (i * 41 + 9) % W, y = y0 + i * 13 % 16; R("#4a4a86", x - 7, y - 6, 15, 10); R("#7a4a78", x - 6, y - 10, 13, 2); R("#7a4a78", x - 8, y - 8, 17, 3); R((Math.floor(t * .5) + i) % 9 ? "#ffd98a" : "#6b5a7a", x - 4, y - 4, 3, 4); R("#ffd98a", x + 2, y - 4, 3, 4); } };
+  const hills = (col, y, amp, ph = 0) => { for (let x = 0; x < W; x += 2) { const h = Math.sin(x * .017 + ph) * amp + Math.sin(x * .041 + ph * 2) * amp * .4; R(col, x, y - h, 2, H); } };
+  function stuckStar(x, y, r, t) { c.globalAlpha = .18; for (let k = 3; k > 0; k--) for (let a = 0; a < 6.28; a += .16) R("#b07cff", x + Math.cos(a) * (r + k * 5 + Math.sin(t * 2) * 2), y + Math.sin(a) * (r + k * 5 + Math.sin(t * 2) * 2), 3, 3); c.globalAlpha = 1; for (let d = -r; d <= r; d++) { const q = Math.floor(Math.sqrt(r * r - d * d)); R("#6a3fb0", x - q, y + d, q * 2 + 1, 1); R("#b58aff", x - q, y + d, q * .8, 1); } R("#f4e6ff", x - r * .4, y - r * .5, 2, 2); const b = Math.floor(t * 2) % 3; if (b) { R("#fff", x - r - 6, y, 4, 1); R("#fff", x + r + 3, y, 4, 1); R("#fff", x, y - r - 6, 1, 4); } }
+  function treeHouse(x, y, lit, t, k = 1) { // 裏山の大きな木と、秘密基地
+    R("#3f2a28", x - 9 * k, y - 60 * k, 18 * k, 62 * k); R("#5f4236", x - 9 * k, y - 60 * k, 5 * k, 62 * k); R("#3f2a28", x - 16 * k, y - 4 * k, 32 * k, 6 * k);
+    [[0, -92, 40], [-30, -74, 28], [30, -76, 28], [-14, -104, 26], [18, -102, 24]].forEach(([a, b, r], i) => { for (let d = -r; d <= r; d += 2) { const q = Math.sqrt(r * r - d * d); R(lit ? ["#2f7d4f", "#2a7048", "#34885a"][i % 3] : ["#1f4a44", "#1b403f", "#235249"][i % 3], x + (a - q) * k, y + (b + d) * k, q * 2 * k, 2 * k + 1); } });
+    R("#6b4530", x - 34 * k, y - 48 * k, 68 * k, 5 * k); R("#8a5a3c", x - 25 * k, y - 80 * k, 50 * k, 33 * k); for (let i = 0; i < 5; i++) R("#70472f", x - 25 * k, y - (76 - i * 7) * k, 50 * k, 1); for (let i = 0; i < 9; i++) R("#c9574a", x - (30 - i * 2) * k, y - (80 + i * 1.8) * k, (60 - i * 4) * k, 2 * k + 1); R("#3a2a30", x - 4 * k, y - 68 * k, 11 * k, 20 * k); R(lit ? "#ffe08a" : "#2b3558", x - 19 * k, y - 71 * k, 11 * k, 10 * k); R("#5a3a2a", x - 14 * k, y - 71 * k, 1, 10 * k); R(lit ? "#ffe08a" : "#2b3558", x + 12 * k, y - 71 * k, 9 * k, 10 * k);
+    for (let i = 0; i < 8; i++) R("#c9a06a", x + 14 * k, y - (43 - i * 6) * k, 10 * k, 2); R("#a57c4a", x + 13 * k, y - 44 * k, 2, 46 * k); R("#a57c4a", x + 24 * k, y - 44 * k, 2, 46 * k); R("#2b2140", x + 21 * k, y - 112 * k, 1, 20 * k); R(Math.floor(t * 2) % 2 ? "#ffd36d" : "#d9574f", x + 20 * k, y - 114 * k, 3, 3);
   }
+  function balloon(x, y, t) { y += Math.sin(t * 1.2) * 3; for (let d = -20; d <= 20; d++) { const q = d < 8 ? Math.sqrt(400 - d * d) : 18.3 - (d - 8) * 1.05; for (let k = 0; k < 6; k++) R(k % 2 ? "#fff3d8" : "#e0564f", x - q + q * k / 3, y + d, q / 3 + 1, 1); } R("#c9a06a", x - 6, y + 21, 1, 9); R("#c9a06a", x + 6, y + 21, 1, 9); R("#6b4530", x - 10, y + 30, 21, 11); R("#a4663c", x - 10, y + 30, 21, 3); }
   function room(wall, dark, line) { R(wall, 0, 0, W, H); for (let x = 0; x < W; x += 40) R(dark, x, 0, 2, 132); R(dark, 0, 40, W, 2); R(line, 0, 130, W, 3); R(dark, 0, 133, W, 47); for (let x = -20; x < W; x += 34) R(wall, x, 146, 20, 3); }
   function panel(x, y, w, h, col = "#0a1230") { R("#6a73ad", x - 3, y - 3, w + 6, h + 6); R(col, x, y, w, h); }
-  function bridge(t, on) {
-    room("#1d2652", "#121a3e", "#5e6bb0"); panel(50, 18, 220, 78); c.save(); c.beginPath(); c.rect(50, 18, 220, 78); c.clip(); sky(t); fog(t, on ? .35 : 1.3, 22); if (on) { R("#ffd36d", 226, 42, 4, 4); R("#fff3c4", 227, 38, 2, 12); R("#fff3c4", 222, 43, 12, 2); } c.restore();
-    R("#6a73ad", 122, 18, 3, 78); R("#6a73ad", 196, 18, 3, 78);
-    R("#323d78", 30, 112, 260, 24); R("#46539b", 30, 112, 260, 4);
-    for (let i = 0; i < 14; i++) R(on ? ["#71edb5", "#6de2ff", "#ffd36d"][(i + Math.floor(t * 2)) % 3] : (Math.floor(t * 2) + i) % 6 ? "#1a2350" : "#ff7d8e", 42 + i * 17, 122, 9, 5);
+  function bridge(t, on) { // 秘密基地の中。on は夜でなく、明かりのついた朝
+    R("#9a6b45", 0, 0, W, H); for (let y = 0; y < 132; y += 15) { R("#83583a", 0, y, W, 1); for (let x = (y * 7) % 60; x < W; x += 74) R("#83583a", x, y, 1, 15); }
+    R("#5f3f2c", 0, 130, W, 50); for (let y = 134; y < H; y += 10) R("#6f4b34", 0, y, W, 7);
+    R("#5a3a2a", 108, 14, 104, 72); c.save(); c.beginPath(); c.rect(113, 19, 94, 62); c.clip(); if (on) { ["#8fd0f0", "#b4e2f2", "#dcf2ee"].forEach((k, i) => R(k, 108, 14 + i * 24, 104, 24)); R("#fff", 122 + (t * 3) % 60, 30, 20, 5); } else sky(t); for (let x = 108; x < 212; x += 2) R(on ? "#6fae78" : "#1c2f4a", x, 66 - Math.sin(x * .06) * 6, 2, 30); [[126, 68], [150, 72], [178, 67]].forEach(([x, y]) => { R(on ? "#e0564f" : "#3a2a55", x - 1, y - 3, 13, 3); R(on ? "#f4ead8" : "#2a2145", x, y, 11, 7); R("#ffd98a", x + 4, y + 2, 3, 3); }); c.restore(); R("#5a3a2a", 158, 14, 4, 72); R("#5a3a2a", 108, 48, 104, 3);
+    // ポスター、棚、机、ラジオ、ランプ
+    R("#f4ead8", 22, 22, 58, 42); R("#8fc48a", 25, 25, 52, 36); R("#6db7e0", 58, 25, 19, 20); [[30, 52], [42, 38], [54, 50], [66, 40]].forEach(([x, y], i) => { R("#d9574f", x, y, 4, 4); if (i) R("#fff6d6", x - 6, y + 2, 4, 1); });
+    R("#6b4530", 240, 34, 62, 4); R("#6b4530", 240, 62, 62, 4); [["#d9574f", 9, 18], ["#3f8fc4", 7, 21], ["#ffd36d", 8, 16], ["#4fa06a", 9, 20], ["#8a6cc0", 6, 18]].reduce((x, [k, w, h]) => (R(k, x, 34 - h, w, h), x + w + 1), 244); R("#c7cde4", 246, 48, 15, 14); R("#ffb27d", 270, 52, 12, 10); R("#4fa06a", 288, 45, 6, 10); R("#c8683a", 286, 55, 10, 7);
+    R("#4a3022", 92, 108, 136, 32); R("#b5794a", 88, 104, 144, 7); R("#8a5a3c", 96, 111, 128, 26); R("#6b4530", 158, 111, 2, 26); R("#7a3f34", 178, 86, 34, 18); R("#a5574a", 180, 88, 30, 14); R("#3a2a30", 182, 90, 13, 10); R(on ? "#ffe9a8" : "#ff9f6a", 198, 91, 9, 4); R("#2b2140", 208, 72, 1, 14); R("#f4ead8", 104, 100, 34, 4); R("#8fd0f0", 110, 99, 14, 3);
+    if (!on) { c.globalAlpha = .34; R("#141038", 0, 0, W, H); c.globalAlpha = .16; for (let k = 4; k > 0; k--) { const r = k * 22; for (let d = -r; d < r; d += 2) { const q = Math.sqrt(r * r - d * d); R("#ffd98a", 146 - q, 92 + d, q * 2, 2); } } c.globalAlpha = 1; } R("#d9b04a", 142, 98, 10, 6); R(Math.floor(t * 7) % 2 ? "#fff0b0" : "#ffd36d", 144, 88, 6, 10);
   }
   function engine(t, on) {
     room("#33254b", "#231737", "#8b5d52"); R("#1a1030", 104, 24, 112, 104); R("#6d5380", 108, 28, 104, 96); R("#896a99", 108, 28, 104, 6);
@@ -49,79 +107,85 @@ const Scene = (() => {
     for (let k = 1; k < 5; k++) { const rad = (k * 24 + (on ? t * 18 % 24 : 0)); c.globalAlpha = 1 - k * .19; for (let a = -40; a <= 40; a += on ? 4 : 13) { const q = a * Math.PI / 180; const j = on ? 0 : (a * 7 + k * 11) % 9; R(on ? "#71edb5" : "#ff9bab", 160 + Math.cos(q) * rad + j, 28 + Math.sin(q) * rad, 2, 2); R(on ? "#71edb5" : "#ff9bab", 160 - Math.cos(q) * rad - j, 28 + Math.sin(q) * rad, 2, 2); } } c.globalAlpha = 1;
   }
   function graph(t, mode) {
-    room("#152a52", "#0d1c3d", "#4b78b8"); panel(88, 10, 144, 116, "#071430"); const ox = 94, oy = 88, u = 22, v = 14, X = x => ox + x * u, Y = y => oy - y * v;
-    for (let x = 0; x <= 6; x++) R("#17305c", X(x), 12, 1, 112); for (let y = -2; y <= 5; y++) R("#17305c", 90, Y(y), 140, 1);
-    if (mode) { c.globalAlpha = .45; R("#a8604f", 90, oy + 1, 140, 36); c.globalAlpha = 1; } R("#a9c4ee", 90, oy, 140, 1);
+    R("#d9cfb8", 0, 0, W, H); R("#6b4a30", 80, 4, 160, 128); R("#8d6442", 82, 6, 156, 124); R("#1f4a3d", 88, 10, 144, 116); R("#a98c6a", 0, 150, W, 30); R("#8f7354", 0, 150, W, 2); const ox = 94, oy = 88, u = 22, v = 14, X = x => ox + x * u, Y = y => oy - y * v;
+    for (let x = 0; x <= 6; x++) R("#2d6352", X(x), 12, 1, 112); for (let y = -2; y <= 5; y++) R("#2d6352", 90, Y(y), 140, 1);
+    if (mode) { c.globalAlpha = .45; R("#8a5c3a", 90, oy + 1, 140, 36); c.globalAlpha = 1; } R("#a9c4ee", 90, oy, 140, 1);
     const cv = (q, col, gap) => dots(col, x => [X(x), Y((x - 3) ** 2 + q)], q < 0 ? .55 : .9, q < 0 ? 5.45 : 5.1, 2, gap);
-    if (!mode) { dots("#6de2ff", x => [X(x), Y((x - 3) ** 2 - 2)], .55, .55 + (calm.matches ? 2 : (t * .7) % 5), 2, .03); text("#9eafc9", "航路データ", 136, 24, 9); return; }
-    cv(-2, "#ff7d8e", mode === 2 ? .14 : .03); R("#ff7d8e", X(3) - 2, Y(-2) - 2, 6, 6); text("#ffc2ca", "(3, −2)", X(3) + 8, Y(-2) + 6, 9); text("#ffd9b8", "地表 y＝0", 92, oy + 11, 9);
+    if (!mode) { dots("#6de2ff", x => [X(x), Y((x - 3) ** 2 - 2)], .55, .55 + (calm.matches ? 2 : (t * .7) % 5), 2, .03);  return; }
+    cv(-2, "#ff7d8e", mode === 2 ? .14 : .03); R("#ff7d8e", X(3) - 2, Y(-2) - 2, 6, 6); text("#ffc2ca", "(3, −2)", X(3) + 8, Y(-2) + 6, 9); text("#ffd9b8", "地面 y＝0", 92, oy + 11, 9);
     if (mode === 2) { cv(1, "#71edb5", .03); R("#71edb5", X(3) - 2, Y(1) - 2, 6, 6); text("#b9ffdf", "(3, 1)", X(3) - 12, Y(1) - 7, 9); }
   }
   function lighthouse(x, y, t) { R("#0a0e2c", x - 5, y - 2, 13, 26); R("#e8ecff", x - 3, y, 9, 22); R("#ff7d8e", x - 3, y + 6, 9, 4); R("#ff7d8e", x - 3, y + 15, 9, 4); R("#ffd36d", x - 2, y - 7, 7, 6); c.globalAlpha = .35 + Math.sin(t * 3) * .2; R("#fff0b0", x - 24, y - 5, 50, 2); c.globalAlpha = 1; }
-  function deck(t) { sky(t); fog(t, .9, 92); const b = Math.floor(t * 2) % 3; R("#ffd36d", 206, 48, 3, 3); if (b) { R("#fff3c4", 201, 49, 13, 1); R("#fff3c4", 207, 43, 1, 13); } R("#232c5e", 0, 140, W, 40); R("#5e6bb0", 0, 138, W, 3); for (let x = 12; x < W; x += 38) R("#5e6bb0", x, 122, 3, 18); R("#5e6bb0", 0, 120, W, 2); seg("#aeb6de", 128, 118, 120, 140); seg("#aeb6de", 128, 118, 138, 140); R("#0a0e2c", 114, 106, 34, 12); R("#aeb6de", 116, 108, 28, 8); R("#6de2ff", 142, 107, 5, 10); }
   function triangle(t) {
-    sky(t, ["#070b24", "#0a1130", "#0d163c", "#111c48"]); const A = [104, 118], B = [158, 118]; // AB=54px → 角A=45°, 角B=105°, 角C=30°
+    ["#2f6fa0", "#2b6797", "#275f8d", "#235682"].forEach((k, i) => R(k, 0, i * 45, W, 45)); for (let i = 0; i < 60; i++) R("#4f8fbc", (i * 97 + 13 + Math.sin(t + i) * 3 + W) % W, (i * 53 + i % 7 * 19) % H, 6, 1); R("#d9c48f", 0, 118, 190, 62); R("#7fb06a", 0, 124, 184, 56); const A = [104, 118], B = [158, 118]; // AB=54px → 角A=45°, 角B=105°, 角C=30°
     const AC = 54 * Math.sin(105 * Math.PI / 180) / Math.sin(Math.PI / 6), C = [A[0] + AC * Math.SQRT1_2, A[1] - AC * Math.SQRT1_2];
     seg("#6de2ff", ...A, ...B); seg("#5d79b8", ...A, ...C, 1, 4); seg("#ffd36d", ...B, ...C); [A, B].forEach(p => R("#ffffff", p[0] - 2, p[1] - 2, 6, 6));
-    lighthouse(C[0], C[1] - 4, t); text("#ffffff", "A", A[0] - 14, 124, 11); text("#ffffff", "B", B[0] + 8, 126, 11); text("#ffffff", "C", C[0] + 12, C[1] + 14, 11);
-    text("#a8eaff", "100万km", 116, 132, 9); text("#a8eaff", "45°", 118, 113, 8); text("#a8eaff", "105°", 139, 110, 8); text("#ffe7a8", "100√2万km", 190, 86, 10); text("#a8eaff", "30°", C[0] - 22, C[1] + 26, 8);
+    R("#8a8578", C[0] - 16, C[1] + 12, 36, 10); R("#a39d8d", C[0] - 12, C[1] + 9, 28, 6); lighthouse(C[0], C[1] - 6, t); text("#ffffff", "A", A[0] - 14, 124, 11); text("#ffffff", "B", B[0] + 8, 126, 11); text("#ffffff", "C", C[0] + 12, C[1] + 14, 11);
+    text("#234a2e", "100m", 118, 132, 9); text("#a8eaff", "45°", 118, 113, 8); text("#a8eaff", "105°", 139, 110, 8); text("#ffe7a8", "100√2 m", 190, 86, 10); text("#a8eaff", "30°", C[0] - 22, C[1] + 26, 8);
   }
   function archive(t, sc) {
     room("#1c3047", "#122236", "#5d9a9c"); for (const x of [8, 272]) for (let y = 14; y < 120; y += 22) { R("#0c1828", x, y, 40, 18); for (let i = 0; i < 6; i++) R(["#6de2ff", "#a58bff", "#71edb5", "#ffd36d"][(i + y) % 4], x + 3 + i * 6, y + 4 + (i % 2) * 2, 4, 14 - (i % 2) * 2); }
     panel(66, 14, 188, 108, "#081a2a"); R("#4f7f91", 80, 106, 160, 1); R("#4f7f91", 80, 24, 1, 82);
-    if (sc) { for (let i = 0; i < 26; i++) R("#ffd36d", 86 + i * 5.6, 98 - i * 2.5 + ((i * 37) % 23) - 11, 3, 3); text("#a9c9d4", "霧のうすさ", 84, 26, 8); text("#a9c9d4", "鼻歌の長さ", 196, 118, 8); }
+    if (sc) { for (let i = 0; i < 26; i++) R("#ffd36d", 86 + i * 5.6, 98 - i * 2.5 + ((i * 37) % 23) - 11, 3, 3); text("#a9c9d4", "夜空の明るさ", 84, 26, 8); text("#a9c9d4", "「なぜ」の数", 194, 118, 8); }
     else [8, 15, 27, 22, 12, 6].forEach((v, i) => { const h = v * 2.5 * (calm.matches ? 1 : Math.min(1, t / 1.2)); R(i === 2 ? "#ffd36d" : "#6de2ff", 88 + i * 24, 106 - h, 22, h); });
   }
-  function core(t) { R("#0b0a26", 0, 0, W, H); for (let k = 6; k > 0; k--) { const r = k * 22 + Math.sin(t * 1.5 + k) * 3; c.globalAlpha = .1; R("#a58bff", 160 - r, 78 - r * .7, r * 2, r * 1.4); } c.globalAlpha = 1; for (let k = 0; k < 5; k++) { const a = t * .5 + k * Math.PI * .4, x = 160 + Math.cos(a) * 96, y = 78 + Math.sin(a) * 42; seg("#4e429a", 160, 78, x, y, 1, 5); R("#0b0a26", x - 6, y - 6, 14, 14); R(["#ffd36d", "#71edb5", "#6de2ff", "#ff9bab", "#c9b8ff"][k], x - 4, y - 4, 10, 10); } }
-  /* チュートリアルの船内。step は直した数、s は直してからの秒数、bad はまちがえてからの秒数 */
+  function core(t) { // ナゼナシとの対決
+    R("#120824", 0, 0, W, H); for (let k = 9; k > 0; k--) { c.globalAlpha = .1; const r = k * 21 + Math.sin(t * 1.5 + k) * 4; for (let d = -r; d < r; d += 3) { const q = Math.sqrt(r * r - d * d); R(k % 2 ? "#7a3fc0" : "#c05aa8", 160 - q * 1.3 + Math.sin(d * .06 + t * 2) * 5, 78 + d * .8, q * 2.6, 3); } } c.globalAlpha = 1;
+    put("nazenashi-m", 112 + Math.sin(t * .8) * 4, 22 + Math.sin(t * 1.4) * 5); for (let k = 0; k < 5; k++) { const a = t * .6 + k * Math.PI * .4, x = 160 + Math.cos(a) * 100, y = 82 + Math.sin(a) * 40; shard(x, y, k); }
+  }
+  function shard(x, y, k) { const col = ["#ffd36d", "#71edb5", "#6de2ff", "#ff9bab", "#c9b8ff"][k % 5]; c.globalAlpha = .25; R(col, x - 7, y - 7, 15, 15); c.globalAlpha = 1; for (let d = -6; d <= 6; d++) R(d < 0 ? "#ffffff" : col, x - (6 - Math.abs(d)) * .6, y + d, (6 - Math.abs(d)) * 1.2 + 1, 1); }
+  /* チュートリアルの秘密基地。step は直した数、s は直してからの秒数、bad はまちがえてからの秒数 */
   function cabin(t, { step = 0, s = 9, bad = 9 } = {}) {
     const grow = n => step === n + 1 ? Math.min(1, s / 1.2) : step > n ? 1 : 0, j = bad < .5 ? Math.sin(t * 70) * 3 : 0;
-    room("#24306a", "#161f4c", "#6a78c4");
-    panel(118, 10, 84, 30); c.save(); c.beginPath(); c.rect(118, 10, 84, 30); c.clip(); sky(t); for (let i = 0; i < 12; i++) R("#dfe6ff", 118 + ((i * 29 - (step > 3 ? t * 60 : 0)) % 84 + 84) % 84, 12 + i * 7 % 27, step > 3 ? 7 : 1, 1); c.restore();
+    R("#9a6b45", 0, 0, W, H); for (let y = 0; y < 130; y += 15) { R("#83583a", 0, y, W, 1); for (let x = (y * 7) % 60; x < W; x += 74) R("#83583a", x, y, 1, 15); } R("#5f3f2c", 0, 130, W, 50); for (let y = 134; y < H; y += 10) R("#6f4b34", 0, y, W, 7);
+    panel(118, 10, 84, 30); c.save(); c.beginPath(); c.rect(118, 10, 84, 30); c.clip(); sky(t); for (let i = 0; i < 12; i++) R("#dfe6ff", 118 + i * 29 % 84, 12 + i * 7 % 27, 1, 1); c.restore();
     // 電池だな: 赤3個、青5個
     const e = grow(0); panel(84 + (step === 0 ? j : 0), 54, 44, 58); for (let i = 0; i < 8; i++) { const on = e * 8 > i, x = 90 + i % 4 * 9, y = 66 + Math.floor(i / 4) * 24; R("#1b2554", x, y, 7, 14); if (on) { const fall = Math.max(0, 1 - (e * 8 - i)) * 26; R(i < 3 ? "#ff7d6e" : "#6db7ff", x, y - fall, 7, 14); R("#fff", x + 2, y - 2 - fall, 3, 2); } } R(e === 1 ? "#71edb5" : "#ff5d6c", 102, 57, 8, 4);
-    // 空気タンク: 6 → 10
-    const a = 6 + 4 * grow(1); R("#0a0e2c", 142 + (step === 1 ? j : 0), 52, 34, 62); R("#dfe6ff", 144, 54, 30, 58); R("#1b2554", 147, 57, 24, 52); R(a >= 10 ? "#71edb5" : "#ffd36d", 147, 109 - a * 5.2, 24, a * 5.2); for (let i = 1; i < 10; i++) R("#0a0e2c", 147, 109 - i * 5.2, i % 5 ? 6 : 12, 1); if (a < 10 && a > 6) for (let i = 0; i < 4; i++) R("#fff", 150 + i * 5, 104 - (t * 40 + i * 13) % 40, 2, 2);
+    // 水のタンク: 6 → 10
+    const a = 6 + 4 * grow(1); R("#0a0e2c", 142 + (step === 1 ? j : 0), 52, 34, 62); R("#dfe6ff", 144, 54, 30, 58); R("#1b2554", 147, 57, 24, 52); R(a >= 10 ? "#5bc4f0" : "#3f8fc4", 147, 109 - a * 5.2, 24, a * 5.2); for (let i = 1; i < 10; i++) R("#0a0e2c", 147, 109 - i * 5.2, i % 5 ? 6 : 12, 1); if (a < 10 && a > 6) for (let i = 0; i < 4; i++) R("#fff", 150 + i * 5, 104 - (t * 40 + i * 13) % 40, 2, 2);
     // かべの穴に、板3枚(ねじ4本ずつ)
     const d = grow(2) * 12; for (let i = 0; i < 3; i++) { const y = 52 + i * 22, x = 190 + (step === 2 ? j : 0), on = d > i * 4; R("#0a0e2c", x, y, 46, 20); if (!on) { R("#141b44", x + 8, y + 3, 28, 13); R("#dfe6ff", x + 14 + (t * 9 + i * 7) % 16, y + 8, 5, 1); } else { R("#aeb6de", x + 1, y + 1, 44, 18); for (let n = 0; n < 4; n++) if (d > i * 4 + n) R("#ffb11f", x + 4 + n % 2 * 34, y + 3 + Math.floor(n / 2) * 11, 4, 4); } }
-    // エンジン3つに、燃料5個ずつ
-    const e2 = grow(3) * 15; for (let i = 0; i < 3; i++) { const x = 116 + i * 32 + (step === 3 ? j : 0); R("#0a0e2c", x, 122, 28, 30); R("#46539b", x + 2, 124, 24, 26); for (let n = 0; n < 5; n++) R(e2 > n * 3 + i ? "#ffd36d" : "#1b2554", x + 5, 144 - n * 5, 18, 4); if (step > 3) R(Math.floor(t * 9) % 2 ? "#6de2ff" : "#ffffff", x + 10, 153, 8, 6 + Math.floor(t * 12 + i) % 3 * 3); }
+    // ランプ3つに、油を5さじずつ
+    const e2 = grow(3) * 15; for (let i = 0; i < 3; i++) { const x = 116 + i * 32 + (step === 3 ? j : 0); if (step > 3) { c.globalAlpha = .22; R("#ffe9a8", x - 6, 112, 40, 34); c.globalAlpha = 1; } R("#0a0e2c", x, 122, 28, 32); R("#dff4ff", x + 5, 124, 18, 26); R("#b08a3a", x + 2, 150, 24, 4); R("#b08a3a", x + 9, 118, 10, 5); for (let n = 0; n < 5; n++) if (e2 > n * 3 + i) R("#ffb84a", x + 6, 147 - n * 3, 16, 3); if (step > 3) { R("#ff9f3a", x + 11, 126 - Math.floor(t * 9 + i) % 2, 6, 9); R("#fff6d6", x + 13, 129, 2, 5); } }
     if (!step) { c.globalAlpha = .5; R("#050818", 0, 0, W, H); c.globalAlpha = .18 + Math.sin(t * 6) * .14; R("#ff3040", 0, 0, W, H); c.globalAlpha = 1; } else if (step === 1 && s < .5) { c.globalAlpha = 1 - s * 2; R("#ffffff", 0, 0, W, H); c.globalAlpha = 1; }
     if (step < 2) for (let i = 0; i < 4; i++) R(["#ffd36d", "#ff9bab", "#8fe8ff"][i % 3], (i * 67 + t * 9) % W, 158 + i * 5, 6, 5);
-    if (s < 1 && step) for (let i = 0; i < 9; i++) R(i % 2 ? "#ffd36d" : "#fff", [0, 106, 159, 212, 160][step] + Math.cos(i * .7) * s * 48, (step > 3 ? 135 : 80) + Math.sin(i * .7) * s * 36, 3, 3);
+    if (s < 1 && step) for (let i = 0; i < 9; i++) R(i % 2 ? "#ffd36d" : "#fff", [0, 106, 159, 212, 146][step] + Math.cos(i * .7) * s * 48, (step > 3 ? 135 : 80) + Math.sin(i * .7) * s * 36, 3, 3);
   }
-  function crash(t) { // はじまりの星プリマ。船が地面にめりこんでいる
-    sky(t, ["#1a1540", "#2b2058", "#4a2f6e", "#7d4a78"]); R("#ffe9c2", 264, 14, 12, 20); R("#ffe9c2", 260, 18, 20, 12); R("#e0c49c", 265, 19, 4, 4); R("#e0c49c", 271, 26, 3, 3);
-    for (let i = 0; i < 9; i++) R("#3b2a58", i * 40 - 12, 108 - (i * 7 % 4) * 9, 44, 60);
-    ship(112, 92, false, 0); const f = calm.matches ? 1 : t; for (let i = 0; i < 6; i++) { const k = (f * .35 + i / 6) % 1; c.globalAlpha = .6 * (1 - k); R("#cfc4dc", 122 + i % 3 * 4 + k * 26, 88 - k * 70, 8 + k * 14, 7 + k * 10); } c.globalAlpha = 1;
-    R("#8a5c6e", 0, 126, W, 54); R("#9d6c7c", 0, 126, W, 4); R("#744a60", 100, 124, 112, 9); for (let i = 0; i < 26; i++) R(i % 3 ? "#744a60" : "#b18392", (i * 53) % W, 136 + i * 17 % 40, 9, 3); for (const [x, y] of [[60, 126], [236, 128], [90, 150]]) R("#46539b", x, y, 12, 8);
-  }
+  /* 裏山の夜。空に星がひっかかっている */
+  function night(t, cols) { sky(t, cols || ["#0d1238", "#161d52", "#232a68", "#39397c"]); }
+  function bedroom(t) { R("#2a2a5a", 0, 0, W, H); for (let x = 0; x < W; x += 20) R("#30306a", x, 0, 10, 130); R("#4a3040", 98, 16, 124, 92); c.save(); c.beginPath(); c.rect(104, 22, 112, 80); c.clip(); night(t); stuckStar(184, 44, 7, t); for (let x = 100; x < 220; x += 2) R("#17244a", x, 86 - Math.sin(x * .05) * 8, 2, 40); c.restore(); R("#4a3040", 158, 16, 4, 92); R("#d9a7b8", 86, 12, 20, 104); R("#d9a7b8", 214, 12, 20, 104); for (let k = 0; k < 4; k++) { R("#b98298", 90 + k * 5, 12, 1, 104); R("#b98298", 218 + k * 5, 12, 1, 104); } R("#3a2838", 0, 130, W, 50); R("#6b4530", 20, 122, 280, 50); R("#6db7e0", 26, 132, 268, 34); for (let x = 34; x < 290; x += 26) R("#8fd0f0", x, 138 + x % 3 * 7, 8, 8); R("#fff6ea", 30, 120, 62, 18); }
   const BG = {
-    cabin, crash,
-    wake: t => { crash(t); const open = calm.matches ? 1 : Math.min(1, Math.max(.06 + Math.abs(Math.sin(t * 2)) * .16, (t - 2) / 1.5)), h = 90 * (1 - open); R("#050716", 0, 0, W, h); R("#050716", 0, H - h, W, h); },
-    drift: t => { sky(t); fog(t, .6, 40); ship(112, 66, false, t); fog(t * 1.4, 1.2, 82); },
-    bridge: t => bridge(t, false), bridgeOn: t => bridge(t, true), engine: t => engine(t, false), engineOn: t => engine(t, true), tower: t => tower(t, false), towerOn: t => tower(t, true),
-    signal: t => { bridge(t, false); c.globalAlpha = .35 + Math.sin(t * 6) * .15; R("#7d4bd8", 0, 0, W, H); c.globalAlpha = .4; for (let y = Math.floor(t * 20) % 7; y < H; y += 7) R("#0b0a26", 0, y, W, 2); c.globalAlpha = 1; dots("#e9e2ff", x => [x, 58 + Math.sin(x * .13 + t * 7) * 14 * Math.sin(x * .02)], 60, 260, 2, 2); },
-    dome: t => graph(t, 0), curveOld: t => graph(t, 1), curveNew: t => graph(t, 2), deck, triangle, archive: t => archive(t, 0), scatter: t => archive(t, 1), core,
+    cabin,
+    wake: t => { bedroom(t); const open = calm.matches ? 1 : Math.min(1, Math.max(.06 + Math.abs(Math.sin(t * 2)) * .16, (t - 2) / 1.5)), h = 90 * (1 - open); R("#050716", 0, 0, W, h); R("#050716", 0, H - h, W, h); },
+    drift: t => { night(t); hills("#1c2a58", 118, 16, 1); hills("#16224a", 140, 8, 3); lights(9, 146, t); stuckStar(232, 48, 6, t); R("#20407a", 24, 166, 70, 8); for (let i = 0; i < 4; i++) R("#4f78c0", 30 + i * 15 + Math.sin(t + i) * 3, 168 + i % 2 * 3, 8, 1); },
+    hill: t => { night(t); stuckStar(236, 40, 8, t); hills("#1c2a58", 120, 14, 1); hills("#1d3a4a", 146, 6, 2); treeHouse(150, 150, false, t); R("#2a4c50", 0, 150, W, 30); for (let i = 0; i < 40; i++) R("#3b6660", i * 53 % W, 152 + i * 17 % 26, 1, 4); },
+    hillStar: t => { night(t); stuckStar(160, 58, 19, t); hills("#1d3a4a", 142, 10, 2); for (let i = 0; i < 60; i++) R(i % 3 ? "#2f5a58" : "#3f7468", i * 53 % W, 146 + i * 17 % 32, 2, 5); },
+    nazo: t => { sky(t, ["#1a0a34", "#2f1150", "#4d1f6b", "#6d3078"]); for (let k = 0; k < 7; k++) { c.globalAlpha = .16; for (let x = 0; x < W; x += 3) R("#c98aff", x, 18 + k * 17 + Math.sin(x * .04 + t * 2 + k) * 7, 3, 3); } c.globalAlpha = 1; put("nazenashi-m", 112 + Math.sin(t) * 5, 14 + Math.sin(t * 1.7) * 5); hills("#1a1238", 146, 7, 2); lights(8, 158, t * 3); },
+    bridge: t => bridge(t, true), bridgeOn: t => bridge(t, true), engine: t => engine(t, false), engineOn: t => engine(t, true), tower: t => tower(t, false), towerOn: t => tower(t, true),
+    signal: t => { bridge(t, false); c.globalAlpha = .3 + Math.sin(t * 6) * .12; R("#6a2fb8", 0, 0, W, H); c.globalAlpha = .3; for (let y = Math.floor(t * 20) % 7; y < H; y += 7) R("#120824", 0, y, W, 2); c.globalAlpha = 1; dots("#e9d2ff", x => [x, 58 + Math.sin(x * .13 + t * 7) * 14 * Math.sin(x * .02)], 60, 260, 2, 2); },
+    dome: t => graph(t, 0), curveOld: t => graph(t, 1), curveNew: t => graph(t, 2), triangle, archive: t => archive(t, 0), scatter: t => archive(t, 1), core,
     // ほかの科目のエンディング: 星まつり、星の門、未来の町
     fest: t => { sky(t, ["#14103c", "#2a1a5c", "#4a2a72", "#7d3f7c"]); for (let k = 0; k < 4; k++) { const q = calm.matches ? .6 : (t * .45 + k * .27) % 1, x = 50 + k * 74, y = 44 + k % 2 * 24; c.globalAlpha = 1 - q; for (let a = 0; a < 6.28; a += .26) R(["#ffd36d", "#ff8fa8", "#8fe8ff", "#a9f0b8"][k], x + Math.cos(a) * q * 34, y + Math.sin(a) * q * 34, 3, 3); c.globalAlpha = 1; } R("#2c1d48", 0, 138, W, 42); R("#8a3040", 142, 84, 5, 56); R("#8a3040", 174, 84, 5, 56); R("#e0564f", 132, 78, 57, 7); R("#ffd36d", 140, 68, 41, 10); R("#f4ead8", 136, 108, 49, 5); for (let i = 0; i < 17; i++) { const x = i * 20, y = 100 + Math.sin(i * 1.05) * 6 + Math.abs(i - 8) * 1.5; R("#5a3d5e", x, y - 5, 20, 1); R("#ff7d5e", x + 6, y - 4, 8, 10); R(Math.floor(t * 2 + i) % 6 ? "#ffe27a" : "#fff6d6", x + 8, y - 1, 4, 5); } for (let i = 0; i < 22; i++) R(["#6f63c9", "#e8743b", "#3f9e98", "#d8495a"][i % 4], i * 15 + 2, 150 + i % 3 * 8 - (Math.floor(t * 4 + i) % 2), 7, 9); },
-    stargate: t => { sky(t, ["#050716", "#0b0f30", "#141a4a", "#1f2a66"]); for (let k = 7; k > 0; k--) { c.globalAlpha = .13; for (let a = 0; a < 6.28; a += .05) R(k % 2 ? "#6de2ff" : "#b99cff", 200 + Math.cos(a + t * .3 * k) * k * 9, 82 + Math.sin(a + t * .3 * k) * k * 9, 5, 5); } c.globalAlpha = 1; for (let a = 0; a < 6.28; a += .035) R(Math.floor(a * 5) % 2 ? "#ffd36d" : "#aeb6de", 198 + Math.cos(a) * 68, 80 + Math.sin(a) * 68, 6, 6); R("#ffffff", 194, 76, 13, 13); ship(Math.min(96, 8 + (calm.matches ? 9 : t) * 12), 64, true, t); },
+    stargate: t => { sky(t, ["#050716", "#0b0f30", "#141a4a", "#1f2a66"]); for (let k = 7; k > 0; k--) { c.globalAlpha = .13; for (let a = 0; a < 6.28; a += .05) R(k % 2 ? "#6de2ff" : "#b99cff", 200 + Math.cos(a + t * .3 * k) * k * 9, 82 + Math.sin(a + t * .3 * k) * k * 9, 5, 5); } c.globalAlpha = 1; for (let a = 0; a < 6.28; a += .035) R(Math.floor(a * 5) % 2 ? "#ffd36d" : "#aeb6de", 198 + Math.cos(a) * 68, 80 + Math.sin(a) * 68, 6, 6); R("#ffffff", 194, 76, 13, 13); balloon(Math.min(84, 20 + (calm.matches ? 9 : t) * 9), 78, t); },
     town: t => { sky(t, ["#24407a", "#4f78b0", "#9dbcd8", "#fbd9b0"]); R("#ffe9a8", 246, 70, 26, 26); [[14, 46], [48, 70], [84, 38], [118, 86], [156, 58], [192, 76], [230, 44], [268, 64], [298, 40]].forEach(([x, h], i) => { R(["#5b7fb8", "#7d9cd0", "#6a8fc4"][i % 3], x - 14, 146 - h, 30, h); for (let y = 6; y < h - 4; y += 9) for (let k = 0; k < 3; k++) R((Math.floor(t) + i * 3 + y + k) % 4 ? "#ffe9a8" : "#3f5c90", x - 10 + k * 8, 146 - h + y, 5, 5); }); R("#6fae78", 0, 142, W, 38); R("#8fcb90", 0, 142, W, 4); for (let i = 0; i < 9; i++) { R("#6b4a36", i * 38 + 10, 150, 3, 9); R("#3f8f5e", i * 38 + 5, 140 + i % 2 * 3, 13, 12); } R("#7e86a3", 0, 163, W, 9); for (let i = 0; i < 8; i++) R("#ffffff", (i * 44 + t * 30) % (W + 20) - 14, 167, 14, 2); },
-    clear: t => { sky(t, ["#1b2a6b", "#3f4f9f", "#8a72b8", "#f0a68c"]); lighthouse(216, 54, t); R("#2a2a5e", 190, 76, 56, 6); R("#3d3c78", 198, 82, 40, 5); ship(Math.min(92, 10 + (calm.matches ? 9 : t) * 11), 62, true, t); fog(t * 2, Math.max(0, 1.2 - (calm.matches ? 9 : t) * .22), 70); }
+    clear: t => { sky(t, ["#3f5fa8", "#7a7cc0", "#c98fb0", "#f6bf96"]); R("#fff0c0", 238, 74, 26, 26); for (let y = 104; y < 150; y += 4) R(y % 8 ? "#4a7fb0" : "#5a92c0", 0, y, W, 4); for (let i = 0; i < 26; i++) R("#ffe9c8", (i * 47 + Math.sin(t + i) * 4 + W) % W, 106 + i * 11 % 40, 9, 1); R("#6f7a68", 30, 98, 66, 12); R("#8a957c", 36, 94, 54, 8); lighthouse(62, 72, t); hills("#5b9a68", 156, 5, 4); for (let i = 0; i < 40; i++) R("#7fbf84", i * 53 % W, 158 + i * 17 % 22, 2, 4); party(160, 166, t, 24); c.globalAlpha = .8 * Math.max(0, 1 - (calm.matches ? 9 : t) * .5); R("#ffffff", 0, 0, W, H); c.globalAlpha = 1; }
   };
 
   PLANETS.forEach((p, ci) => { BG["star" + ci] = t => Field.starmap(c, t, ci, planetsOf(courseOf(ci)), chapterDone, false, courseOf(ci)); BG["arrive" + ci] = t => Field.arrive(c, ci, t); BG["land" + ci] = t => Field.planet(c, ci, t, doneFlags(ci)); p.missions.forEach((_, li) => { BG[`job${ci}-${li}`] = (t, fx) => fx?.study ? Field.board(c) : Field.job(c, ci, li, t, fx); }); });
 
+  /* 場面の時代。導入は少年期、ほかは科目で決まる */
+  const eraFor = id => { if (typeof id !== "string") id = id.steps[0].bg; if (/^(prologue|tutorial)$/.test(id)) return "kid"; const n = id.match(/^(?:open|close|job)(\d+)/), k = n ? courseOf(Number(n[1])) : COURSES.findIndex(x => x.open === id || x.end === id); return eraOf(Math.max(0, k)); };
+  const SLOT = { ao: ".left", roku: ".left2", shin: ".right2" }; // そのほかの人(ミオ、町の人、ナゼナシ)は右の端
   let box = null;
   /* id は SCENES の名前か、同じ形の場面そのもの(任務は app.js が組み立てる)。quit があると、途中でやめるボタンが出て、「とばす」は次の問題まで進む。
      場面の中には、セリフと入力のほかに { head: 上の見出し }、{ fig: [章, 任務] または null }、{ mark: 目印, do: 処理 }、{ card: 公式ヒントで先に開くカード }、{ more: 続きの会話を返す関数 }、{ work: 3段階の問題 } を置ける。hint: "章-任務" があると、「公式ヒント」のボタンが出る */
   function play(id) {
     if (box) return Promise.resolve();
-    const def = typeof id === "string" ? SCENES[id] : id;
+    const def = typeof id === "string" ? SCENES[id] : id; setEra(eraFor(id));
     return new Promise(resolve => {
       const back = document.activeElement;
       box = document.createElement("dialog"); box.className = `scene${def.quit ? " mission" : ""}${def.drill ? " drill" : ""}`; box.setAttribute("aria-label", def.title);
-      box.innerHTML = `<div class="scene-frame"><div class="scene-head"><span>${def.title}</span>${def.quit ? `<button class="scene-quit" type="button">${def.quit}</button>` : ""}${def.hint ? Formula.button(def.hint).replace("hint-btn", "hint-btn scene-hint") : ""}${Sound.buttons()}<button class="scene-skip" type="button">${def.quit ? "会話をとばす" : "とばす"}</button></div><div class="scene-stage"><canvas width="${W}" height="${H}" aria-hidden="true"></canvas><img class="scene-actor left" alt="" hidden><img class="scene-actor right" alt="" hidden><div class="scene-fig" hidden></div></div><div class="scene-box"><img class="scene-face" alt="" hidden><b class="scene-name"></b><p class="scene-text" aria-hidden="true"></p><p class="scene-live" aria-live="polite"></p><div class="scene-choice"></div><button class="scene-next" type="button">つぎへ ▼</button></div></div>`;
+      box.innerHTML = `<div class="scene-frame"><div class="scene-head"><span>${def.title}</span>${def.quit ? `<button class="scene-quit" type="button">${def.quit}</button>` : ""}${def.hint ? Formula.button(def.hint).replace("hint-btn", "hint-btn scene-hint") : ""}${Sound.buttons()}<button class="scene-skip" type="button">${def.quit ? "会話をとばす" : "とばす"}</button></div><div class="scene-stage"><canvas width="${W}" height="${H}" aria-hidden="true"></canvas>${["left", "left2", "right2", "right"].map(k => `<div class="scene-actor ${k}" hidden><img alt=""><i class="emote"></i></div>`).join("")}<div class="scene-fig" hidden></div></div><div class="scene-box"><img class="scene-face" alt="" hidden><b class="scene-name"></b><p class="scene-text" aria-hidden="true"></p><p class="scene-live" aria-live="polite"></p><div class="scene-choice"></div><button class="scene-next" type="button">つぎへ ▼</button></div></div>`;
       document.body.append(box); box.showModal();
       const q = s => box.querySelector(s), ctx = q("canvas").getContext("2d"), next = q(".scene-next");
       let queue = def.steps.flatMap(s => s.lines.map((l, i) => i ? { l } : { l, bg: s.bg })), bg = def.steps[0].bg, t0 = performance.now(), timer = 0, full = "", raf = 0, last = -1; const fx = { step: 0, at: -9e9, bad: -9e9 };
@@ -177,11 +241,11 @@ const Scene = (() => {
           return;
         }
         if (item.l.choice) return choose(item.l.choice.map(o => o[0]), i => { const [, lines, mark] = item.l.choice[i]; if (mark) queue = queue.slice(queue.findIndex(x => x.l.mark === mark)); queue = lines.map(l => ({ l })).concat(queue); });
-        const [who, raw, face] = item.l, cast = CAST[who], s = say(raw), cut = atoms(s); full = cut.join("");
+        const [who, raw, face] = item.l, cast = who === "n" ? null : whoIs(who), s = say(raw), cut = atoms(s); full = cut.join("");
         q(".scene-name").textContent = cast ? cast.name : ""; q(".scene-box").classList.toggle("narration", !cast); q(".scene-box").style.setProperty("--who", cast ? cast.color : "#eaf3ff");
-        box.querySelectorAll(".scene-actor").forEach(a => a.classList.remove("on"));
-        if (cast) { const a = q(who === "ao" || who === "sigma" ? ".left" : ".right"); a.src = faceSrc(who, face); a.classList.toggle("full", !!cast.full); a.hidden = false; a.classList.add("on"); }
-        q(".scene-face").hidden = !cast; if (cast) q(".scene-face").src = iconSrc(who, face);
+        box.querySelectorAll(".scene-actor").forEach(a => { a.classList.remove("on"); a.lastChild.className = "emote"; a.lastChild.textContent = ""; });
+        if (cast) { const a = q(SLOT[who] || ".right"); a.firstChild.src = faceSrc(who); a.dataset.who = cast.folk ? "folk" : who; a.hidden = who === "nazo" && ["nazo", "core"].includes(bg); /* 背景に大きく描いてある場面では重ねない */ a.classList.add("on"); if (EMOTE[face]) { a.lastChild.className = `emote ${face}`; a.lastChild.textContent = EMOTE[face]; } }
+        q(".scene-face").hidden = !cast; if (cast) q(".scene-face").src = iconSrc(who);
         q(".scene-live").textContent = (cast ? cast.name + "。" : "") + plain(s);
         const el = q(".scene-text"); clearInterval(timer); timer = 0; el.style.minHeight = ""; el.innerHTML = full; el.style.minHeight = el.offsetHeight + "px"; // 文字を送る間に箱の高さが変わらないようにする
         if (calm.matches) return;
@@ -200,9 +264,9 @@ const Scene = (() => {
       show(); next.focus();
     });
   }
-  function still(canvas, id) { c = canvas.getContext("2d"); BG[SCENES[id].steps[0].bg](1.5); }
+  function still(canvas, id) { const keep = era; setEra(eraFor(id)); c = canvas.getContext("2d"); BG[SCENES[id].steps[0].bg](1.5); setEra(keep); }
   return { play, still };
 })();
-// 表情の切り替えで画像がちらつかないよう、先に読み込んでおく
-Object.entries(CAST).forEach(([id, p]) => Object.keys(p.faces).forEach(f => { new Image().src = faceSrc(id, f); }));
-["ship-s", "ship-m"].forEach(sprite);
+// 切り替えで画像がちらつかないよう、先に読み込んでおく。町の地図や秘密基地の絵で使う小さい絵は、sprite に入れる
+["kid", "teen"].forEach(e => { ["girl", "boy", "mio", "shin", "kemon"].forEach(n => { ["", "-face"].forEach(x => { new Image().src = imgSrc(`${e}-${n}${x}`); }); sprite(`${e}-${n}-s`); }); });
+["nazenashi", "nazenashi-face"].forEach(n => { new Image().src = imgSrc(n); }); sprite("nazenashi-m");

@@ -19,9 +19,9 @@ const Save = (() => {
   const list = x => Array.isArray(x) ? [...new Set(x.filter(v => typeof v === "string"))] : [];
   const count = (x, max) => Number.isFinite(x) ? Math.min(max, Math.max(0, Math.floor(x))) : 0;
   const lessonOf = id => { const m = /^(\d{1,2})-(\d{1,2})$/.exec(id); return m && `${+m[1]}-${+m[2]}` === id ? chapters[m[1]]?.lessons[m[2]] : null; };
-  // 任務の番号。まだ公開していない科目(惑星は15番まで)の分も、消さずに残す
+  // 任務の番号。まだ公開していない科目(町は15番まで)の分も、消さずに残す
   const isLesson = id => { const m = /^(\d|1[0-5])-[0-4]$/.exec(id); return !!m && (!chapters[m[1]] || !!lessonOf(id)); };
-  // すべて解決した惑星の番号。cleared がない古い記録は、任務を足す前の数(数学Ⅰの惑星 1、3、4 は4つ)で判定する
+  // すべて解決した町の番号。cleared がない古い記録は、任務を足す前の数(数学Ⅰの町 1、3、4 は4つ)で判定する
   const cleared = (r, done) => {
     const full = (ci, n) => Array.from({ length: n }, (_, li) => `${ci}-${li}`).every(id => done.includes(id)), old = Array.isArray(r.cleared) ? {} : { 1: 4, 3: 4, 4: 4 };
     const kept = Array.isArray(r.cleared) ? r.cleared.filter(ci => Number.isInteger(ci) && ci >= 0 && ci < 16) : [];
@@ -62,16 +62,15 @@ const Save = (() => {
     s.xp = count(r.xp, 99999);
     s.log = outside ? s.done.filter(lessonOf).map(id => ({ name: `${chapters[id.split("-")[0]].title}｜${lessonOf(id)[0]}` })) : Array.isArray(r.log) ? r.log : [];
     s.scenes = list(r.scenes).filter(id => outside ? own(SCENES, id) || /^(open|close|depart|ending)([0-9AB]|1[0-5])$/.test(id) : true);
-    if (r.story !== 3 && r.story !== 2) s.scenes = [];
-    if (r.story === 2) s.scenes = s.scenes.filter(id => id !== "prologue" && id !== "tutorial"); // 導入が変わる前の記録には、新しい導入だけもう一度見せる
-    s.story = 3;
+    if (r.story !== 4) s.scenes = []; // 物語が変わる前の記録には、新しい物語をはじめから見せる(解決した任務、XP、コイン、品物はそのまま)
+    s.story = 4;
     if (isObj(r.player)) s.player = { body: own(BODIES, r.player.body) ? r.player.body : "girl", name: cleanName(typeof r.player.name === "string" ? r.player.name.slice(0, 100) : "") }; else delete s.player;
     if (isObj(r.home)) s.home = tidyHome(r.home); else delete s.home;
     if (Number.isInteger(r.here) && r.here >= 0 && r.here < PLANETS.length) s.here = r.here; else delete s.here;
-    s.guides = guidesOf(r, s.done); delete s.guide; delete s.homeGuide; // guide と homeGuide は、案内が船内と星図だけだったころの項目
+    s.guides = guidesOf(r, s.done); delete s.guide; delete s.homeGuide; // guide と homeGuide は、案内が秘密基地と地図だけだったころの項目
     if (Array.isArray(r.labs)) s.labs = list(r.labs).filter(id => /^[a-z]{2,12}-[0-2]$/.test(id)); else delete s.labs; // ラボで見つけた発見(labs.js)
     s.savedAt = count(r.savedAt, 8e15);
-    // コードで運ぶ項目(上のほかに、形を確かめて足すもの)。course=選んでいる科目 0〜3、at=科目ごとの現在地 { 科目: 惑星の番号 }
+    // コードで運ぶ項目(上のほかに、形を確かめて足すもの)。course=選んでいる科目 0〜3、at=科目ごとの現在地 { 科目: 町の番号 }
     if ([0, 1, 2, 3].includes(r.course)) s.course = r.course; else delete s.course;
     if (isObj(r.at)) s.at = Object.fromEntries(Object.entries(r.at).filter(([k, v]) => /^[0-3]$/.test(k) && Number.isInteger(v) && v >= 0 && v < 16)); else delete s.at;
     s.dbSeen = Math.min(Math.max(0, Math.floor(Number(r.dbSeen)) || 0), s.done.length); // データベースを最後に開いたときの解決数
@@ -80,7 +79,7 @@ const Save = (() => {
     if (isObj(r.modes)) s.modes = Object.fromEntries(Object.entries(r.modes).filter(([id, v]) => isLesson(id) && [1, 2, 3].includes(v))); else delete s.modes;
     return s;
   }
-  const fresh = () => ({ done: [], cleared: [], xp: 0, log: [], scenes: [], guides: [], story: 3 });
+  const fresh = () => ({ done: [], cleared: [], xp: 0, log: [], scenes: [], guides: [], story: 4 });
   // 読めない記録は null。もとの文字は -broken に残して、あとで調べられるようにする
   function read(n) {
     const raw = store.get(keyOf(n)); if (raw === null) return null;
@@ -115,7 +114,7 @@ const Save = (() => {
   function card(n) {
     const s = look(n), here = n === cur && s;
     const btn = (act, label, cls = "sub") => `<button class="btn ${cls}" data-save="${act}" data-slot="${n}">${label}</button>`;
-    return `<li class="win slot ${here ? "now" : ""}"><h2 class="win-head">データ${n}<span class="tag">${here ? "いま遊んでいる" : s ? "記録あり" : "空き"}</span></h2><div class="win-body">${s ? `<div class="slot-who"><img src="${imgSrc(bodyOf(s).faces.normal)}" alt=""><div><b>${esc(nameOf(s))}</b><p>${line(s)}</p><p>惑星${whereOf(s).name}</p>${when(s) ? `<small>${when(s)} にセーブ</small>` : ""}</div></div>
+    return `<li class="win slot ${here ? "now" : ""}"><h2 class="win-head">データ${n}<span class="tag">${here ? "いま遊んでいる" : s ? "記録あり" : "空き"}</span></h2><div class="win-body">${s ? `<div class="slot-who"><img src="${imgSrc(bodyOf(s).faces.normal)}" alt=""><div><b>${esc(nameOf(s))}</b><p>${line(s)}</p><p>${whereOf(s).name}の町</p>${when(s) ? `<small>${when(s)} にセーブ</small>` : ""}</div></div>
     ${btn("load", here ? "つづきから" : "このデータで遊ぶ", "wide")}<div class="row">${here ? btn("keep", "セーブする") : look(cur) ? btn("copy", "いまの記録をここにセーブ") : ""}${btn("export", "書き出す")}${btn("new", "はじめから")}${btn("erase", "消す")}</div>` : `<p class="slot-empty">まだ記録がありません。</p>${btn("new", "ここではじめから", "wide")}${look(cur) ? `<div class="row">${btn("copy", "いまの記録をここにセーブ")}</div>` : ""}`}</div></li>`;
   }
   const template = () => `<div class="page save-page"><div class="shop-top"><button class="btn sub" data-nav="${params.from || "title"}">もどる</button></div><h1>セーブデータ</h1><p class="lede">任務を解決したときや買い物をしたときは、自動でセーブされます。任務の途中は記録されません。</p>
@@ -170,8 +169,8 @@ const Save = (() => {
     if (d.save === "load") { if (n !== cur) open(n); return start(); }
     if (d.save === "export") return showCode(n);
     if (d.save === "copy") { if (!await lost(n)) return; if (!put(n, state)) return failed(); again(n); return showToast(`データ${n}にセーブしました。いま遊んでいるのはデータ${cur}です`); }
-    if (d.save === "new") { if (s && !await sure(`データ${n}をはじめからにしますか？`, `${who(s)}<p>この記録は消えて、もとにもどせません。コインと船内の品物も消えます。</p>`, "消してはじめから")) return; store.del(keyOf(n)); open(n, fresh()); return start(); }
-    if (d.save === "erase") { if (!await sure(`データ${n}を消しますか？`, `${who(s)}<p>この記録は消えて、もとにもどせません。コインと船内の品物も消えます。</p>`, "消す")) return; store.del(keyOf(n)); if (n === cur) fill(fresh()); if (params.from !== "title" && n === cur) params.from = "title"; again(n); showToast(`データ${n}を消しました`); }
+    if (d.save === "new") { if (s && !await sure(`データ${n}をはじめからにしますか？`, `${who(s)}<p>この記録は消えて、もとにもどせません。コインと秘密基地の品物も消えます。</p>`, "消してはじめから")) return; store.del(keyOf(n)); open(n, fresh()); return start(); }
+    if (d.save === "erase") { if (!await sure(`データ${n}を消しますか？`, `${who(s)}<p>この記録は消えて、もとにもどせません。コインと秘密基地の品物も消えます。</p>`, "消す")) return; store.del(keyOf(n)); if (n === cur) fill(fresh()); if (params.from !== "title" && n === cur) params.from = "title"; again(n); showToast(`データ${n}を消しました`); }
   }
   function click(d) { if (d.save === undefined) return false; act(d); return true; }
   document.addEventListener("change", async e => {
@@ -181,7 +180,7 @@ const Save = (() => {
   // タイトルの下の部分
   function title() {
     const u = used(), s = u.length === 1 ? look(u[0]) : look(cur);
-    return u.length ? `<div class="title-menu"><button class="btn big" id="startGame" data-save="resume">つづきから</button><button class="btn big sub" data-save="begin">はじめから</button></div><p class="title-save">${u.length > 1 ? `セーブデータ ${u.length}つ` : `${esc(nameOf(s))}　惑星${whereOf(s).name}　${line(s)}`}</p><button class="title-link" data-save="page">セーブデータの一覧</button>`
+    return u.length ? `<div class="title-menu"><button class="btn big" id="startGame" data-save="resume">つづきから</button><button class="btn big sub" data-save="begin">はじめから</button></div><p class="title-save">${u.length > 1 ? `セーブデータ ${u.length}つ` : `${esc(nameOf(s))}　${whereOf(s).name}の町　${line(s)}`}</p><button class="title-link" data-save="page">セーブデータの一覧</button>`
       : `<button class="btn big" id="startGame" data-save="begin">探索をはじめる</button><button class="title-link" data-save="page">別の端末の記録を引き継ぐ</button>`;
   }
   return { first, write, template, panel, title, click, encode, decode };

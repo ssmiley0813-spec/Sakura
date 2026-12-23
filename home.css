@@ -1,7 +1,7 @@
-/* 船内ホームとお店 */
+/* 秘密基地ホームとお店 */
 .coin { color: #ffe9b8; white-space: nowrap; } .coin::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 50%; background: #ffd36d; box-shadow: inset -2px -2px 0 #d9932b; }
 
-/* 船内 */
+/* 秘密基地 */
 .stage.ship canvas { aspect-ratio: 272 / 184; }
 .cockpit { position: absolute; width: 20%; height: 27%; transform: translate(-50%, -50%); border: 0; padding: 0; background: none; } .cockpit span { position: absolute; left: 50%; top: 0; transform: translate(-50%, -60%); padding: 2px 10px; border: 2px solid var(--line); border-radius: 5px; background: #b9480f; color: #fff; white-space: nowrap; font: 14px/1.5 var(--pixel); }
 .how { margin-top: 12px; font-size: 14px; line-height: 1.7; } .how summary { cursor: pointer; font-weight: 700; } .how ul { margin: 6px 0; padding-left: 1.3em; list-style: disc; }

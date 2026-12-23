@@ -1,4 +1,4 @@
-/* 船のデータベース(columns.js) */
+/* 基地のデータベース(columns.js) */
 .db-find { display: grid; grid-template-columns: 1.6fr 1.4fr 1fr; gap: 10px; margin-top: 14px; } .db-find label { font-size: 13px; font-weight: 700; } .db-find input, .db-find select { display: block; width: 100%; height: 44px; margin-top: 4px; padding: 0 10px; border: 2px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); font: 16px "Noto Sans JP", sans-serif; }
 .db-list, .db-group { display: grid; gap: 14px; } .db-group { gap: 8px; } .db-group h2 { color: #fff; font: 18px/1.5 var(--pixel); } .db-group h2 small { margin-left: 12px; font-size: 13px; color: #cdd7ff; }
 .db-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; } .db-grid li { display: grid; }

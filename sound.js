@@ -1,5 +1,5 @@
 /* 音。BGM も効果音も、音声ファイルを使わず、ブラウザの Web Audio でその場で作る(すべて自作の曲)。
-   使い方: Sound.se("ok") で効果音、Sound.screen(画面, 惑星の番号) と Sound.scene(背景の名前) で BGM が切り替わる。
+   使い方: Sound.se("ok") で効果音、Sound.screen(画面, 町の番号) と Sound.scene(背景の名前) で BGM が切り替わる。
    音が使えないブラウザでは何もしないので、学習はそのまま進められる。設定は学習記録とは別に保存する。 */
 const Sound = (() => {
   const KEY = "orbit-math-sound", set = { bgm: true, se: true, bgmVol: 60, seVol: 70 };
@@ -14,7 +14,7 @@ const Sound = (() => {
     map: { bpm: 84, wave: "tri", beat: "", bars: ["Dm|d5 - - - a5 - - -", "Bb|f5 - - g5 f5 - d5 -", "F|c5 - - - a5 - - -", "C|g5 - - e5 c5 - - -", "Dm|d5 - f5 - a5 - d6 -", "Bb|bb5 - - a5 f5 - - -", "Gm|g5 - bb5 - d6 - - -", "C|c6 - g5 - e5 - - ."] },
     shop: { bpm: 120, wave: "p25", beat: "soft", bars: ["C|c5 . e5 g5 . e5 c5 .", "Am|a4 . c5 e5 . c5 a4 .", "Dm|d5 . f5 a5 . f5 d5 .", "G|g5 - f5 d5 b4 - - .", "C|g5 . c6 . g5 e5 c5 .", "Am|e5 . a5 . e5 c5 a4 .", "F|f5 a5 c6 . a5 . f5 .", "G|g5 . b5 . g5 - - ."] },
     tense: { bpm: 76, wave: "tri", beat: "", bars: ["Am|a4 - - - . . c5 b4", "Am|e4 - - - - - - .", "F|f4 - a4 - c5 - - -", "E|b4 - - g#4 e4 - - ."] },
-    // 惑星の曲。フォルミナ(工場)、ロジカ(霧)、パラボ(投げる)、トリゴナ(谷)、スタティア(風)
+    // 町の曲。フォルミナ(工場)、ロジカ(霧)、パラボ(投げる)、トリゴナ(谷)、スタティア(風)
     planet0: { bpm: 116, wave: "p25", beat: "march", bars: ["G|g4 b4 d5 . g5 . d5 b4", "Em|e5 . e5 g5 b4 - - .", "C|c5 e5 g5 . e5 . c5 e5", "D|d5 - f#5 - a5 - - .", "G|b5 . g5 . d5 g5 b5 -", "Em|g5 - e5 - b4 - e5 -", "C|e5 g5 c6 . g5 . e5 .", "D|f#5 - d5 - a4 - - ."] },
     planet1: { bpm: 88, wave: "tri", beat: "", bars: ["Am|a4 - - c5 e5 - - -", "F|f5 - - e5 c5 - - -", "Dm|d5 - - f5 a5 - - -", "E|g#5 - - e5 b4 - - -", "Am|a5 - e5 - c5 - e5 -", "F|a5 - - f5 c5 - - -", "Dm|f5 - d5 - a4 - d5 -", "E|e5 - - - b4 - - ."] },
     planet2: { bpm: 126, wave: "p25", beat: "march", bars: ["D|d5 f#5 a5 - d6 - a5 f#5", "A|e5 - c#5 e5 a5 - - .", "Bm|b4 d5 f#5 - b5 - f#5 d5", "G|g5 - b5 - d6 - - .", "D|a5 - f#5 a5 d6 - f#6 -", "A|e6 - c#6 - a5 - - .", "G|b5 - g5 b5 d6 - b5 -", "A|c#6 - b5 - a5 - - ."] },
@@ -110,13 +110,13 @@ const Sound = (() => {
       stop(); const bus = ctx.createGain(); bus.connect(bgmBus); playing = { id, think, bus, tune: TUNES[id], steps: read(TUNES[id]), i: 0, at: ctx.currentTime + .25 }; pump();
     }, 120);
   }
-  const planetTune = ci => TUNES[`planet${ci}`] ? `planet${ci}` : `planet${(Number(ci) || 0) % 5}`; // 曲のない惑星が増えても、今ある曲をじゅんばんに使う
+  const planetTune = ci => TUNES[`planet${ci}`] ? `planet${ci}` : `planet${(Number(ci) || 0) % 5}`; // 曲のない町が増えても、今ある曲をじゅんばんに使う
   function screen(name, ci) { base = name === "planet" ? [planetTune(ci)] : [{ title: "title", home: "home", map: "map", shop: "shop" }[name] || "home", name === "lab" || name === "quest" || name === "book"]; sync(); }
   // 会話の背景から曲を選ぶ。job は任務(問題を解くところ)。null で画面の曲にもどす
   function scene(bg) {
     if (!bg) over = null; else {
       const at = bg.match(/^(arrive|land|job)(\d+)/);
-      over = at ? [planetTune(at[2]), at[1] === "job"] : /^(drift|wake|crash|signal)$/.test(bg) ? ["tense"] : bg === "cabin" ? ["home", true] : /^(bridgeOn|clear)$/.test(bg) ? ["title"] : [{ engineOn: "planet0", towerOn: "planet1", curveOld: "planet2", curveNew: "planet2", triangle: "planet3", scatter: "planet4" }[bg] || "map"];
+      over = at ? [planetTune(at[2]), at[1] === "job"] : /^(drift|wake|hill|hillStar|nazo|core|signal)$/.test(bg) ? ["tense"] : bg === "cabin" ? ["home", true] : /^(bridgeOn|clear)$/.test(bg) ? ["title"] : [{ engineOn: "planet0", towerOn: "planet1", curveOld: "planet2", curveNew: "planet2", triangle: "planet3", scatter: "planet4" }[bg] || "map"];
     }
     sync();
   }

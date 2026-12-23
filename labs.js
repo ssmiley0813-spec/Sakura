@@ -1,6 +1,6 @@
 /* ラボ。図の中の丸いつまみを直接動かして、式や値がどう変わるかを確かめる画面です。
-   ラボを足すときは、LABS に1つ書き足すだけで、一覧、操作、お題、記録、惑星からの入り口が付きます。
-     id … 記録に使う名前(公開後は変えない)  course … 0=数学I 1=数学A 2=数学Ⅱ 3=数学B  planet … 惑星の番号(PLANETS の並び)
+   ラボを足すときは、LABS に1つ書き足すだけで、一覧、操作、お題、記録、町からの入り口が付きます。
+     id … 記録に使う名前(公開後は変えない)  course … 0=数学I 1=数学A 2=数学Ⅱ 3=数学B  planet … 町の番号(PLANETS の並び)
      w, h … 図の大きさ  init() … はじめの状態 s を返す
      draw(s, g) … 図の中身(SVG)。g はいまのお題の番号(なければ -1)。お題の目標を図に描くときに使う
      handles(s) … つまみ [{ id, x, y, label, text, dir, step, key }]。dir は "x" "y" "xy"。step は矢印キー1回分、key(s, ±1) は角度のような特別な動き
@@ -441,7 +441,7 @@ const Labs = (() => {
     const total = s => sum(s.c), avg = s => s.c.reduce((t, c, k) => t + c * k, 0) / total(s), dev = s => { const m = avg(s); return Math.sqrt(s.c.reduce((t, c, k) => t + c * (k - m) ** 2, 0) / total(s)); }, pk = (p, k) => choose(N, k) * p ** k * (1 - p) ** (N - k);
     const roll = p => { const w = [0]; for (let i = 0; i < N; i++) w.push(w[i] + (Math.random() < p ? 1 : 0)); return w; };
     LABS.push({
-      id: "galton", thumb: { c: [1, 3, 10, 24, 27, 20, 11, 3, 1] }, course: 3, planet: 14, unit: "統計的な推測", name: "流星ボード", catch: "流星を落として、分布の山を育てる", w: 360, h: 262,
+      id: "galton", thumb: { c: [1, 3, 10, 24, 27, 20, 11, 3, 1] }, course: 3, planet: 14, unit: "統計的な推測", name: "流れ星ボード", catch: "流星を落として、分布の山を育てる", w: 360, h: 262,
       init: () => ({ p: .5, c: Array(N + 1).fill(0), q: 0, k: 0, fly: [] }),
       draw(s) {
         const n = total(s), Yp = p => by - Math.min(1, p / .42) * H; let o = ""; for (let r = 0; r < N; r++) for (let i = 0; i <= r; i++) o += dot(180 + (i - r / 2) * sx, Yr(r), 2.5);
@@ -470,7 +470,7 @@ const Labs = (() => {
   /* ===== 画面 ===== */
   const COURSE = COURSES.map(c => c.name), byId = id => LABS.find(l => l.id === id), key = (l, i) => `${l.id}-${i}`;
   const got = id => (state.labs || []).includes(id), stars = l => l.goals.filter((_, i) => got(key(l, i))).length;
-  const place = l => { const p = PLANETS[l.planet]; return p ? `惑星${p.name}｜${p.unit}` : l.unit; }; // 惑星がまだない科目は、単元の名前だけ
+  const place = l => { const p = PLANETS[l.planet]; return p ? `${p.name}の町｜${p.unit}` : l.unit; }; // 町がまだない科目は、単元の名前だけ
   const marks = l => `<span class="lab-stars" aria-label="発見 ${stars(l)}/${l.goals.length}">${l.goals.map((_, i) => `<i class="${got(key(l, i)) ? "on" : ""}"></i>`).join("")}</span>`;
   const figure = (l, inner, attr = "") => `<svg class="lab-fig" viewBox="0 0 ${l.w} ${l.h}" ${attr}>${inner}</svg>`;
   function template(params) {
@@ -559,7 +559,7 @@ const Labs = (() => {
     if (d.labreset !== undefined) { run?.reset(); return true; }
     return false;
   }
-  // 惑星の画面に、その単元のラボへの入り口を付ける
+  // 町の画面に、その単元のラボへの入り口を付ける
   function link(root, ci) {
     const ls = LABS.filter(l => l.planet === ci), win = root.querySelector(".split .win"); if (!ls.length || !win) return;
     win.insertAdjacentHTML("beforeend", `<div class="win-body lab-link"><h3>触ってためせるラボ</h3><div class="row">${ls.map(l => `<button class="btn sub" data-lab="${l.id}">${l.name}${marks(l)}</button>`).join("")}</div></div>`);

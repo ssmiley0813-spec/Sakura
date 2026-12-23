@@ -13,7 +13,7 @@ const Drill = (() => {
   const mix = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const YES = ["そのとおり！", "うん、合ってる！", "いいね、正解！", "その調子！"], TRY = ["おしい！ もう一度見てみよう。", "だいじょうぶ、もう一度考えてみよう。", "あと少し。見直してみよう。"];
 
-  /* ===== 段階のえらび方(惑星の画面と記録) ===== */
+  /* ===== 段階のえらび方(町の画面と記録) ===== */
   const picker = () => `<div class="modes" role="group" aria-label="解き方">${MODES.map(m => `<button type="button" class="mode m${m.id}" data-mode="${m.id}" aria-pressed="${mode() === m.id}"><b>${m.name}</b><small>${m.short}</small></button>`).join("")}</div><p class="mode-note">${MODES[mode() - 1].text}。${mode() === 1 ? "迷ったら、ここから始めよう。" : ""}</p>`;
   const card = () => `<div class="win-body mode-card"><h3>問題の解き方</h3>${picker()}</div>`;
   const panel = () => `<section class="win"><h2 class="win-head">問題の解き方</h2><div class="win-body mode-card">${picker()}<p>どれでも任務は解決でき、もらえる XP とコインは同じです。いまは、${PLANETS.filter((_, ci) => has(ci, 0)).map(p => p.name).join("、")}で使えます。</p></div></section>`;
@@ -149,7 +149,7 @@ const Drill = (() => {
     const demo = [{ head: `例題｜${l[0]}` }, put(D.demo.fig), ["n", Judge.text(D.demo.q)], ...D.demo.talk.flatMap(x => typeof x[0] === "number" ? [{ mark: "move", do: () => board.to(x[0]) }, tell(x.slice(1))] : [tell(x)])];
     const finish = () => { onSolve(); const best = state.modes?.[key] || 0; if (run.used > best) { state.modes = { ...state.modes, [key]: run.used }; save(); } };
     const start = [["例題を見てから始める", demo], ["すぐに練習を始める", []], ...(isDone(ci, li) ? [["本番だけ解く", [], "real"]] : [])];
-    return { title: `依頼${li + 1}｜${m.place}`, quit: "惑星にもどる", drill: true, hint: key, steps: [{ bg: `job${key}`, lines: [
+    return { title: `依頼${li + 1}｜${m.place}`, quit: "町にもどる", drill: true, hint: key, steps: [{ bg: `job${key}`, lines: [
       ...(isDone(ci, li) ? [["mio", `「${m.place}」は、もう解決ずみだよ。復習する？`, "smile"]] : [...m.talk, ["n", m.why], ["mio", "本番の前に、必要な計算を練習しよう。はじめに、例題を見ておく？"]]),
       { choice: start },
       ...D.set.flatMap((P, n) => one(P, `練習 ${n + 1}/${D.set.length}｜${l[0]}`)),
