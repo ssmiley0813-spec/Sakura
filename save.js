@@ -21,6 +21,12 @@ const Save = (() => {
   const lessonOf = id => { const m = /^(\d{1,2})-(\d{1,2})$/.exec(id); return m && `${+m[1]}-${+m[2]}` === id ? chapters[m[1]]?.lessons[m[2]] : null; };
   // 任務の番号。まだ公開していない科目(惑星は15番まで)の分も、消さずに残す
   const isLesson = id => { const m = /^(\d|1[0-5])-[0-4]$/.exec(id); return !!m && (!chapters[m[1]] || !!lessonOf(id)); };
+  // すべて解決した惑星の番号。cleared がない古い記録は、任務を足す前の数(数学Ⅰの惑星 1、3、4 は4つ)で判定する
+  const cleared = (r, done) => {
+    const full = (ci, n) => Array.from({ length: n }, (_, li) => `${ci}-${li}`).every(id => done.includes(id)), old = Array.isArray(r.cleared) ? {} : { 1: 4, 3: 4, 4: 4 };
+    const kept = Array.isArray(r.cleared) ? r.cleared.filter(ci => Number.isInteger(ci) && ci >= 0 && ci < 16) : [];
+    return [...new Set([...kept, ...Object.keys(chapters).map(Number).filter(ci => full(ci, old[ci] ?? chapters[ci].lessons.length))])];
+  };
   const whereOf = s => PLANETS[s.at?.[s.course ?? 0] ?? s.here ?? 0] || PLANETS[0];
   const blank = s => !s.player && !s.done.length && !s.scenes.length;
   function tidyHome(h) { // 品物そのものの点検(持っているか、置けるか)は home.js の data() がする
@@ -39,6 +45,7 @@ const Save = (() => {
     if (!isObj(r) || !Array.isArray(r.done)) return null;
     const s = outside ? {} : { ...r };
     s.done = list(r.done).filter(id => outside ? isLesson(id) : true);
+    s.cleared = cleared(r, s.done);
     s.xp = count(r.xp, 99999);
     s.log = outside ? s.done.filter(lessonOf).map(id => ({ name: `${chapters[id.split("-")[0]].title}｜${lessonOf(id)[0]}` })) : Array.isArray(r.log) ? r.log : [];
     s.scenes = list(r.scenes).filter(id => outside ? own(SCENES, id) || /^(open|close|depart|ending)([0-9AB]|1[0-5])$/.test(id) : true);
@@ -57,7 +64,7 @@ const Save = (() => {
     s.read = list(r.read).filter(isLesson); // データベースで読んだ項目(columns.js)
     return s;
   }
-  const fresh = () => ({ done: [], xp: 0, log: [], scenes: [], story: 3 });
+  const fresh = () => ({ done: [], cleared: [], xp: 0, log: [], scenes: [], story: 3 });
   // 読めない記録は null。もとの文字は -broken に残して、あとで調べられるようにする
   function read(n) {
     const raw = store.get(keyOf(n)); if (raw === null) return null;

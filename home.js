@@ -76,7 +76,7 @@ const Home = (() => {
     if (first) h.rev.fresh.push(key);
     else if (h.rev.ids.includes(key) || h.rev.fresh.includes(key) || h.rev.ids.length >= REVIEW_MAX) return "";
     else { h.rev.ids.push(key); h.extra += REVIEW; }
-    save(); return yen(!first ? REVIEW : 10 * COIN_PER_XP) + (first && chapterDone(ci) ? `、惑星ぜんぶ解決のお礼 ${yen(SHARD)}` : "");
+    save(); return yen(!first ? REVIEW : 10 * COIN_PER_XP) + (first && clearedNow === ci ? `、惑星ぜんぶ解決のお礼 ${yen(SHARD)}` : "");
   }
 
   /* ===== 置ける場所 ===== */

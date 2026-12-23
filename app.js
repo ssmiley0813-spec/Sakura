@@ -13,7 +13,14 @@ const lessonId = (ci, li) => `${ci}-${li}`;
 const isDone = (ci, li) => state.done.includes(lessonId(ci, li));
 const doneFlags = ci => chapters[ci].lessons.map((_, li) => isDone(ci, li));
 const doneCount = ci => doneFlags(ci).filter(Boolean).length;
-const chapterDone = ci => doneCount(ci) === chapters[ci].lessons.length;
+// 惑星の解決。一度すべて解決した惑星は state.cleared に残すので、あとで任務が増えても、かけらやコインは減らない
+const chapterDone = ci => (state.cleared || []).includes(ci) || doneCount(ci) === chapters[ci].lessons.length;
+let clearedNow = -1; // いちばん新しい解決で、はじめて全部そろった惑星の番号。なければ -1
+// 難しさ。任務の lv(1〜3)を★で見せる。lv のない任務には出さない
+const LEVELS = [[1, "基本", "習った式や決まりを1回使う"], [2, "標準", "式を立てるか、2段階で考える"], [3, "挑戦", "条件を読み分けるか、3段階以上で考える"]];
+const stars = m => m.lv ? "★".repeat(m.lv) + "☆".repeat(3 - m.lv) : "";
+const levelTag = m => m.lv ? `<span class="lv lv${m.lv}" role="img" aria-label="難しさ${m.lv}、${LEVELS[m.lv - 1][1]}">${stars(m)}</span>` : "";
+const levelGuide = ms => ms.some(m => m.lv) ? `<dl class="lv-guide" aria-label="難しさの目安">${LEVELS.map(([n, name, text]) => `<div><dt>${levelTag({ lv: n })}${name}</dt><dd>${text}</dd></div>`).join("")}</dl>` : "";
 // いまの科目。list() はその科目の惑星の番号
 const course = () => COURSES[courseNo()];
 const courseNo = () => COURSES[state.course]?.ready ? state.course : 0;
@@ -87,7 +94,7 @@ async function land(ci) { state.at = { ...state.at, [courseNo()]: ci }; if (ci <
 /* ===== いまの位置(どの画面でも上に出るロードマップ) ===== */
 function roadTemplate() {
   const h = here(), m = nextIn(h), ms = PLANETS[h].missions;
-  const now = m < 0 ? (allDone() ? "すべての任務を解決しました" : "この惑星の任務はすべて解決しました") : `任務 ${m + 1}/${ms.length}「${ms[m].place}」${chapters[h].lessons[m][0]}`;
+  const now = m < 0 ? (allDone() ? "すべての任務を解決しました" : "この惑星の任務はすべて解決しました") : `任務 ${m + 1}/${ms.length}「${ms[m].place}」${chapters[h].lessons[m][0]} ${stars(ms[m])}`;
   return `<ol class="road" aria-label="${course().name}のロードマップ" style="--n:${list().length + 1}">${list().map(ci => [PLANETS[ci], ci]).map(([p, ci]) => `<li class="${chapterDone(ci) ? "done" : ""} ${ci === h ? "here" : ""}"><button data-road="${ci}" ${ci === h ? 'aria-current="step"' : ""}><canvas width="81" height="81" data-globe="${ci}" aria-hidden="true"></canvas>${ci === h ? `<img class="here-ship" src="${imgSrc("ship-s")}" alt="">` : ""}<span class="road-name">${p.name}</span><span class="road-unit">${p.unit}</span><span class="road-count">${chapterDone(ci) ? "解決" : `${doneCount(ci)}/${p.missions.length}`}</span></button></li>`).join("")}<li class="goal ${allDone() ? "done" : ""}">${courseNo() ? `<canvas class="goal-pic" width="40" height="40" data-goal="${courseNo()}" aria-hidden="true"></canvas>` : `<span class="goal-mark" aria-hidden="true"></span>`}<span class="road-name">${course().goal}</span><span class="road-unit">${course().token} ${foundIn()}/${list().length}</span></li></ol>
   <p class="now"><button class="course-chip" data-nav="course" aria-label="科目をえらぶ。いまは${course().name}">${course().name}<i aria-hidden="true">▼</i></button><b>いまここ</b><span>惑星${PLANETS[h].name}（${PLANETS[h].unit}）　${now}</span></p>`;
 }
@@ -119,7 +126,7 @@ function mapTemplate() {
 function planetTemplate() {
   const ci = params.ci, p = PLANETS[ci], next = nextIn(ci);
   return `<h1 class="sr">惑星${p.name}</h1><div class="split"><div class="stage"><canvas width="320" height="180" data-anim="planet" aria-hidden="true"></canvas>${p.missions.map((m, li) => { const [x, y] = Field.lotXY(Field.LOTS[li]); return `<button class="lot-pin ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" style="left:${x / 3.2}%;top:${(y - 2) / 1.8}%" data-mission="${li}" aria-label="任務${li + 1} ${m.place}"><span>${isDone(ci, li) ? "✓" : li + 1}</span></button>`; }).join("")}</div>
-  <section class="win"><h2 class="win-head">${p.name}の任務<span class="tag">${doneCount(ci)}/${p.missions.length} 解決</span></h2><ol class="missions">${p.missions.map((m, li) => `<li><button class="mission-row ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" data-mission="${li}"><i>${isDone(ci, li) ? "✓" : li + 1}</i><span><b>${m.place}</b><small>${chapters[ci].lessons[li][0]}</small></span>${li === next ? `<img class="route-me" src="${imgSrc("ship-s")}" alt="">` : ""}<em>${isDone(ci, li) ? "解決" : li === next ? "次はここ！" : "依頼あり"}</em></button></li>`).join("")}</ol>${chapterDone(ci) ? `<div class="win-body"><button class="btn wide" data-nav="map">星図にもどって次の星へ</button></div>` : ""}<div class="win-body shop-link"><button class="btn sub wide" data-shop="${Home.shopOf(ci)}">${ci < 5 ? `お店「${SHOPS[ci].name}」をのぞく` : "通信販売で買い物をする"}<small>${Home.yen(Home.coins())}</small></button></div></section></div>`;
+  <section class="win"><h2 class="win-head">${p.name}の任務<span class="tag">${doneCount(ci)}/${p.missions.length} 解決</span></h2><ol class="missions">${p.missions.map((m, li) => `<li><button class="mission-row ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" data-mission="${li}"><i>${isDone(ci, li) ? "✓" : li + 1}</i><span><b>${m.place}</b><small>${chapters[ci].lessons[li][0]}${levelTag(m)}</small></span>${li === next ? `<img class="route-me" src="${imgSrc("ship-s")}" alt="">` : ""}<em>${isDone(ci, li) ? "解決" : li === next ? (chapterDone(ci) ? "新しい依頼" : "次はここ！") : "依頼あり"}</em></button></li>`).join("")}</ol>${levelGuide(p.missions)}${chapterDone(ci) ? `<div class="win-body"><button class="btn wide" data-nav="map">星図にもどって次の星へ</button></div>` : ""}<div class="win-body shop-link"><button class="btn sub wide" data-shop="${Home.shopOf(ci)}">${ci < 5 ? `お店「${SHOPS[ci].name}」をのぞく` : "通信販売で買い物をする"}<small>${Home.yen(Home.coins())}</small></button></div></section></div>`;
 }
 function labTemplate() {
   const tab = (id, n, d) => `<button class="${activeLab === id ? "active" : ""}" data-lab="${id}"><b>${n}</b><small>${d}</small></button>`;
@@ -181,19 +188,21 @@ function missionScene(ci, li, onSolve) {
   return { title: `依頼${li + 1}｜${m.place}`, quit: "惑星にもどる", steps: [{ bg: `job${key}`, lines: [
     ...(isDone(ci, li) ? [["mio", `「${m.place}」は、もう解決ずみだよ。復習するかい？`, "smile"], { choice: [["はじめから解く", []], ["本番だけ解く", [], "real"]] }] : []),
     ...m.talk, ["n", m.why], ...prep,
-    { mark: "real", do: fx => { fx.step = 3; } }, { head: `本番｜${m.place}`, fig: [ci, li] }, QTALK[key][3], real
+    { mark: "real", do: fx => { fx.step = 3; } }, { head: `本番${stars(m)}｜${m.place}`, fig: [ci, li] }, QTALK[key][3], real
   ] }] };
 }
 async function startMission(ci, li) {
   let first = false;
   const how = await Scene.play(missionScene(ci, li, () => first = complete(ci, li)));
-  if (first && chapterDone(ci)) { Sound.se("clear"); await playScene(`close${ci}`); if (allDone()) await playScene(course().end); return go("map", { pick: nextPlanet() }); }
+  if (first && clearedNow === ci) { Sound.se("clear"); await playScene(`close${ci}`); if (allDone()) await playScene(course().end); return go("map", { pick: nextPlanet() }); }
   render(); if (how !== "quit") view.querySelector(".mission-row.next")?.focus({ preventScroll: true });
 }
 // 解決を記録する。はじめて解決したときだけ XP を足して true を返す
 function complete(ci, li) {
   if (isDone(ci, li)) return false;
-  state.done.push(lessonId(ci, li)); state.xp += 10; (state.log ||= []).push({ name: `${COURSES[courseOf(ci)].name} ${chapters[ci].title}｜${chapters[ci].lessons[li][0]}` }); save(); return true;
+  const before = chapterDone(ci); state.done.push(lessonId(ci, li));
+  clearedNow = !before && chapterDone(ci) ? ci : -1; if (clearedNow === ci) (state.cleared ||= []).push(ci);
+  state.xp += 10; (state.log ||= []).push({ name: `${COURSES[courseOf(ci)].name} ${chapters[ci].title}｜${chapters[ci].lessons[li][0]}` }); save(); return true;
 }
 
 /* キャンバスの動き */
