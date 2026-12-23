@@ -17,6 +17,7 @@
 - save.js / save.css: セーブデータの切り替え、保存、引き継ぎコードと、その画面。state に項目を足して引き継ぎコードでも運びたいときは、save.js の tidy にも足す
 - courses.js: 科目の一覧と、科目を足す道具(addCourse)
 - course-a.js(数学A): 惑星、任務、問題、会話、図、場面を1つにまとめたファイル。下の lessons.js から figures.js までは数学Ⅰの中身
+- rooms.js / rooms.css: 科目をぜんぶ解決すると船内に増える部屋(数学Ⅰ=展望デッキ、数学A=遊戯室、数学Ⅱ=温室、数学B=通信室)。船内は全科目で共通
 - home.js: 船内ホーム、お店、品物(SHOPS)、コインの計算 / home.css: その見た目
 - lessons.js: 5章・22ステージと、準備の1問目
 - quiz.js: 準備の2・3問目

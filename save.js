@@ -25,12 +25,20 @@ const Save = (() => {
   const blank = s => !s.player && !s.done.length && !s.scenes.length;
   function tidyHome(h) { // 品物そのものの点検(持っているか、置けるか)は home.js の data() がする
     const goods = Object.fromEntries(SHOPS.flatMap(s => s.items).map(x => [x.id, x])), out = { own: list(h.own).filter(id => own(goods, id)), put: {}, wall: "", floor: "", extra: count(h.extra, 99999), rev: null };
-    const whole = v => Number.isInteger(v) && v >= 0 && v < 20;
-    for (const [id, p] of Object.entries(isObj(h.put) ? h.put : {})) {
-      if (!Array.isArray(p) || !(own(goods, id) || ["bunk", "toolbox", "table"].includes(id))) continue;
-      if ((p[0] === "L" || p[0] === "R") && whole(p[1])) out.put[id] = [p[0], p[1]]; else if (whole(p[0]) && whole(p[1])) out.put[id] = [p[0], p[1], p[2] ? 1 : 0];
-    }
-    for (const [k, kind] of [["wall", "paper"], ["floor", "tile"]]) if (own(goods, h[k]) && goods[h[k]].kind === kind) out[k] = h[k];
+    const whole = v => Number.isInteger(v) && v >= 0 && v < 20, day = v => Number.isInteger(v) && v > 0 && v < 99999;
+    const puts = from => { const to = {}; for (const [id, p] of Object.entries(isObj(from) ? from : {})) {
+      if (!Array.isArray(p) || !own(Home.items, id)) continue;
+      if ((p[0] === "L" || p[0] === "R") && whole(p[1])) to[id] = [p[0], p[1]]; else if (whole(p[0]) && whole(p[1])) to[id] = [p[0], p[1], p[2] ? 1 : 0];
+    } return to; };
+    const skin = (from, to) => { for (const [k, kind] of [["wall", "paper"], ["floor", "tile"]]) if (own(goods, from[k]) && goods[from[k]].kind === kind) to[k] = from[k]; return to; };
+    const nums = (x, max) => Array.isArray(x) ? [...new Set(x.filter(v => Number.isInteger(v) && v >= 0 && v < max))] : [];
+    out.put = puts(h.put); skin(h, out);
+    // 増えた部屋の分(rooms.js)
+    out.rooms = {}; for (const k of [1, 2, 3, 4]) if (isObj(h.rooms) && isObj(h.rooms[k])) out.rooms[k] = skin(h.rooms[k], { put: puts(h.rooms[k].put), wall: "", floor: "" });
+    out.seen = nums(h.seen, 5); out.gifts = nums(h.gifts, 16); out.grown = nums(h.grown, 5); out.spent = count(h.spent, 999999);
+    out.pots = Array.from({ length: 6 }, (_, n) => { const p = Array.isArray(h.pots) && h.pots[n]; return isObj(p) && Number.isInteger(p.s) && p.s >= 0 && p.s < 5 && day(p.day) ? { s: p.s, day: p.day } : null; });
+    if (isObj(h.visit) && day(h.visit.day)) out.visit = { day: h.visit.day, met: nums(h.visit.met, 16) };
+    if (isObj(h.daily) && day(h.daily.day)) out.daily = { day: h.daily.day, key: /^\d{1,2}-\d-[0-2]$/.test(h.daily.key) ? h.daily.key : "", ok: h.daily.ok === true, n: count(h.daily.n, 99999) };
     if (isObj(h.rev) && /^\d{4}-\d{1,2}-\d{1,2}$/.test(h.rev.day)) out.rev = { day: String(h.rev.day), ids: list(h.rev.ids).filter(isLesson), fresh: list(h.rev.fresh).filter(isLesson) };
     return out;
   }

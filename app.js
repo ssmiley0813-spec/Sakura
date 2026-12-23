@@ -187,7 +187,7 @@ function missionScene(ci, li, onSolve) {
 async function startMission(ci, li) {
   let first = false;
   const how = await Scene.play(missionScene(ci, li, () => first = complete(ci, li)));
-  if (first && chapterDone(ci)) { Sound.se("clear"); await playScene(`close${ci}`); if (allDone()) await playScene(course().end); return go("map", { pick: nextPlanet() }); }
+  if (first && chapterDone(ci)) { Sound.se("clear"); await playScene(`close${ci}`); if (allDone()) { await playScene(course().end); return go("home", { room: Home.roomFor(courseNo()) }); } return go("map", { pick: nextPlanet() }); }
   render(); if (how !== "quit") view.querySelector(".mission-row.next")?.focus({ preventScroll: true });
 }
 // 解決を記録する。はじめて解決したときだけ XP を足して true を返す
