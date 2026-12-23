@@ -1,0 +1,5 @@
+# Local preview and PDF-inspection artifacts
+tmp/
+
+# macOS
+.DS_Store
