@@ -1,0 +1,17 @@
+/* セーブデータの画面、確認の窓、タイトルのボタン */
+.save-btn { flex: none; height: 34px; padding: 0 10px; border: 2px solid #6a78c4; border-radius: 6px; background: #0a1130; color: #fff; font: 13px var(--pixel); } .save-btn:hover { background: #1d2a66; }
+[data-screen="save"] .roadmap, [data-screen="save"] .tabs, [data-screen="save"] .save-btn { display: none; }
+.save-page { max-width: 1000px; margin-inline: auto; }
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start; } .slot.now { box-shadow: 0 0 0 4px var(--gold); } .slot.now .win-head { background: #b9480f; }
+.slot-who { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; } .slot-who img { width: 76px; height: 98px; object-fit: contain; image-rendering: pixelated; } .slot-who b { font: 20px/1.4 var(--pixel); overflow-wrap: anywhere; } .slot-who p { font-size: 13px; line-height: 1.6; } .slot-who small { font-size: 12px; color: var(--muted); }
+.slot .row { justify-content: flex-start; gap: 8px; margin-top: 10px; } .slot .row .btn { padding: 7px 11px; font-size: 13px; } .slot-empty { color: var(--muted); }
+.save-in { display: grid; gap: 12px; } .save-in .row { justify-content: flex-start; } .save-in label:not(.btn) { font-weight: 700; font-size: 14px; }
+.save-in textarea, .ask textarea { display: block; width: 100%; margin-top: 4px; padding: 10px; border: 3px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: 16px/1.5 monospace; word-break: break-all; resize: vertical; }
+.file { position: relative; cursor: pointer; } .file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } .file:focus-within { outline: 3px solid var(--orange); outline-offset: 2px; } .save-error { color: #b3202f; font-weight: 700; } .save-error:empty { display: none; }
+.ask { width: min(520px, calc(100vw - 24px)); padding: 0; margin: auto; color: var(--ink); } .ask::backdrop { background: #040817cc; } .ask .win-body { display: grid; gap: 12px; } .ask .row { justify-content: flex-end; } .ask .btn small { display: block; font-size: 12px; font-weight: 500; } .ask-note:empty { display: none; }
+.ask-who { padding: 8px 12px; border-radius: 6px; background: var(--paper2); overflow-wrap: anywhere; } .btn.danger { background: #c23446; color: #fff; box-shadow: inset 0 -4px 0 #8f2030; } .btn.danger:hover { background: #d8495a; }
+.title-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; } .title-link { margin-top: 18px; padding: 10px; border: 0; background: none; color: #fff; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 860px) { .slots { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .save-btn { padding: 0 7px; font-size: 12px; } .title-menu { flex-direction: column; align-items: center; } .title-menu .btn { width: 250px; } .title-menu .btn + .btn { margin-top: 14px !important; } }
+[data-screen="save"] .rank, [data-screen="save"] .xp { display: none; } .screen-name { white-space: nowrap; } .toast { width: max-content; }
+@media (max-width: 600px) { .app:not([data-screen="save"]) .screen-name { visibility: hidden; width: 0; } .hud { gap: 7px; } .hud .xp { white-space: nowrap; } }
