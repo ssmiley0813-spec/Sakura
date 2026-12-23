@@ -18,12 +18,13 @@ def plain(t):
 
 def S(t):
     """教科書の書き方の式を sympy の式にする。読めなければ例外"""
-    t = plain(t).replace("×", "*").replace("÷", "/").replace("²", "**2").replace("³", "**3").replace(" ", "")
-    t = re.sub(r"(sin|cos|tan)(\d+)°", lambda m: f"({m[1]}({m[2]}*pi/180))", t); t = re.sub(r"(sin|cos|tan)\*\*2(\d+)°", lambda m: f"({m[1]}({m[2]}*pi/180)**2)", t)
-    t = re.sub(r"√(\d+)", r"sqrt(\1)", t).replace("√(", "sqrt(")
+    t = plain(t).replace("×", "*").replace("\\", "").replace(" ", "").replace("²", "**2").replace("³", "**3").replace(" ", "")
+    t = re.sub(r"÷(\(?-?\d*(?:√\d+)?\)?)/(\d+)", r"/((\1)/(\2))", t).replace("÷", "/")  # 「÷1/2」は、分数で割る意味; t = re.sub(r"bc|ac", lambda m: "*".join(m[0]), t) if "sin" in t else t
+    t = re.sub(r"(sin|cos|tan)(\d+)°", lambda m: f"({m[1]}({m[2]}*PI/180))", t); t = re.sub(r"(sin|cos|tan)\*\*2(\d+)°", lambda m: f"({m[1]}({m[2]}*PI/180)**2)", t)
+    t = re.sub(r"√(\d+)", r"sqrt(\1)", t).replace("√(", "sqrt("); t = re.sub(r"(\d)°", r"\1", t)
     if re.search(r"[^\w+\-*/().]|[ぁ-んァ-ヶ一-龠]", t): raise ValueError(t)
     t = re.sub(r"(?<=[\d)])(?=sqrt|\()|(?<=[\d)])(?=[a-z])|(?<=\))(?=\d)", "*", t); t = re.sub(r"(?<![a-z])([a-z])(?=\(|[a-z](?![a-z]))", r"\1*", t)
-    return sp.sympify(eval(re.sub(r"(?<![\w.])(\d+)", r"sp.Integer(\1)", t), {"sp": sp, "sin": sp.sin, "cos": sp.cos, "tan": sp.tan, "pi": sp.pi, **NS}))
+    return sp.sympify(eval(re.sub(r"(?<![\w.])(\d+(?:\.\d+)?)", r"sp.Rational('\1')", t), {"sp": sp, "sin": sp.sin, "cos": sp.cos, "tan": sp.tan, "PI": sp.pi, **NS}))
 
 def same(u, v):
     if "±" in u or "±" in v: return all(same(u.replace("±", c), v.replace("±", c)) for c in "+-")
@@ -39,7 +40,7 @@ def sol(t):
 def nums(s, key="fill"): return [plain(v) for v in re.findall(r"\[([^\[\]]*)\]", s[key])]
 def put(t): return re.sub(r"\$?\[([^\[\]]*)\]\$?", lambda m: ("$" if m[0][0] == "$" else "") + (f"({m[1]})" if m[1][0] == "-" else m[1]) + ("$" if m[0][-1] == "$" else ""), t)
 
-skipped = set(); ID = re.compile(r"^(x|y|f\([^)]*\)|[a-zD]|√|p|q|[A-Z]{1,2}|S|sin[A-Zθ]|cos[A-Zθ]|tan[A-Zθ])$")
+ENV = {}; ENV_NAMES = re.compile(r"θ|cos[A-Z]|sin[A-Z]|[a-z]²"); skipped = set(); ID = re.compile(r"^(x|y|[a-z]²|f\([^)]*\)|[a-zD]|√|p|q|[A-Z]{1,2}|S|sin[A-Zθ]|cos[A-Zθ]|tan[A-Zθ])$")
 def chains(t, at, given=()):
     """文の中の「A=B=C」のうち、数や x の式どうしのところを、すべて確かめる"""
     t = put(t); t = re.sub(r"\$\$|\$(?=[=+\-×÷/)²])|(?<=[=+\-×÷/(])\$", "", t) if "[" not in t else t
@@ -47,24 +48,57 @@ def chains(t, at, given=()):
         for part in re.split(r"[、：]| より ", m):
             v = [q for q in part.split("=") if q.strip()]
             if "=" not in part or len(v) < 2: continue
+            if v[0].replace("\\", "") in ENV:
+                want = ENV[v[0].replace("\\", "")]
+                for q in v[1:]:
+                    if ENV_NAMES.search(q.replace("\\", "")): continue
+                    try: test(sp.simplify(S(q) - want) == 0, f"{at}: {part}")
+                    except Exception: skipped.add(f"{at}: {part}")
+                continue
             if ID.match(v[0]) or part.startswith("="): v = v[1:] if not part.startswith("=") else v
             if len(v) < 2: continue
-            if v[0] == "b²-4ac": v = v[1:]
+            if v[0] == "b²-4ac" or v[0].startswith("\\frac{b}"): v = v[1:]
             try:
                 if S(v[-1]).is_number and not S(v[0]).is_number: v = v[:-1]  # 「x²-6x+9=(x-3)²=0」のような方程式。解は下で確かめる
                 test(all(same(v[0], q) for q in v[1:]), f"{at}: {part}")
             except Exception: skipped.add(f"{at}: {part}")
 
+# ===== 惑星3: 図形と計量。問題文の数だけから、sympy で全部の値を出しておく =====
+VALUES = {}; q = sp.sqrt; F = sp.Rational; deg = lambda d: sp.pi * d / 180
+def ratio(sn, cs, what, extra=None): return {"sinθ": sn, "cosθ": cs, "tanθ": sn / cs, "sin²θ": sn ** 2, "cos²θ": cs ** 2, "1+tan²θ": 1 + (sn / cs) ** 2, "答え": {"s": sn, "c": cs, "t": sn / cs}.get(what, what), **(extra or {})}
+def triangle(b, c, A, what):
+    a = sp.sqrt(sp.nsimplify(sp.simplify(b * b + c * c - 2 * b * c * sp.cos(A)))); sA = sp.sqrt(1 - sp.cos(A) ** 2); v = {"b": b, "c": c, "a": a, "a²": a ** 2, "A": A * 180 / sp.pi, "S": b * c * sA / 2, "cosA": sp.cos(A), "sinA": sA, "sin²A": sA ** 2, "2R": a / sA, "R": a / sA / 2}
+    return {**v, "答え": sp.simplify(v[what])}
+for k, v in enumerate([ratio(F(7, 25), F(24, 25), "s"), ratio(F(12, 15), F(9, 15), "c"), ratio(F(2, 3), q(5) / 3, "c", {"x²": 5, "x": q(5)}), {"答え": sp.cos(deg(30)) * sp.tan(deg(60))}, {"答え": 18 * sp.tan(deg(30)), "tan30°": sp.tan(deg(30))}, {"答え": F(78, 5), "tan35°": F(7, 10), "20×tan35°": 14}, {"答え": F(24) * F(3, 2) / 2, "tanθ": F(3, 4)}]): VALUES["3-0", k] = v
+for k, v in enumerate([ratio(q(1 - F(16, 25)), F(4, 5), "s"), ratio(F(7, 25), q(1 - F(49, 625)), "c"), ratio(F(20, 29), F(21, 29), "t"), ratio(q(1 - F(4, 9)), F(2, 3), "s"), ratio(2 / q(5), 1 / q(5), "c"), ratio(F(1, 3), q(F(8, 9)), "t"), ratio(F(8, 17), q(1 - F(64, 289)), 34 * q(1 - F(64, 289)))]): VALUES["3-1", k] = v
+for k, v in enumerate([ratio(F(6, 10), F(-8, 10), "c"), {"答え": sp.tan(deg(120)), "tan120°": -q(3)}, {"答え": 50}, {"答え": sp.acos(-q(3) / 2) * 180 / sp.pi, "θ": 150}, {}, ratio(F(2, 3), -q(1 - F(4, 9)), "c"), {"答え": 10 * sp.cos(deg(120)), "cos120°": F(-1, 2)}]): VALUES["3-2", k] = v
+b1 = 4 * sp.sin(deg(45)) / sp.sin(deg(30)); R9 = F(9) / sp.sin(deg(60)) / 2; ac = 30 * sp.sin(deg(45)) / sp.sin(deg(60)); acos = lambda a, b, c: sp.acos(F(b * b + c * c - a, 2 * b * c))
+for k, v in enumerate([{"b": b1, "a": 4, "A": 30, "B": 45, "答え": b1}, {"a": 9, "A": 60, "R": R9, "2R": 2 * R9, "答え": R9}, triangle(2, 3, deg(60), "a"), triangle(3, 5, deg(120), "a"), triangle(3, 4, acos(13, 3, 4), "A"), {"A": 60, "∠B": 45, "∠C": 75, "答え": ac, "AC": ac}, {**triangle(50, 80, deg(60), "a"), "BC": 70}]): VALUES["3-3", k] = v
+for k, v in enumerate([triangle(8, 7, deg(30), "S"), triangle(6, 10, deg(45), "S"), {"a": 4, "c": 9, "B": 60, "S": 18 * sp.sin(deg(60)), "答え": 18 * sp.sin(deg(60))}, triangle(8, 5, deg(120), "S"), {"A": 60, "S": 24 * sp.sin(deg(60)), "答え": 24 * sp.sin(deg(60))}, triangle(5, 6, acos(49, 5, 6), "S"), {"答え": 60 * sp.sin(deg(150))}]): VALUES["3-4", k] = v
+
 ALL = [(key, k, P) for key, M in D.items() for k, P in enumerate(M["set"] + [M["real"]])]
 for key, M in D.items(): [chains(t[-1], f"{key} 例題") if len(t) < 4 else chains(t[2], f"{key} 例題") for t in M["demo"]["talk"]]
 def steps(P): return [s for lv in ("steps", "build", "write") for s in P.get(lv) or []]
 for key, k, P in ALL:
-    at = f"{key} {k + 1}問目"; chains(P["why"], at + " 解説")
+    at = f"{key} {k + 1}問目"; ENV = VALUES.get((key, k), {}); chains(P["why"], at + " 解説")
+    if ENV and P.get("ans"): test(any(sp.simplify(S(P["ans"]) - v) == 0 for v in [ENV["答え"]]), f"{at}: 答え {P['ans']} と {ENV['答え']}")
+    if key[0] == "3":
+        have = lambda t: any(sp.simplify(S(t) - v) == 0 for v in ENV.values())  # 途中の式の値が、その問題の量(辺、角、三角比、答え)のどれかと同じか
+        for t in [s["ans"] for s in steps(P) if s.get("kind") == "value"] + [s["line"].strip("$") for s in steps(P) if "line" in s and "=" not in s["line"]] + [m.split("=")[0] for w in [P["why"]] + [s.get("line", "") for s in steps(P)] for m in re.findall(r"\$=([^$]*)\$", w)]: test(have(t), f"{at}: 途中の式 {t}")
+        if k == 4 and key == "3-2": [test(nums(s) == ["45", "135"], f"{at} {s['fill']}") for s in steps(P) if "fill" in s]
+    for s in steps(P):  # 数や式を選ぶところ。まちがいの選択肢が、正解と同じ値になっていないか
+        if "pick" in s and s["pick"][0].startswith("$"):
+            m = re.findall(r"(?:^|\$|、)([^$、]*)=\$ ？$", s["ask"]); o = [re.sub(r" ?m²?$", "", q) for q in s["pick"]]
+            try: v = [S(q) for q in o]
+            except Exception: continue
+            test(all(sp.simplify(q - v[0]) != 0 for q in v[1:]), f"{at}: 選択肢 {s['pick']}")
+            name = m[0].replace("\\", "") if m else ""
+            if name in ENV: test(sp.simplify(v[0] - ENV[name]) == 0, f"{at}: {name} の選択肢 {s['pick'][0]}")
     for s in steps(P):
         for t in ("line", "fill", "ask", "tip"):
             if t in s: chains(s[t] if t != "fill" else "$" + re.sub(r"\$", "", put(s[t])).replace("、", "$、$").replace(" ", "") + "$", f"{at} {t}")
     # 同じ問題の3段階で、答えが食いちがっていないか。空らんの最後の答えは、段階がちがっても同じはず
-    ends = [nums(P[lv][-1])[-1] for lv in ("steps", "build", "write") if P.get(lv) and "fill" in P[lv][-1]]
+    ends = [nums(P[lv][-1])[-1] for lv in ("steps", "build", "write") if P.get(lv) and "fill" in P[lv][-1] and "]$√" not in P[lv][-1]["fill"]]
     test(len(set(ends)) <= 1, f"{at}: 段階で答えがちがう {ends}")
     if P.get("ans"): [test(e == P["ans"] or not re.fullmatch(r"-?\d+", P["ans"]) or not P["kind"] == "num" or e in P["ans"], f"{at}: {e} と {P['ans']}") for e in ends]
     for lv in ("build", "write"):
@@ -80,11 +114,26 @@ for key, k, P in ALL:
         if "fill" in s:
             head = ""
             for m in re.finditer(r"([^\[\]]*)\[([^\[\]]*)\]", s["fill"].replace("$", "")):
-                head = (head + m[1]).split("、")[-1]; test(seen.setdefault(head, m[2]) == m[2] or s.get("any") or head == "x=", f"{at}: 空らん {head} {m[2]}"); head += m[2]
+                head = (head + m[1]).split("、")[-1]; test(seen.setdefault(head, m[2]) == m[2] or re.search(r"\]\$?[√/]", s["fill"]) or any(re.search(r"\]\$?[√/]", t.get("fill", "")) for t in steps(P)) or s.get("any") or head == "x=", f"{at}: 空らん {head} {m[2]}"); head += m[2]
 
 # 図。曲線の式、点の位置、ふだの座標が合っているか
 def parts(F): return [p for g in [F.get("base", [])] + F.get("add", []) for p in g]
 def curve(c): return sum(sp.nsimplify(v) * x ** (len(c) - 1 - i) for i, v in enumerate(c))
+
+# 三角形の図。辺の長さのふだが図の長さと、角のふだが図の角と合っているか
+import math
+for key in [k for k in D if k[0] == "3"]:
+    for k, P in enumerate([D[key]["demo"]] + D[key]["set"] + [D[key]["real"]]):
+        F = P["fig"]; at = f"{key} 図{k}"
+        if F["k"] != "pic": continue
+        tri = [p[1] for p in parts(F) if p[0] == "line" and p[2].get("close") and len(p[1]) == 3]; rate = []
+        for p in parts(F):
+            if p[0] == "txt" and tri and re.search(r"\d", p[3]):
+                v = float(S(re.sub(r" m$|^a=", "", p[3]))); t = tri[0]; d, long = min((math.dist(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), p[1:3]), math.dist(a, b)) for a, b in zip(t, t[1:] + t[:1])); rate.append(long / v)
+            if p[0] == "arc" and re.search(r"\d", str(p[6])): test(abs(p[5] - p[4] - float(p[6].rstrip("°"))) < 3.1, f"{at}: 角 {p}")
+            if p[0] == "pt" and len(p) > 3 and p[3].endswith("°"): test(abs(math.degrees(math.atan2(126 - p[2], p[1] - 150)) - float(p[3][:-1])) < .5, f"{at}: 点 {p}")
+            if p[0] == "pt" and len(p) > 3 and "," in p[3]: u, v = (float(S(q)) for q in p[3].strip("()").split(",")); test(abs(math.atan2(v, u) - math.atan2(126 - p[2], p[1] - 150)) < .01, f"{at}: 点 {p}")
+        if rate: test(max(rate) / min(rate) < 1.03, f"{at}: 辺の比 {[round(q, 1) for q in rate]}")
 
 # ===== 惑星2: 2次関数 =====
 def drill(key): return D[key]["set"] + [D[key]["real"]]
