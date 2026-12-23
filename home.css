@@ -23,5 +23,5 @@
 .shelf canvas { width: 96px; border-radius: 5px; } .shelf h3 { margin: 0; font-size: 16px; color: var(--ink); } .shelf p { margin-top: 3px; font-size: 13px; line-height: 1.6; } .shelf small { font-size: 12px; color: var(--muted); } .shelf .btn { grid-column: 1 / -1; font-size: 14px; } .shelf .btn:disabled { background: #e4ddce; box-shadow: none; color: #6c5f80; cursor: default; } .shelf .own { background: #e9f7ee; } .shelf .locked canvas { filter: brightness(.25); }
 .rare { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 4px; background: #b9480f; color: #fff; font: 12px/1.6 var(--pixel); }
 
-@media (max-width: 860px) { .editing { position: sticky; top: -9px; z-index: 5; } }
+@media (max-width: 860px) { .editing { position: sticky; top: -9px; z-index: 5; } } .app:has(.coach) .editing { position: relative; top: 0; } /* 案内の間は、説明する場所に重ねない */
 @media (max-width: 600px) { .xp { padding: 3px 7px; font-size: 12px; } .hud .rank { display: none; } .tabs button { font-size: 13px; } .shelf { grid-template-columns: 1fr; } .cockpit span { font-size: 12px; } }

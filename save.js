@@ -74,6 +74,7 @@ const Save = (() => {
     // コードで運ぶ項目(上のほかに、形を確かめて足すもの)。course=選んでいる科目 0〜3、at=科目ごとの現在地 { 科目: 惑星の番号 }
     if ([0, 1, 2, 3].includes(r.course)) s.course = r.course; else delete s.course;
     if (isObj(r.at)) s.at = Object.fromEntries(Object.entries(r.at).filter(([k, v]) => /^[0-3]$/.test(k) && Number.isInteger(v) && v >= 0 && v < 16)); else delete s.at;
+    s.dbSeen = Math.min(Math.max(0, Math.floor(Number(r.dbSeen)) || 0), s.done.length); // データベースを最後に開いたときの解決数
     s.read = list(r.read).filter(isLesson); // データベースで読んだ項目(columns.js)
     return s;
   }

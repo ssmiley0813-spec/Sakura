@@ -83,7 +83,8 @@ function renderFrame() {
   document.querySelector("#xpLabel").textContent = `${state.xp} XP`;
   document.querySelector("#coinLabel").textContent = Home.yen(Home.coins());
   document.querySelector("#roadmap").innerHTML = screen === "title" || screen === "course" ? "" : roadTemplate();
-  document.querySelector("#tabs").innerHTML = NAV.map(([id, n]) => `<button data-nav="${id}" ${id === (screen === "shop" ? "planet" : screen) ? 'class="active" aria-current="page"' : ""}>${n}</button>`).join("");
+  if (screen === "quest") Columns.visit();
+  document.querySelector("#tabs").innerHTML = NAV.map(([id, n]) => `<button data-nav="${id}" ${id === (screen === "shop" ? "planet" : screen) ? 'class="active" aria-current="page"' : ""}>${n}${id === "quest" && Columns.fresh() ? "<em>NEW</em>" : ""}</button>`).join("");
 }
 
 /* ===== 各画面 ===== */
@@ -124,7 +125,6 @@ function render() {
   view.querySelectorAll("canvas[data-still]").forEach(x => Scene.still(x, x.dataset.still));
   t0 = performance.now(); paint(t0);
   if (screen === "lab") Labs.mount(view); else if (screen === "planet") Labs.link(view, params.ci);
-  Guide.refresh();
 }
 /* ===== 任務 =====
    チュートリアルと同じ会話の画面で、依頼 → 準備3問 → 本番 → 解決と進む。セリフは planets.js と talks.js、本番の図は figures.js */
@@ -146,7 +146,7 @@ function missionScene(ci, li, onSolve) {
   ]);
   const say = Fig.all[key].say, real = quiz(m.real, {
     pick: (i, root) => Fig.play(root, ci, li, i),
-    ok: (i, why) => { const first = onSolve(), coin = Home.reward(ci, li, first); return [["n", say[i]], any(TALK.correct), why, { head: `解決｜${m.place}`, fig: null, do: () => Sound.se("solve") }, m.after, ["n", first ? `「${m.place}」の任務を解決した！ 10 XP と、${coin}を手に入れた。` : `「${m.place}」の復習が完了した！${coin && ` 復習のお礼に、${coin}をもらった。`}`], ...(first ? Columns.news(ci, li) : [])]; },
+    ok: (i, why) => { onSolve(); return [["n", say[i]], any(TALK.correct), why, { head: `解決｜${m.place}`, fig: null, do: () => Sound.se("solve") }, m.after]; },
     ng: i => [["n", say[i]], any(TALK.wrong), { fig: [ci, li] }]
   });
   return { title: `依頼${li + 1}｜${m.place}`, quit: "惑星にもどる", steps: [{ bg: `job${key}`, lines: [
@@ -156,11 +156,13 @@ function missionScene(ci, li, onSolve) {
   ] }] };
 }
 async function startMission(ci, li) {
-  let first = false; Guide.close();
-  const how = await Scene.play(missionScene(ci, li, () => first = complete(ci, li)));
-  if (first && clearedNow === ci) { Sound.se("clear"); await playScene(`close${ci}`); if (allDone()) { await playScene(course().end); return go("home", { room: Home.roomFor(courseNo()) }); } return go("map", { pick: nextPlanet() }); }
+  let first = false, got = ""; Guide.close();
+  const how = await Scene.play(missionScene(ci, li, () => { first = complete(ci, li); const coin = Home.reward(ci, li, first); got = first ? `任務を解決！ 10 XP と ${coin}` : `復習が完了！${coin && ` ${coin}`}`; }));
+  const tell = () => { if (got && !Guide.on()) showToast(got); }; // もらったものは、会話を止めずに、もどった画面で短く知らせる
+  if (first && clearedNow === ci) { Sound.se("clear"); await playScene(`close${ci}`); if (allDone()) { await playScene(course().end); await go("home", { room: Home.roomFor(courseNo()) }); return tell(); } await go("map", { pick: nextPlanet() }); return tell(); }
   render(); if (how !== "quit") view.querySelector(".mission-row.next")?.focus({ preventScroll: true });
   if (first) Guide.next();
+  tell();
 }
 // 解決を記録する。はじめて解決したときだけ XP を足して true を返す
 function complete(ci, li) {

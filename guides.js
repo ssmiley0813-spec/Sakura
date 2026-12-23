@@ -1,4 +1,4 @@
-/* 操作の案内。画面を初めて開いたとき、実際のボタンを光らせて短く説明する。
+/* 操作の案内。画面を初めて開いたとき、説明する場所だけを明るく残し、ほかを暗くして短く説明する。
    足すとき: GUIDES に1つ書くだけ。「記録」の見返す一覧にも自動で出る。
    title=一覧の名前  on=出す画面  when=出す条件(省略可)  steps=[光らせる場所, セリフ]  also=いっしょに説明ずみにする案内  open=見返すときに開く画面
    1回の画面の切り替えで出る案内は1つだけで、上にあるものが先。見た案内は state.guides に残る。
@@ -37,14 +37,14 @@ const GUIDES = {
     [".shop-link", ["ao", "コインはお店で使えるんだって！ 船内に飾るもの、さがしに行こう！", "smile"]] ] },
   shop: { title: "買い物のしかた", on: "shop", open: () => go("shop", { ci: Home.shopOf(here()) }, true), steps: [
     [".shelf li", ["roku", "ほしい品物のボタンを押すと買えマス〜。買った品物は「船内で飾る」から、すぐに置けマスヨ。"]],
-    [".shelf .rare", ["mio", "「限定品」は、その店がある惑星の任務をぜんぶ解決すると買えるよ。がんばったごほうびだね。"]] ] },
+    [".shelf li:has(.rare)", ["mio", "「限定品」は、その店がある惑星の任務をぜんぶ解決すると買えるよ。がんばったごほうびだね。"]] ] },
   lab: { title: "ラボのえらび方", on: "lab", when: () => has(".lab-card"), open: () => go("lab", {}, true), steps: [
     [".lab-card", ["roku", "ラボは、図をさわって遊ぶ場所デス〜。任務を解決していなくても、ぜんぶ使えマス。気になるカードをタップしてクダサイ。"]] ] },
   labroom: { title: "ラボの動かし方", on: "lab", when: () => has(".lab-room"), open: () => go("lab", { lab: Labs.LABS[0].id }, true), steps: [
     [".lab-stage", ["ao", "オレンジのつまみを動かしてみて！ 式と値も、いっしょに変わるよ。", "smile"]],
     [".lab-goal", ["mio", "お題は3つ。できると「発見」が1つもらえるよ。計算しなくても大丈夫。まずは動かして、感じをつかんでみよう。"]] ] },
   db: { title: DB.name, on: "quest", when: () => has("#dbList"), open: () => go("quest", {}, true), steps: [
-    [".db-card", ["roku", "任務を1つ解決すると、カードが1枚開きマス〜。その数学が、地球のどこで使われているかを読めマス。"]],
+    [".db-card", ["roku", `任務を1つ解決すると、カードが1枚開きマス〜。その数学が、地球のどこで使われているかを読めマス。下の「${DB.tab}」に NEW が付いたら、増えた合図デス。`]],
     [".db-find", ["roku", "カードが増えたら、ことばや分野でさがせマス。ワタシのじまんの検索デス！"]] ] },
   log: { title: "記録でできること", on: "log", open: () => go("log", {}, true), steps: [
     [".profile", ["mio", "名前と見た目は、ここでいつでも変えられるよ。"]],
@@ -57,16 +57,49 @@ const GUIDES = {
 const Guide = (() => {
   let now = null; // 出している案内 { steps, i }
   const spot = q => q.split(", ").map(x => document.querySelector(x)).find(Boolean); // 「, 」で区切ると、先に見つかったほう
-  function close() { now = null; document.querySelectorAll(".coached").forEach(x => x.classList.remove("coached")); document.querySelector(".coach")?.remove(); }
-  function light() { document.querySelectorAll(".coached").forEach(x => x.classList.remove("coached")); const t = spot(now.steps[now.i][0]); t?.classList.add("coached"); return t; }
+  const dim = document.createElement("div"), ring = document.createElement("div"); dim.className = "coach-dim"; ring.className = "coach-ring";
+  let el = null, frame = 0, last = "";
+  function close() { now = null; cancelAnimationFrame(frame); [dim, ring, el].forEach(x => x?.remove()); el = null; }
+  // 明るく残す場所。スクロールする枠の外にはみ出した分は入れない
+  function area(t) {
+    const a = t.getBoundingClientRect(), v = view.contains(t) ? view.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, m = 6;
+    return { l: Math.max(a.left - m, v.left, 3), t: Math.max(a.top - m, v.top, 3), r: Math.min(a.right + m, v.right, innerWidth - 3), b: Math.min(a.bottom + m, v.bottom, innerHeight - 3) };
+  }
+  // 吹き出しを、明るい場所の下、上、右、左の順に、入るところへ置く。どこにも入らなければ画面の下に、横向きのスマホなら細くして横に置いて、明るい場所を吹き出しの手前までにする。すきまに入ったら true
+  function place(t) {
+    el.style.width = ""; const h = area(t), w = el.offsetWidth, k = el.offsetHeight, g = 14, e = 8, W = innerWidth, H = innerHeight;
+    const x = Math.min(Math.max((h.l + h.r - w) / 2, e), W - w - e), y = Math.min(Math.max((h.t + h.b - k) / 2, e), H - k - e);
+    const at = h.b + g + k + e <= H ? [x, h.b + g] : h.t - g - k >= e ? [x, h.t - g - k] : h.r + g + w + e <= W ? [h.r + g, y] : h.l - g - w >= e ? [h.l - g - w, y] : null;
+    let [left, top] = at || [x, H - k - e];
+    if (!at && Math.min(h.b, top - g) - h.t >= 60) h.b = Math.min(h.b, top - g);
+    else if (!at) {
+      const n = Math.min(360, W * .46), right = h.l + h.r < W * 1.1; el.style.width = `${n}px`;
+      left = right ? W - n - e : e; top = Math.max(e, (H - el.offsetHeight) / 2); if (right) h.r = Math.min(h.r, left - g); else h.l = Math.max(h.l, left + n + g);
+    }
+    el.style.left = `${left}px`; el.style.top = `${top}px`;
+    const some = h.r > h.l && h.b > h.t; ring.hidden = !some;
+    dim.style.clipPath = some ? `path(evenodd, "M0 0H${W}V${H}H0ZM${h.l} ${h.t}V${h.b}H${h.r}V${h.t}Z")` : ""; // 切りぬいた所は、下のボタンをそのまま押せる
+    Object.assign(ring.style, { left: `${h.l}px`, top: `${h.t}px`, width: `${h.r - h.l}px`, height: `${h.b - h.t}px` });
+    return !!at;
+  }
+  // 描きなおし、スクロール、画面の大きさの変化に、毎コマついていく
+  function follow() {
+    if (!now) return; const t = spot(now.steps[now.i][0]); if (!t) return close();
+    const size = `${innerWidth},${innerHeight}`, a = t.getBoundingClientRect(), key = [size, a.left, a.top, a.width, a.height, el.offsetHeight].join();
+    if (key !== last) {
+      const moved = !last.startsWith(size + ","); if (moved) t.scrollIntoView({ block: "center", inline: "nearest" }); // 画面の外にあれば、見える位置まで動かす
+      if (!place(t) && moved) { t.scrollIntoView({ block: "start", inline: "nearest" }); place(t); } // 大きい場所は、上の端から見せる
+      last = key;
+    }
+    frame = requestAnimationFrame(follow);
+  }
   function show(i) {
     if (!now || i >= now.steps.length) return close();
-    now.i = i; document.querySelector(".coach")?.remove();
-    const n = now.steps.length, el = document.createElement("div"); el.className = "coach"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "操作の案内");
+    now.i = i; cancelAnimationFrame(frame); el?.remove(); last = "";
+    const n = now.steps.length; el = document.createElement("div"); el.className = "coach"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "操作の案内");
     el.innerHTML = `${talkRow(now.steps[i][1])}<div class="row">${n > 1 ? `<small>${i + 1}/${n}</small>` : ""}${i + 1 < n ? `<button class="btn sub" data-coach="99">案内をとじる</button>` : ""}<button class="btn" data-coach="${i + 1}">${i + 1 < n ? "つぎへ" : "わかった！"}</button></div>`;
-    app.append(el); const t = light(); t?.scrollIntoView({ block: "center" });
-    if (t) { const a = t.getBoundingClientRect(), c = el.getBoundingClientRect(); if (a.bottom > c.top && a.top < c.bottom && a.top > c.height + 20) el.classList.add("up"); } // 光る場所に重なるときは、上に出す
-    el.querySelector(".btn:last-child").focus({ preventScroll: true });
+    app.append(dim, ring, el); follow();
+    el?.querySelector(".btn:last-child").focus({ preventScroll: true });
   }
   function start(id) {
     const g = GUIDES[id], steps = g.steps.filter(s => spot(s[0])); if (!steps.length) return false;
@@ -75,11 +108,10 @@ const Guide = (() => {
   }
   // いまの画面で、まだ見ていない案内を1つだけ出す
   function next() { if (now || has("dialog[open]")) return; for (const [id, g] of Object.entries(GUIDES)) if (g.on === screen && !state.guides.includes(id) && (!g.when || g.when()) && start(id)) return; }
-  // 画面を描きなおしたあと、光らせる場所を付けなおす。その場所がなくなっていたら閉じる
-  function refresh() { if (now && !light()) close(); }
+  const on = () => !!now;
   async function again(id) { if (busy) return; close(); await GUIDES[id].open(); start(id); }
   const panel = () => `<section class="win" id="guideList"><h2 class="win-head">案内を見返す</h2><div class="win-body"><p>えらぶと、その画面を開いて、もう一度案内します。船を直すチュートリアルは、下の航海日誌から見られます。</p><div class="guide-list">${Object.entries(GUIDES).filter(([id]) => !["sound", "star", "chip"].includes(id)).map(([id, g]) => `<button class="btn sub" data-guide="${id}">${g.title}</button>`).join("")}</div></div></section>`;
   function click(d) { if (d.guide) { again(d.guide); return true; } if (d.coach !== undefined) { show(Number(d.coach)); return true; } return false; }
   document.addEventListener("keydown", e => { if (e.key === "Escape" && now && !has("dialog[open]")) close(); });
-  return { next, close, refresh, panel, click };
+  return { next, close, on, panel, click };
 })();

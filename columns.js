@@ -222,7 +222,8 @@ const Columns = (() => {
     return false;
   }
   document.querySelector("#app").addEventListener("input", e => { const f = e.target.dataset?.find; if (!f) return; find[f] = e.target.value; document.querySelector("#dbList").innerHTML = list(); });
-  // 任務をはじめて解決したときの、ロクのひとこと
-  const news = (ci, li) => { const c = COLUMNS[`${ci}-${li}`]; return c ? [["roku", `${DB.name}に、新しい項目「${c.q}」を登録しマシタ〜。下の「${DB.tab}」から読めマス。`]] : []; };
-  return { template, click, news };
+  // 前に開いたあとで増えた項目があるか。会話では知らせず、下のボタンの NEW だけで伝える
+  const fresh = () => state.done.length > (state.dbSeen || 0) && keys().some(unread);
+  const visit = () => { if (state.dbSeen !== state.done.length) { state.dbSeen = state.done.length; save(); } };
+  return { template, click, fresh, visit };
 })();
