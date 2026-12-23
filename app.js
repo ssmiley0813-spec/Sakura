@@ -1,5 +1,5 @@
 /* 画面の本体。画面は1つずつ切り替わります: title(タイトル) → course(科目) → home(船内) → map(星図) → planet(惑星) 。任務は、会話の画面(Scene)で進みます。
-   ほかに shop(お店) lab(ラボ) quest(ロクのデータベース。中身は columns.js) log(記録) save(セーブデータ)。船内とお店は home.js、会話シーンは scenes.js、惑星の絵は field.js、惑星と任務の中身は planets.js。 */
+   ほかに shop(お店) lab(ラボ) quest(ロクのデータベース。中身は columns.js) log(記録) save(セーブデータ)。船内とお店は home.js、ラボは labs.js、会話シーンは scenes.js、惑星の絵は field.js、惑星と任務の中身は planets.js。 */
 const state = Save.first(); // いま遊んでいるセーブデータ。切り替えると中身が入れ替わる(save.js)
 applyPlayer(state.player);
 function setPlayer(p) { state.player = { body: "girl", ...state.player, ...p }; state.player.name = cleanName(state.player.name); applyPlayer(state.player); save(); }
@@ -7,7 +7,7 @@ const bodyButtons = () => Object.entries(BODIES).map(([id, b]) => `<button type=
 const app = document.querySelector("#app"), view = document.querySelector("#view"), wipe = document.querySelector("#wipe"), toast = document.querySelector("#toast");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const wait = ms => new Promise(r => setTimeout(r, calm.matches ? 0 : ms));
-let screen = "title", params = {}, activeLab = "parabola", busy = false, toastTimer = 0;
+let screen = "title", params = {}, busy = false, toastTimer = 0;
 
 const lessonId = (ci, li) => `${ci}-${li}`;
 const isDone = (ci, li) => state.done.includes(lessonId(ci, li));
@@ -121,20 +121,6 @@ function planetTemplate() {
   return `<h1 class="sr">惑星${p.name}</h1><div class="split"><div class="stage"><canvas width="320" height="180" data-anim="planet" aria-hidden="true"></canvas>${p.missions.map((m, li) => { const [x, y] = Field.lotXY(Field.LOTS[li]); return `<button class="lot-pin ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" style="left:${x / 3.2}%;top:${(y - 2) / 1.8}%" data-mission="${li}" aria-label="任務${li + 1} ${m.place}"><span>${isDone(ci, li) ? "✓" : li + 1}</span></button>`; }).join("")}</div>
   <section class="win"><h2 class="win-head">${p.name}の任務<span class="tag">${doneCount(ci)}/${p.missions.length} 解決</span></h2><ol class="missions">${p.missions.map((m, li) => `<li><button class="mission-row ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" data-mission="${li}"><i>${isDone(ci, li) ? "✓" : li + 1}</i><span><b>${m.place}</b><small>${chapters[ci].lessons[li][0]}</small></span>${li === next ? `<img class="route-me" src="${imgSrc("ship-s")}" alt="">` : ""}<em>${isDone(ci, li) ? "解決" : li === next ? "次はここ！" : "依頼あり"}</em></button></li>`).join("")}</ol>${chapterDone(ci) ? `<div class="win-body"><button class="btn wide" data-nav="map">星図にもどって次の星へ</button></div>` : ""}<div class="win-body shop-link"><button class="btn sub wide" data-shop="${Home.shopOf(ci)}">${ci < 5 ? `お店「${SHOPS[ci].name}」をのぞく` : "通信販売で買い物をする"}<small>${Home.yen(Home.coins())}</small></button></div></section></div>`;
 }
-function labTemplate() {
-  const tab = (id, n, d) => `<button class="${activeLab === id ? "active" : ""}" data-lab="${id}"><b>${n}</b><small>${d}</small></button>`;
-  return `<div class="page"><h1>ラボ</h1><p class="lede">数値を変えたとき、図形やグラフはどう変わる？ 予想してから操作してみよう。</p><section class="lab-grid"><div class="lab-menu">${tab("parabola", "放物線スキャナ", "惑星パラボ｜係数と頂点を動かす")}${tab("trig", "三角比メーター", "惑星トリゴナ｜角度と辺の比を観察する")}${tab("data", "データ望遠鏡", "惑星スタティア｜平均と散らばりを比べる")}</div><div class="lab-area" id="labArea"></div></section></div>`;
-}
-function parabolaLab() { return `<h2>放物線スキャナ</h2><p>a, p, q を変えて <span class="formula" id="parabolaFormula">y = x²</span> の形を観察しよう。</p><canvas id="graphCanvas" aria-label="2次関数のグラフ"></canvas><div class="control"><label>a（開きと向き）<span id="aValue">1</span></label><input id="aRange" type="range" min="-3" max="3" step="0.5" value="1"></div><div class="control"><label>p（x方向の移動）<span id="pValue">0</span></label><input id="pRange" type="range" min="-4" max="4" step="1" value="0"></div><div class="control"><label>q（y方向の移動）<span id="qValue">0</span></label><input id="qRange" type="range" min="-4" max="4" step="1" value="0"></div><div class="values"><div class="value">頂点<b id="vertexValue">(0, 0)</b></div><div class="value">軸<b id="axisValue">x = 0</b></div><div class="value">開き<b id="openValue">上向き</b></div></div>`; }
-function trigLab() { return `<h2>三角比メーター</h2><p>直角三角形で角 θ を動かし、sin・cos・tan の変化を確かめよう。</p><canvas id="trigCanvas" aria-label="三角比の図"></canvas><div class="control"><label>角 θ <span id="thetaValue">35°</span></label><input id="thetaRange" type="range" min="5" max="85" step="1" value="35"></div><div class="values"><div class="value">sin θ<b id="sinValue"></b></div><div class="value">cos θ<b id="cosValue"></b></div><div class="value">tan θ<b id="tanValue"></b></div></div>`; }
-function dataLab() { return `<h2>データ望遠鏡</h2><p>整数をコンマ区切りで入力し、平均値と標準偏差を観察しよう。</p><input class="data-input" id="dataInput" value="3, 5, 5, 7, 8, 10, 12" aria-label="データ入力"><div class="values"><div class="value">個数<b id="dataCount"></b></div><div class="value">平均値<b id="meanValue"></b></div><div class="value">標準偏差<b id="sdValue"></b></div></div><canvas id="dataCanvas" aria-label="データの棒グラフ"></canvas><div class="callout" id="dataNote"></div>`; }
-function renderLabArea() { const area = document.querySelector("#labArea"); if (!area) return; area.innerHTML = activeLab === "parabola" ? parabolaLab() : activeLab === "trig" ? trigLab() : dataLab(); if (activeLab === "parabola") initParabola(); if (activeLab === "trig") initTrig(); if (activeLab === "data") initData(); }
-function setupCanvas(canvas) { const scale = window.devicePixelRatio || 1; const rect = canvas.getBoundingClientRect(); canvas.width = Math.floor(rect.width * scale); canvas.height = Math.floor(rect.height * scale); const ctx=canvas.getContext("2d"); ctx.scale(scale,scale); return {ctx,w:rect.width,h:rect.height}; }
-function drawGrid(ctx,w,h,cx,cy,unit) { ctx.clearRect(0,0,w,h); ctx.strokeStyle="rgba(157,202,255,.12)"; ctx.lineWidth=1; for(let x=cx%unit;x<w;x+=unit){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();} for(let y=cy%unit;y<h;y+=unit){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();} ctx.strokeStyle="rgba(180,220,255,.5)";ctx.beginPath();ctx.moveTo(0,cy);ctx.lineTo(w,cy);ctx.moveTo(cx,0);ctx.lineTo(cx,h);ctx.stroke(); }
-function initParabola() { const ids=["aRange","pRange","qRange"]; const redraw=()=>{ const a=Number(document.querySelector("#aRange").value)||.1,p=Number(document.querySelector("#pRange").value),q=Number(document.querySelector("#qRange").value); document.querySelector("#aValue").textContent=a;document.querySelector("#pValue").textContent=p;document.querySelector("#qValue").textContent=q; document.querySelector("#parabolaFormula").textContent=`y = ${a}(x ${p<0?"+":"-"} ${Math.abs(p)})² ${q<0?"-":"+"} ${Math.abs(q)}`;document.querySelector("#vertexValue").textContent=`(${p}, ${q})`;document.querySelector("#axisValue").textContent=`x = ${p}`;document.querySelector("#openValue").textContent=a>0?"上向き":"下向き"; const {ctx,w,h}=setupCanvas(document.querySelector("#graphCanvas")); const u=Math.min(w/14,h/10),cx=w/2,cy=h/2;drawGrid(ctx,w,h,cx,cy,u);ctx.strokeStyle="#6de2ff";ctx.lineWidth=2.5;ctx.beginPath();for(let px=0;px<=w;px++){const x=(px-cx)/u;const y=a*(x-p)**2+q;const py=cy-y*u;if(px===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.stroke();ctx.fillStyle="#71edb5";ctx.beginPath();ctx.arc(cx+p*u,cy-q*u,4,0,Math.PI*2);ctx.fill(); }; ids.forEach(id=>document.querySelector(`#${id}`).addEventListener("input",redraw));redraw(); }
-function initTrig() { const redraw=()=>{const theta=Number(document.querySelector("#thetaRange").value), rad=theta*Math.PI/180;document.querySelector("#thetaValue").textContent=`${theta}°`;document.querySelector("#sinValue").textContent=Math.sin(rad).toFixed(3);document.querySelector("#cosValue").textContent=Math.cos(rad).toFixed(3);document.querySelector("#tanValue").textContent=Math.tan(rad).toFixed(3);const {ctx,w,h}=setupCanvas(document.querySelector("#trigCanvas"));const o={x:44,y:h-35},r=Math.min(w-90,h-65);const p={x:o.x+r*Math.cos(rad),y:o.y-r*Math.sin(rad)};ctx.strokeStyle="rgba(157,202,255,.14)";ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x,o.y);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle="#6de2ff";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(p.x,o.y);ctx.lineTo(p.x,p.y);ctx.closePath();ctx.stroke();ctx.strokeStyle="#a58bff";ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.fillStyle="#eaf3ff";ctx.font="13px DM Mono";ctx.fillText("θ",o.x+26,o.y-10);ctx.fillText("adjacent",o.x+r/2-25,o.y+21);ctx.fillText("opposite",p.x+7,(p.y+o.y)/2);ctx.fillText("hypotenuse",o.x+r*Math.cos(rad)/2-27,o.y-r*Math.sin(rad)/2-10);};document.querySelector("#thetaRange").addEventListener("input",redraw);redraw(); }
-function initData() { const redraw=()=>{let nums=document.querySelector("#dataInput").value.normalize("NFKC").split(/[,、\s]+/).filter(Boolean).map(Number).filter(n=>Number.isFinite(n));if(!nums.length) nums=[0];const mean=nums.reduce((a,b)=>a+b,0)/nums.length;const sd=Math.sqrt(nums.reduce((s,n)=>s+(n-mean)**2,0)/nums.length);document.querySelector("#dataCount").textContent=nums.length;document.querySelector("#meanValue").textContent=mean.toFixed(2);document.querySelector("#sdValue").textContent=sd.toFixed(2);document.querySelector("#dataNote").textContent=sd > mean*.45 ? "値の散らばりが比較的大きいデータです。平均との差に注目してみよう。" : "値が平均の近くに集まっています。別の値を足して変化を観察してみよう。";const {ctx,w,h}=setupCanvas(document.querySelector("#dataCanvas"));ctx.clearRect(0,0,w,h);const max=Math.max(...nums,1),gap=8,bw=Math.max(10,(w-gap*(nums.length+1))/nums.length);nums.forEach((n,i)=>{const bh=(n/max)*(h-35);const x=gap+i*(bw+gap),y=h-22-bh;ctx.fillStyle="rgba(109,226,255,.76)";ctx.fillRect(x,y,bw,bh);ctx.fillStyle="#9eafc9";ctx.font="10px DM Mono";ctx.fillText(String(n),x+2,h-6)});const y=h-22-(mean/max)*(h-35);ctx.strokeStyle="#ffd36d";ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();ctx.setLineDash([]);};document.querySelector("#dataInput").addEventListener("input",redraw);redraw(); }
-
 
 function logTemplate() {
   const ids = ["prologue", "tutorial", course().open, ...list().flatMap(ci => [`open${ci}`, `close${ci}`]), course().end], met = seen("close4");
@@ -147,13 +133,13 @@ function logTemplate() {
 }
 
 function render() {
-  view.innerHTML = { title: titleTemplate, course: courseTemplate, home: Home.homeTemplate, shop: Home.shopTemplate, map: mapTemplate, planet: planetTemplate, lab: labTemplate, quest: Columns.template, log: logTemplate, save: Save.template }[screen]();
+  view.innerHTML = { title: titleTemplate, course: courseTemplate, home: Home.homeTemplate, shop: Home.shopTemplate, map: mapTemplate, planet: planetTemplate, lab: () => Labs.template(params), quest: Columns.template, log: logTemplate, save: Save.template }[screen]();
   renderFrame();
   document.querySelectorAll("canvas[data-globe]").forEach(x => x.getContext("2d").drawImage(Field.globe(Number(x.dataset.globe)), 0, 0));
   document.querySelectorAll("canvas[data-goal]").forEach(x => Field.goal(x.getContext("2d"), Number(x.dataset.goal), 20, 24, allDone()));
   view.querySelectorAll("canvas[data-still]").forEach(x => Scene.still(x, x.dataset.still));
   t0 = performance.now(); paint(t0);
-  if (screen === "lab") renderLabArea();
+  if (screen === "lab") Labs.mount(view); else if (screen === "planet") Labs.link(view, params.ci);
 }
 /* ===== 任務 =====
    チュートリアルと同じ会話の画面で、依頼 → 準備3問 → 本番 → 解決と進む。セリフは planets.js と talks.js、本番の図は figures.js */
@@ -187,7 +173,7 @@ function missionScene(ci, li, onSolve) {
 async function startMission(ci, li) {
   let first = false;
   const how = await Scene.play(missionScene(ci, li, () => first = complete(ci, li)));
-  if (first && chapterDone(ci)) { Sound.se("clear"); await playScene(`close${ci}`); if (allDone()) await playScene(course().end); return go("map", { pick: nextPlanet() }); }
+  if (first && chapterDone(ci)) { Sound.se("clear"); await playScene(`close${ci}`); if (allDone()) { await playScene(course().end); return go("home", { room: Home.roomFor(courseNo()) }); } return go("map", { pick: nextPlanet() }); }
   render(); if (how !== "quit") view.querySelector(".mission-row.next")?.focus({ preventScroll: true });
 }
 // 解決を記録する。はじめて解決したときだけ XP を足して true を返す
@@ -212,7 +198,7 @@ requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (docu
 /* 操作はすべてここで受ける */
 app.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || busy) return; const d = b.dataset;
-  if (Save.click(d) || Home.click(d) || Columns.click(d)) return;
+  if (Save.click(d) || Home.click(d) || Columns.click(d) || Labs.click(d)) return;
   if (d.coach !== undefined) return coach(Number(d.coach));
   if (d.body) { view.querySelectorAll("[data-body]").forEach(x => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", x === b); }); return; }
   if (b.id === "saveProfile") { setPlayer({ name: view.querySelector("#playerName").value, body: view.querySelector(".body-pick.active")?.dataset.body || "girl" }); render(); return showToast(`${CAST.ao.name}の設定を保存しました`); }
@@ -223,7 +209,6 @@ app.addEventListener("click", e => {
   if (d.land !== undefined) return land(Number(d.land));
   if (d.mission !== undefined) return startMission(params.ci, Number(d.mission));
   if (d.scene) return playScene(d.scene).then(render);
-  if (d.lab) { activeLab = d.lab; return render(); }
   if (b.classList.contains("brand")) return go("title");
 });
 document.querySelector("#sound").innerHTML = Sound.buttons();

@@ -17,6 +17,7 @@
 - save.js / save.css: セーブデータの切り替え、保存、引き継ぎコードと、その画面。state に項目を足して引き継ぎコードでも運びたいときは、save.js の tidy にも足す
 - courses.js: 科目の一覧と、科目を足す道具(addCourse)
 - course-a.js(数学A): 惑星、任務、問題、会話、図、場面を1つにまとめたファイル。下の lessons.js から figures.js までは数学Ⅰの中身
+- rooms.js / rooms.css: 科目をぜんぶ解決すると船内に増える部屋(数学Ⅰ=展望デッキ、数学A=遊戯室、数学Ⅱ=温室、数学B=通信室)。船内は全科目で共通
 - course-2.js(数学Ⅱ): 数学Aと同じ書き方
 - course-b.js(数学B): 数学Aと同じ書き方
 - home.js: 船内ホーム、お店、品物(SHOPS)、コインの計算 / home.css: その見た目
@@ -28,6 +29,7 @@
 - scenes.js: 会話シーンの再生と背景 / field.js: 惑星と星図のドット絵 / figures.js: 本番の動く図と、選択肢ごとの説明(planets.js の選択肢を変えたら、こちらの順番もそろえる)
 - columns.js(数学Ⅰ) / columns-a.js(数学A) / columns.css: 「ロクのデータベース」。任務を解決すると、その数学の日常での使われ方が読める。名前は先頭の DB だけを直せば全体が変わる。項目は「惑星の番号-任務の番号」で足し、確かめた資料(src)を必ず書く
 - sound.js: BGMと効果音。音声ファイルは使わず、ブラウザの中で音を作る(曲は TUNES、効果音は SE)。入り切りと音量は学習記録とは別に保存
+- labs.js: ラボ17種類(つまみを動かす図、お題、発見)。LABS に1つ書き足すと、一覧、操作、記録、惑星からの入り口が付く。書き方はファイルの先頭 / labs.css: その見た目 / test/labs.test.js: 値の検算(node test/labs.test.js)
 - app.js: 画面の切り替え、進捗の計算 / styles.css: デザイン
 
 lessons.js、quiz.js、planets.js、talks.js の並び(章-ステージ)は同じ順番です。
