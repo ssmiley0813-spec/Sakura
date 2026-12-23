@@ -120,3 +120,13 @@ html:has(.scene[open]) { overflow: hidden; }
   .scene-actor { width: 31%; } .scene-box { min-height: 200px; padding-inline: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .wipe, .toast { transition: none; } .scene { animation: none; } }
+
+/* アオの全身の立ち絵と、「いまここ」の目印 */
+.scene-actor.full { aspect-ratio: 694 / 890; object-fit: cover; object-position: top; }
+.title-crew img.full { width: auto; height: clamp(250px, 46vh, 430px); margin: 0 -14px; z-index: 1; }
+.crew:has(img.full) { grid-row: span 2; } .crew img.full { width: 90px; }
+.road button { position: relative; } .here-me { position: absolute; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(0 1px 0 #fff) drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
+.road .here-me { width: 32px; left: calc(50% + 12px); top: -4px; }
+.map-pin .here-me { width: 40px; left: 50%; bottom: 100%; transform: translateX(-50%); }
+.lot-pin .here-me { width: 38px; left: 50%; bottom: 100%; transform: translateX(-50%); }
+@media (max-width: 760px) { .road .here-me { width: 24px; left: calc(50% + 8px); } .map-pin .here-me, .lot-pin .here-me { width: 27px; } }

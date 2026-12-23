@@ -1,7 +1,11 @@
 /* 会話シーンの再生と背景のドット絵。セリフは scenario.js、画面の本体は app.js にあります。 */
-const faceSrc = (who, face) => `assets/${CAST[who].faces[face] || CAST[who].faces.normal}.png?v=20261223f`;
+const imgSrc = name => `assets/${name}.png?v=20261223g`;
+const faceName = (who, face) => CAST[who].faces[face] || CAST[who].faces.normal;
+const faceSrc = (who, face) => imgSrc(faceName(who, face));                                 // 立ち絵
+const iconSrc = (who, face) => imgSrc(faceName(who, face) + (CAST[who].full ? "-face" : "")); // 会話の横に出す顔
+const markerSrc = () => imgSrc(CAST.ao.marker);                                             // 「いまここ」の目印
 function talkRow([who, text, face]) {
-  return `<div class="talk-row"><img src="${faceSrc(who, face)}" alt=""><div style="--who:${CAST[who].color}"><b>${CAST[who].name}</b><p>${text}</p></div></div>`;
+  return `<div class="talk-row"><img src="${iconSrc(who, face)}" alt=""><div style="--who:${CAST[who].color}"><b>${CAST[who].name}</b><p>${text}</p></div></div>`;
 }
 
 const Scene = (() => {
@@ -99,7 +103,7 @@ const Scene = (() => {
         const [who, s, face] = item.l, cast = CAST[who]; full = s;
         q(".scene-name").textContent = cast ? cast.name : ""; q(".scene-box").classList.toggle("narration", !cast); q(".scene-box").style.setProperty("--who", cast ? cast.color : "#eaf3ff");
         box.querySelectorAll(".scene-actor").forEach(a => a.classList.remove("on"));
-        if (cast) { const a = q(who === "ao" || who === "sigma" ? ".left" : ".right"); a.src = faceSrc(who, face); a.hidden = false; a.classList.add("on"); }
+        if (cast) { const a = q(who === "ao" || who === "sigma" ? ".left" : ".right"); a.src = faceSrc(who, face); a.classList.toggle("full", !!cast.full); a.hidden = false; a.classList.add("on"); }
         q(".scene-live").textContent = (cast ? cast.name + "。" : "") + s;
         const el = q(".scene-text"); clearInterval(timer); timer = 0;
         if (calm.matches) { el.textContent = s; return; }

@@ -47,10 +47,9 @@ const Field = (() => {
     vane: (x, y, a, b, t) => { box(x, y, 22, 7, "#cbbf9f"); box(x, y - 7, 6, 21, "#f4ead8"); const w = Math.sin(t * 4) * 2; for (let k = 0; k < 5; k++) R(k % 2 ? "#ffffff" : a, x + 3 + k * 5, y - 39 + k * .5 + w * k * .2, 5, 9 - k); R("#2b2140", x + 1, y - 42, 2, 15); },
     runway: (x, y, a, b, t) => { box(x, y, 28, 3, "#7e86a3"); for (let k = -3; k < 4; k++) box(x + k * 6, y - 3 - k * 0, 2, 0, "#ffffff", "#ffffff"); box(x - 15, y - 5, 6, 18, "#f4ead8"); box(x - 15, y - 23, 8, 6, a); R("#8fe8ff", x - 20, y - 26, 5, 4); for (let k = 0; k < 4; k++) R((Math.floor(t * 5) + k) % 4 ? b : "#fff6b0", x - 4 + k * 7, y + 5 - k * 3, 3, 3); }
   };
-  function lot(x, y, t, next) { // まだ困っている施設
+  function lot(x, y, t) { // まだ困っている施設
     box(x, y, 24, 2, "#a58a6c"); box(x - 8, y - 2, 8, 9, "#8d8799"); box(x + 9, y - 1, 6, 6, "#a4764b"); line("#e8b83a", x - 18, y + 3, x - 4, y + 9, 2); line("#2b2140", x - 14, y + 5, x - 10, y + 7, 2);
     R("#6b4a36", x + 3, y - 12, 2, 12); R("#f4ead8", x - 3, y - 18, 14, 8); R("#d8495a", x + 3, y - 17, 2, 4); R("#d8495a", x + 3, y - 12, 2, 1);
-    if (next) { const h = Math.abs(Math.sin(t * 3)) * 5; R("#2b2140", x - 8, y - 42 - h, 17, 18); R("#ffffff", x - 7, y - 41 - h, 15, 16); R("#ffffff", x - 1, y - 25 - h, 3, 4); R("#e8433f", x - 1, y - 38 - h, 3, 7); R("#e8433f", x - 1, y - 29 - h, 3, 3); }
   }
   function ship(x, y, on, t) {
     const f = Math.floor(t * 9) % 3; if (on) { R("#6de2ff", x - 22 - f * 2, y - 8, 8 + f * 2, 5); R("#fff", x - 17, y - 7, 4, 3); }
@@ -85,14 +84,14 @@ const Field = (() => {
     }
     c = old; return cache[ci] = k;
   }
-  /* done: 各任務が解決ずみか / next: 次の任務の番号(なければ -1) */
-  function planet(ctx, ci, t, done, next = -1) {
+  /* done: 各任務が解決ずみか */
+  function planet(ctx, ci, t, done) {
     c = ctx; const p = PLANETS[ci].pal, ms = PLANETS[ci].missions, list = [];
     c.drawImage(ground(ci), 0, 0);
     // 着陸場から任務の順に進む道のり。解決したところまで金色になる
     const stops = [PAD, ...LOTS.slice(0, ms.length)].map(lotXY);
     for (let k = 0; k < ms.length; k++) { const [x1, y1] = stops[k], [x2, y2] = stops[k + 1]; for (let q = 0; q <= 1; q += .09) R(done[k] ? "#ff9d1f" : "#ffffff", x1 + (x2 - x1) * q - 1, y1 + (y2 - y1) * q, 3, 2); }
-    ms.forEach((m, li) => { const [x, y] = lotXY(LOTS[li]); list.push([y, () => done[li] ? SHAPES[m.shape](x, y, p.a, p.b, t + li) : lot(x, y, t, li === next)]); });
+    ms.forEach((m, li) => { const [x, y] = lotXY(LOTS[li]); list.push([y, () => done[li] ? SHAPES[m.shape](x, y, p.a, p.b, t + li) : lot(x, y, t)]); });
     const parks = [[0, 0], [1, 1], [2, 1]]; if (ms.length < 5) parks.push([2, 0]);
     parks.forEach(([a, b], n) => [[.4, .6], [1.5, .5], [.8, 1.6], [1.7, 1.6]].forEach(([u, v], q) => { if (n === 1 && q % 2) return; const [x, y] = iso(a * 3 + u, b * 3 + v); list.push([y, () => deco(p.deco, x, y + 4, p)]); }));
     const [sx, sy] = lotXY(PAD); list.push([sy, () => { box(sx, sy, 28, 3, "#8790b5", "#aab2d2"); for (let q = 0; q < 6.28; q += .3) R("#ffd36d", sx + Math.cos(q) * 19, sy - 3 + Math.sin(q) * 8, 2, 1); ship(sx, sy - 3, false, t); }]);
