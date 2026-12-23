@@ -27,6 +27,8 @@ for (const row of [
   ["union", "x<2、6<x", { ok: ["x>6,x<2", "x<2、x>6"], form: ["2x<4,6<x"], no: ["x<2", "2<x,x<6", "x≦2,6≦x"], bad: ["x<2,"] }],
   ["square", "(x-3)²-4", { ok: ["(x-3)²-4"], form: ["x²-6x+5", "(x-3)(x-3)-4", "(x-3)²-6+2"], no: ["(x+3)²-4", "(x-3)²+5"] }],
   ["square", "-2(x+1)²+7", { ok: ["-2(x+1)²+7"], no: ["2(x+1)²+7"] }],
+  ["rel", "x²-10x+30≦9", { ok: ["x²-10x+21≦0", "9≧x²-10x+30"], no: ["x²-10x+30<9", "x²-10x+30≧9", "x²-10x≦9"] }],
+  ["ineq", "-3≦y≦5", { ok: ["-3≦y≦5", "5≧y≧-3"], no: ["-3≦x≦5", "-3<y<5"] }],
   ["tuple", "(3,-5)", { ok: ["(3,-5)", "(3、-5)"], form: ["(6/2,-5)"], no: ["(-5,3)", "(3,5)", "(3,-5,1)", "(3)"], bad: ["3,-5"] }],
   ["set", "{2,3,7}", { ok: ["{7,2,3}"], no: ["{2,3}", "{2,3,7,9}"], bad: ["2,3,7"] }],
   ["expand", "π/3", { ok: ["π/3"], form: ["2π/6"], no: ["π/6", "3"] }],
@@ -41,6 +43,7 @@ function buildable(s) {
   return found;
 }
 const math = (t, at) => { ok(t.split("$").length % 2 === 1, `${at}: $ の数が合わない: ${t}`); };
+const plain = (s, kind) => (kind === "num" ? s.replace(/^x=/, "") : s).replace(/\\sqrt\{([^{}]*)\}/g, "√$1").replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/$2");
 for (const [id, D] of Object.entries(DRILLS)) {
   ok(D.set.length >= 4 && D.real && D.demo.talk.length >= 3, id);
   for (const [k, P] of [...D.set, D.real].entries()) {
@@ -56,7 +59,7 @@ for (const [id, D] of Object.entries(DRILLS)) {
     if (P.ans) {
       ok(Judge.check(P.kind, P.ans, P.ans).ok, at);
       // きほんの最後の選択肢は、正解が答えと同じで、まちがいはどれも正解にならない
-      const end = P.steps.at(-1); if (end.pick && /^\$[^$]*\$( 箱)?$/.test(end.pick[0])) end.pick.forEach((o, i) => { const r = Judge.check(P.kind, P.ans, o.split("$")[1]); ok(i ? !r.ok : r.ok, `${at}: 選択肢 ${o}`); });
+      const end = P.steps.at(-1); if (end.pick && /^\$[^$]*\$( 箱)?$/.test(end.pick[0])) end.pick.forEach((o, i) => { const r = Judge.check(P.kind, P.ans, plain(o.split("$")[1], P.kind)); ok(i ? !r.ok : r.ok, `${at}: 選択肢 ${o}`); });
     }
   }
 }
