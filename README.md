@@ -25,6 +25,7 @@
 - scenario.js: 登場人物、主人公の見た目、会話シーン。セリフの {name} は主人公の名前、{me} は一人称に置きかわる
 - scenes.js: 会話シーンの再生と背景 / field.js: 惑星と星図のドット絵 / figures.js: 本番の動く図と、選択肢ごとの説明(planets.js の選択肢を変えたら、こちらの順番もそろえる)
 - sound.js: BGMと効果音。音声ファイルは使わず、ブラウザの中で音を作る(曲は TUNES、効果音は SE)。入り切りと音量は学習記録とは別に保存
+- labs.js: ラボ17種類(つまみを動かす図、お題、発見)。LABS に1つ書き足すと、一覧、操作、記録、惑星からの入り口が付く。書き方はファイルの先頭 / labs.css: その見た目 / test/labs.test.js: 値の検算(node test/labs.test.js)
 - app.js: 画面の切り替え、進捗の計算 / styles.css: デザイン
 
 lessons.js、quiz.js、planets.js、talks.js の並び(章-ステージ)は同じ順番です。

@@ -50,6 +50,7 @@ const Save = (() => {
     if (Number.isInteger(r.here) && r.here >= 0 && r.here < PLANETS.length) s.here = r.here; else delete s.here;
     if (!Array.isArray(r.guide)) delete s.guide;
     s.homeGuide = r.homeGuide === true;
+    if (Array.isArray(r.labs)) s.labs = list(r.labs).filter(id => /^[a-z]{2,12}-[0-2]$/.test(id)); else delete s.labs; // ラボで見つけた発見(labs.js)
     s.savedAt = count(r.savedAt, 8e15);
     // コードで運ぶ項目(上のほかに、形を確かめて足すもの)。course=選んでいる科目 0〜3、at=科目ごとの現在地 { 科目: 惑星の番号 }
     if ([0, 1, 2, 3].includes(r.course)) s.course = r.course; else delete s.course;
