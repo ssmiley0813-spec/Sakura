@@ -1,5 +1,4 @@
 /* 船内ホームとお店 */
-.tabs { grid-template-columns: repeat(6, 1fr); }
 .coin { color: #ffe9b8; white-space: nowrap; } .coin::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 50%; background: #ffd36d; box-shadow: inset -2px -2px 0 #d9932b; }
 
 /* 船内 */

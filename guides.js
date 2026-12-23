@@ -22,14 +22,17 @@ const GUIDES = {
     ["#tabs [data-nav=log]", ["mio", "データは3つまで持てる。別の端末に引き継ぐときは、「記録」のいちばん下から、セーブデータの一覧を開いてね。"]] ] },
   sound: { title: "音の入り切り", on: "home", open: () => go("home", { room: 0 }, true), steps: [
     ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできマス〜。音の大きさは「記録」で変えられマス。"]] ] },
-  map: { title: "星図の見方", on: "map", also: ["chip"], open: () => go("map", { pick: here() }, true), steps: [
-    ["#roadmap", ["mio", "上にあるのが旅のロードマップ。宇宙船のしるしと「いまここ」で、いる場所がわかるよ。"]],
-    ["[data-land]", ["ao", "惑星をタップすると、困りごとが見られる！ 行き先が決まったら、このボタンで着陸しよう！ どの星から行ってもいいんだって。", "smile"]] ] },
+  map: { title: "星図の見方", on: "map", also: ["chip", "back"], open: () => go("map", { pick: here() }, true), steps: [
+    ["#roadmap", ["mio", "上にあるのが旅のロードマップ。宇宙船のしるしが、いまいる場所だよ。「つづきへ」を押すと、次の任務がある惑星へすぐ行ける。"]],
+    ["[data-land]", ["ao", "惑星をタップすると、困りごとが見られる！ 行き先が決まったら、このボタンか、もう一度タップで着陸しよう！ どの星から行ってもいいんだって。", "smile"]] ] },
+  back: { title: "惑星への行き方", on: "map", open: () => go("map", { pick: here() }, true), steps: [
+    [".resume, #roadmap", ["mio", "惑星へは、この星図から行くようになったよ。続きの任務なら、「つづきへ」ですぐに行ける。"]] ] },
   chip: { title: "科目の変え方", on: "map", when: () => !state.guides.includes("course"), open: () => go("map", { pick: here() }, true), steps: [
     [".course-chip", ["mio", "旅先に、数学A、Ⅱ、Bが増えたよ。科目を変えるときは、ここを押してね。名前もコインも、そのまま持っていける。", "smile"]] ] },
   planet: { title: "任務と★", on: "planet", also: ["star"], open: () => go("planet", { ci: here() }, true), steps: [
     [".mission-row.next, .mission-row", ["ao", "困ってる人がいるみたい。「次はここ！」の任務をタップして、話を聞きに行こう！", "smile"]],
-    [".lv-guide", ["mio", "★は難しさの目安だよ。★1つから慣らして、力がついたら★3つに挑戦しよう。"]] ] },
+    [".lv-guide", ["mio", "★は難しさの目安だよ。★1つから慣らして、力がついたら★3つに挑戦しよう。"]],
+    [".to-map", ["roku", "ほかの惑星へ行くときは、ここから星図にもどれマス〜。下の「星図」でも、だいじょうぶデス。"]] ] },
   formula: { title: "公式ヒントと公式集", on: "planet", open: () => go("planet", { ci: here() }, true), steps: [
     [".mission-row.next, .mission-row", ["mio", "公式を忘れても大丈夫。問題の画面の上にある「公式ヒント」を押すと、使う公式と例が見られるよ。何度見ても、XPは減らないからね。"]],
     [".book-link", ["mio", "ぜんぶの公式をまとめて見返したいときは、この「公式集」を開いてね。「データ」の画面からも開けるよ。"]] ] },
@@ -113,7 +116,7 @@ const Guide = (() => {
   function next() { if (now || has("dialog[open]")) return; for (const [id, g] of Object.entries(GUIDES)) if (g.on === screen && !state.guides.includes(id) && (!g.when || g.when()) && start(id)) return; }
   const on = () => !!now;
   async function again(id) { if (busy) return; close(); await GUIDES[id].open(); start(id); }
-  const panel = () => `<section class="win" id="guideList"><h2 class="win-head">案内を見返す</h2><div class="win-body"><p>えらぶと、その画面を開いて、もう一度案内します。船を直すチュートリアルは、下の航海日誌から見られます。</p><div class="guide-list">${Object.entries(GUIDES).filter(([id]) => !["sound", "star", "chip"].includes(id)).map(([id, g]) => `<button class="btn sub" data-guide="${id}">${g.title}</button>`).join("")}</div></div></section>`;
+  const panel = () => `<section class="win" id="guideList"><h2 class="win-head">案内を見返す</h2><div class="win-body"><p>えらぶと、その画面を開いて、もう一度案内します。船を直すチュートリアルは、下の航海日誌から見られます。</p><div class="guide-list">${Object.entries(GUIDES).filter(([id]) => !["sound", "star", "chip", "back"].includes(id)).map(([id, g]) => `<button class="btn sub" data-guide="${id}">${g.title}</button>`).join("")}</div></div></section>`;
   function click(d) { if (d.guide) { again(d.guide); return true; } if (d.coach !== undefined) { show(Number(d.coach)); return true; } return false; }
   document.addEventListener("keydown", e => { if (e.key === "Escape" && now && !has("dialog[open]")) close(); });
   return { next, close, on, panel, click };
