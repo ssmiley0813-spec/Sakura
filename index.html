@@ -1,36 +1,40 @@
 <!doctype html>
 <html lang="ja">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#071226" />
-  <title>ORBIT MATH I｜数学学習ポータル</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
-</head>
-<body>
-  <div class="sky" aria-hidden="true"></div>
-  <main class="app-shell">
-    <header class="topbar">
-      <button class="brand" data-view="home" aria-label="ホームへ戻る">
-        <span class="brand-mark">∿</span><span>ORBIT MATH I</span>
-      </button>
-      <div class="status"><span class="dot"></span><span id="xpLabel">XP 0</span><span class="status-divider"></span><span id="streakLabel">連続 0 日</span></div>
-    </header>
-    <section id="view" class="view" aria-live="polite"></section>
-    <nav class="tabs" aria-label="メインメニュー">
-      <button data-view="home"><span>⌂</span>ホーム</button>
-      <button data-view="story"><span>◌</span>ストーリー</button>
-      <button data-view="lab"><span>⌁</span>ラボ</button>
-      <button data-view="quest"><span>✦</span>探究</button>
-      <button data-view="mypage"><span>◒</span>マイページ</button>
-    </nav>
-  </main>
-  <div id="toast" class="toast" role="status"></div>
-  <dialog id="lessonDialog" class="lesson-dialog"></dialog>
-  <script src="app.js"></script>
-  <script src="story.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#071226" />
+    <title>ORBIT MATH I｜数学学習ポータル</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css?v=20261223" />
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true"></div>
+    <main class="app-shell">
+      <header class="topbar">
+        <button class="brand" data-view="home" aria-label="ホームへ戻る">
+          <span class="brand-mark">∿</span><span>ORBIT MATH I</span>
+        </button>
+        <div class="status"><span class="dot"></span><span id="xpLabel">XP 0</span><span class="status-divider"></span><span id="streakLabel">連続 0 日</span></div>
+      </header>
+
+      <section id="view" class="view" aria-live="polite"></section>
+
+      <nav class="tabs" aria-label="メインメニュー">
+        <button data-view="home"><span>⌂</span>ホーム</button>
+        <button data-view="story"><span>◌</span>ストーリー</button>
+        <button data-view="lab"><span>⌁</span>ラボ</button>
+        <button data-view="quest"><span>✦</span>探究</button>
+        <button data-view="mypage"><span>◒</span>マイページ</button>
+      </nav>
+    </main>
+    <div id="toast" class="toast" role="status"></div>
+    <dialog id="lessonDialog" class="lesson-dialog"></dialog>
+    <script src="quiz.js?v=20261223"></script>
+    <script src="scenario.js?v=20261223"></script>
+    <script src="scenes.js?v=20261223"></script>
+    <script src="app.js?v=20261223"></script>
+  </body>
 </html>

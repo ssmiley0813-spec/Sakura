@@ -1,0 +1,116 @@
+/* 会話シーンの再生と背景のドット絵。セリフは scenario.js、画面の本体は app.js にあります。 */
+const faceSrc = (who, face) => `assets/${CAST[who].faces[face] || CAST[who].faces.normal}.png`;
+function talkRow([who, text, face]) {
+  return `<div class="talk-row"><img src="${faceSrc(who, face)}" alt=""><div style="--who:${CAST[who].color}"><b>${CAST[who].name}</b><p>${text}</p></div></div>`;
+}
+
+const Scene = (() => {
+  const W = 320, H = 180;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const stars = Array.from({ length: 70 }, (_, i) => [(i * 97 + 13) % W, (i * 53 + (i % 7) * 19) % 130, i % 5]);
+  let c;
+  const R = (col, x, y, w, h) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  function dots(col, fn, from, to, size = 2, gap = 1) { for (let x = from; x <= to; x += gap) { const [px, py] = fn(x); R(col, px, py, size, size); } }
+  function seg(col, x1, y1, x2, y2, size = 2, gap = 2) { const n = Math.max(1, Math.hypot(x2 - x1, y2 - y1) / gap); for (let i = 0; i <= n; i++) R(col, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n, size, size); }
+  function text(col, s, x, y, size = 10) { c.fillStyle = col; c.font = `700 ${size}px "Noto Sans JP", sans-serif`; c.fillText(s, x, y); }
+  function sky(t, cols = ["#070b24", "#0c1438", "#141d4f", "#22285f"]) { cols.forEach((k, i) => R(k, 0, i * 45, W, 45)); stars.forEach(([x, y, k]) => { if ((Math.floor(t * 1.5) + k) % 5) R(k === 1 ? "#8fd8ff" : "#dfe6ff", x, y, k === 2 ? 2 : 1, k === 2 ? 2 : 1); }); }
+  function fog(t, a = 1, base = 95) { for (let r = 0; r < 5; r++) for (let i = 0; i < 9; i++) { const x = ((i * 46 + r * 21 + t * (4 + r * 2)) % (W + 80)) - 60; c.globalAlpha = a * (.16 + r * .05); R(r % 2 ? "#8c7bd8" : "#5f78c9", x, base + r * 15 + Math.sin(i * 2 + r) * 5, 62, 15); } c.globalAlpha = 1; }
+  function ship(x, y, on, t) {
+    y += Math.round(Math.sin(t * 1.3) * 2);
+    R("#0a0e2c", x + 8, y + 4, 78, 26); R("#0a0e2c", x + 20, y - 4, 44, 40); R("#0a0e2c", x - 2, y + 9, 100, 15);
+    R("#aeb6de", x + 10, y + 6, 74, 22); R("#e8ecff", x + 10, y + 6, 74, 8); R("#7780b4", x + 10, y + 23, 74, 5);
+    R("#cfd5f3", x + 22, y - 2, 40, 9); R("#7780b4", x + 22, y + 28, 40, 6); R("#e8ecff", x + 84, y + 11, 12, 11);
+    R(on ? "#6de2ff" : "#27345f", x + 66, y + 9, 14, 7);
+    for (let i = 0; i < 4; i++) R(on ? "#ffd36d" : "#27345f", x + 18 + i * 11, y + 15, 6, 5);
+    R("#a58bff", x + 32, y - 12, 4, 10); R("#6de2ff", x + 27, y - 16, 14, 4);
+    R("#5a4bb0", x, y + 10, 10, 13); if (on) { const f = Math.floor(t * 9) % 3; R("#6de2ff", x - 14 - f * 4, y + 13, 14 + f * 4, 7); R("#ffffff", x - 7, y + 15, 7, 3); }
+  }
+  function room(wall, dark, line) { R(wall, 0, 0, W, H); for (let x = 0; x < W; x += 40) R(dark, x, 0, 2, 132); R(dark, 0, 40, W, 2); R(line, 0, 130, W, 3); R(dark, 0, 133, W, 47); for (let x = -20; x < W; x += 34) R(wall, x, 146, 20, 3); }
+  function panel(x, y, w, h, col = "#0a1230") { R("#6a73ad", x - 3, y - 3, w + 6, h + 6); R(col, x, y, w, h); }
+  function bridge(t, on) {
+    room("#1d2652", "#121a3e", "#5e6bb0"); panel(50, 18, 220, 78); c.save(); c.beginPath(); c.rect(50, 18, 220, 78); c.clip(); sky(t); fog(t, on ? .35 : 1.3, 22); if (on) { R("#ffd36d", 226, 42, 4, 4); R("#fff3c4", 227, 38, 2, 12); R("#fff3c4", 222, 43, 12, 2); } c.restore();
+    R("#6a73ad", 122, 18, 3, 78); R("#6a73ad", 196, 18, 3, 78);
+    R("#323d78", 30, 112, 260, 24); R("#46539b", 30, 112, 260, 4);
+    for (let i = 0; i < 14; i++) R(on ? ["#71edb5", "#6de2ff", "#ffd36d"][(i + Math.floor(t * 2)) % 3] : (Math.floor(t * 2) + i) % 6 ? "#1a2350" : "#ff7d8e", 42 + i * 17, 122, 9, 5);
+  }
+  function engine(t, on) {
+    room("#33254b", "#231737", "#8b5d52"); R("#1a1030", 104, 24, 112, 104); R("#6d5380", 108, 28, 104, 96); R("#896a99", 108, 28, 104, 6);
+    const p = on ? Math.sin(t * 5) * .5 + .5 : 0; R("#140b28", 130, 42, 60, 66); R(on ? "#ff9b4a" : "#3a2b52", 136, 48, 48, 54); if (on) { R("#ffd36d", 144 - p * 3, 58 - p * 3, 32 + p * 6, 34 + p * 6); R("#fff6d6", 152, 66, 16, 18); }
+    [["x²", 28, 46], ["3x", 60, 78], ["(x+2)", 232, 50], ["√49", 262, 86]].forEach(([s, x, y], i) => { const yy = on ? y : y + 24 + (i % 2) * 14; R("#120b26", x - 5, yy - 13, s.length * 7 + 12, 19); R(on ? "#ffd36d" : "#6b5b86", x - 4, yy - 12, s.length * 7 + 10, 17); text("#231737", s, x, yy, 11); });
+    for (const x of [100, 216]) for (let y = 40; y < 120; y += 16) R(on && (Math.floor(t * 6) + y / 16) % 3 < 1 ? "#ffd36d" : "#543d69", x, y, 6, 8);
+  }
+  function tower(t, on) {
+    sky(t); fog(t, .7, 105); for (let i = 0; i < 9; i++) { seg("#8c98d8", 160 - 6 - i * 4, 42 + i * 13, 160 + 6 + i * 4, 42 + i * 13); } seg("#8c98d8", 156, 34, 118, 160); seg("#8c98d8", 164, 34, 202, 160); R(on ? "#71edb5" : "#ff7d8e", 157, 24, 8, 8);
+    for (let k = 1; k < 5; k++) { const rad = (k * 24 + (on ? t * 18 % 24 : 0)); c.globalAlpha = 1 - k * .19; for (let a = -40; a <= 40; a += on ? 4 : 13) { const q = a * Math.PI / 180; const j = on ? 0 : (a * 7 + k * 11) % 9; R(on ? "#71edb5" : "#ff9bab", 160 + Math.cos(q) * rad + j, 28 + Math.sin(q) * rad, 2, 2); R(on ? "#71edb5" : "#ff9bab", 160 - Math.cos(q) * rad - j, 28 + Math.sin(q) * rad, 2, 2); } } c.globalAlpha = 1;
+  }
+  function graph(t, mode) {
+    room("#152a52", "#0d1c3d", "#4b78b8"); panel(88, 10, 144, 116, "#071430"); const ox = 94, oy = 88, u = 22, v = 14, X = x => ox + x * u, Y = y => oy - y * v;
+    for (let x = 0; x <= 6; x++) R("#17305c", X(x), 12, 1, 112); for (let y = -2; y <= 5; y++) R("#17305c", 90, Y(y), 140, 1);
+    if (mode) { c.globalAlpha = .45; R("#a8604f", 90, oy + 1, 140, 36); c.globalAlpha = 1; } R("#a9c4ee", 90, oy, 140, 1);
+    const cv = (q, col, gap) => dots(col, x => [X(x), Y((x - 3) ** 2 + q)], q < 0 ? .55 : .9, q < 0 ? 5.45 : 5.1, 2, gap);
+    if (!mode) { dots("#6de2ff", x => [X(x), Y((x - 3) ** 2 - 2)], .55, .55 + (calm.matches ? 2 : (t * .7) % 5), 2, .03); text("#9eafc9", "航路データ", 136, 24, 9); return; }
+    cv(-2, "#ff7d8e", mode === 2 ? .14 : .03); R("#ff7d8e", X(3) - 2, Y(-2) - 2, 6, 6); text("#ffc2ca", "(3, −2)", X(3) + 8, Y(-2) + 6, 9); text("#ffd9b8", "地表 y＝0", 92, oy + 11, 9);
+    if (mode === 2) { cv(1, "#71edb5", .03); R("#71edb5", X(3) - 2, Y(1) - 2, 6, 6); text("#b9ffdf", "(3, 1)", X(3) - 12, Y(1) - 7, 9); }
+  }
+  function lighthouse(x, y, t) { R("#0a0e2c", x - 5, y - 2, 13, 26); R("#e8ecff", x - 3, y, 9, 22); R("#ff7d8e", x - 3, y + 6, 9, 4); R("#ff7d8e", x - 3, y + 15, 9, 4); R("#ffd36d", x - 2, y - 7, 7, 6); c.globalAlpha = .35 + Math.sin(t * 3) * .2; R("#fff0b0", x - 24, y - 5, 50, 2); c.globalAlpha = 1; }
+  function deck(t) { sky(t); fog(t, .9, 92); const b = Math.floor(t * 2) % 3; R("#ffd36d", 206, 48, 3, 3); if (b) { R("#fff3c4", 201, 49, 13, 1); R("#fff3c4", 207, 43, 1, 13); } R("#232c5e", 0, 140, W, 40); R("#5e6bb0", 0, 138, W, 3); for (let x = 12; x < W; x += 38) R("#5e6bb0", x, 122, 3, 18); R("#5e6bb0", 0, 120, W, 2); seg("#aeb6de", 128, 118, 120, 140); seg("#aeb6de", 128, 118, 138, 140); R("#0a0e2c", 114, 106, 34, 12); R("#aeb6de", 116, 108, 28, 8); R("#6de2ff", 142, 107, 5, 10); }
+  function triangle(t) {
+    sky(t, ["#070b24", "#0a1130", "#0d163c", "#111c48"]); const A = [104, 118], B = [158, 118]; // AB=54px → 角A=45°, 角B=105°, 角C=30°
+    const AC = 54 * Math.sin(105 * Math.PI / 180) / Math.sin(Math.PI / 6), C = [A[0] + AC * Math.SQRT1_2, A[1] - AC * Math.SQRT1_2];
+    seg("#6de2ff", ...A, ...B); seg("#5d79b8", ...A, ...C, 1, 4); seg("#ffd36d", ...B, ...C); [A, B].forEach(p => R("#ffffff", p[0] - 2, p[1] - 2, 6, 6));
+    lighthouse(C[0], C[1] - 4, t); text("#ffffff", "A", A[0] - 14, 124, 11); text("#ffffff", "B", B[0] + 8, 126, 11); text("#ffffff", "C", C[0] + 12, C[1] + 14, 11);
+    text("#a8eaff", "100km", 116, 132, 9); text("#a8eaff", "45°", 118, 113, 8); text("#a8eaff", "105°", 139, 110, 8); text("#ffe7a8", "100√2 km", 190, 86, 10); text("#a8eaff", "30°", C[0] - 22, C[1] + 26, 8);
+  }
+  function archive(t, sc) {
+    room("#1c3047", "#122236", "#5d9a9c"); for (const x of [8, 272]) for (let y = 14; y < 120; y += 22) { R("#0c1828", x, y, 40, 18); for (let i = 0; i < 6; i++) R(["#6de2ff", "#a58bff", "#71edb5", "#ffd36d"][(i + y) % 4], x + 3 + i * 6, y + 4 + (i % 2) * 2, 4, 14 - (i % 2) * 2); }
+    panel(66, 14, 188, 108, "#081a2a"); R("#4f7f91", 80, 106, 160, 1); R("#4f7f91", 80, 24, 1, 82);
+    if (sc) { for (let i = 0; i < 26; i++) R("#ffd36d", 86 + i * 5.6, 98 - i * 2.5 + ((i * 37) % 23) - 11, 3, 3); text("#a9c9d4", "霧のうすさ", 84, 26, 8); text("#a9c9d4", "鼻歌の長さ", 196, 118, 8); }
+    else [8, 15, 27, 22, 12, 6].forEach((v, i) => { const h = v * 2.5 * (calm.matches ? 1 : Math.min(1, t / 1.2)); R(i === 2 ? "#ffd36d" : "#6de2ff", 88 + i * 24, 106 - h, 22, h); });
+  }
+  function core(t) { R("#0b0a26", 0, 0, W, H); for (let k = 6; k > 0; k--) { const r = k * 22 + Math.sin(t * 1.5 + k) * 3; c.globalAlpha = .1; R("#a58bff", 160 - r, 78 - r * .7, r * 2, r * 1.4); } c.globalAlpha = 1; for (let k = 0; k < 5; k++) { const a = t * .5 + k * Math.PI * .4, x = 160 + Math.cos(a) * 96, y = 78 + Math.sin(a) * 42; seg("#4e429a", 160, 78, x, y, 1, 5); R("#0b0a26", x - 6, y - 6, 14, 14); R(["#ffd36d", "#71edb5", "#6de2ff", "#ff9bab", "#c9b8ff"][k], x - 4, y - 4, 10, 10); } }
+  const BG = {
+    drift: t => { sky(t); fog(t, .6, 40); ship(112, 66, false, t); fog(t * 1.4, 1.2, 82); },
+    bridge: t => bridge(t, false), bridgeOn: t => bridge(t, true), engine: t => engine(t, false), engineOn: t => engine(t, true), tower: t => tower(t, false), towerOn: t => tower(t, true),
+    signal: t => { bridge(t, false); c.globalAlpha = .35 + Math.sin(t * 6) * .15; R("#7d4bd8", 0, 0, W, H); c.globalAlpha = .4; for (let y = Math.floor(t * 20) % 7; y < H; y += 7) R("#0b0a26", 0, y, W, 2); c.globalAlpha = 1; dots("#e9e2ff", x => [x, 58 + Math.sin(x * .13 + t * 7) * 14 * Math.sin(x * .02)], 60, 260, 2, 2); },
+    dome: t => graph(t, 0), curveOld: t => graph(t, 1), curveNew: t => graph(t, 2), deck, triangle, archive: t => archive(t, 0), scatter: t => archive(t, 1), core,
+    clear: t => { sky(t, ["#1b2a6b", "#3f4f9f", "#8a72b8", "#f0a68c"]); lighthouse(216, 54, t); R("#2a2a5e", 190, 76, 56, 6); R("#3d3c78", 198, 82, 40, 5); ship(Math.min(92, 10 + (calm.matches ? 9 : t) * 11), 62, true, t); fog(t * 2, Math.max(0, 1.2 - (calm.matches ? 9 : t) * .22), 70); }
+  };
+
+  let box = null;
+  function play(id) {
+    if (box) return Promise.resolve();
+    const def = SCENES[id];
+    return new Promise(resolve => {
+      const back = document.activeElement;
+      box = document.createElement("dialog"); box.className = "scene"; box.setAttribute("aria-label", def.title);
+      box.innerHTML = `<div class="scene-frame"><div class="scene-head"><span>${def.title}</span><button class="scene-skip" type="button">とばす</button></div><div class="scene-stage"><canvas width="${W}" height="${H}" aria-hidden="true"></canvas><img class="scene-actor left" alt="" hidden><img class="scene-actor right" alt="" hidden></div><div class="scene-box"><b class="scene-name"></b><p class="scene-text" aria-hidden="true"></p><p class="scene-live" aria-live="polite"></p><div class="scene-choice"></div><button class="scene-next" type="button">つぎへ ▼</button></div></div>`;
+      document.body.append(box); box.showModal();
+      const q = s => box.querySelector(s), ctx = q("canvas").getContext("2d"), next = q(".scene-next");
+      let queue = def.steps.flatMap(s => s.lines.map((l, i) => i ? { l } : { l, bg: s.bg })), bg = def.steps[0].bg, t0 = performance.now(), timer = 0, full = "", raf = 0, last = -1;
+      const frame = now => { raf = requestAnimationFrame(frame); if (now - last < (calm.matches ? 500 : 50)) return; last = now; c = ctx; BG[bg](calm.matches ? 1.5 : (now - t0) / 1000); };
+      raf = requestAnimationFrame(frame);
+      const end = () => { cancelAnimationFrame(raf); clearInterval(timer); box.close(); box.remove(); box = null; if (back && back.isConnected) back.focus({ preventScroll: true }); resolve(); };
+      const show = () => {
+        const item = queue.shift(); if (!item) return end();
+        if (item.bg && item.bg !== bg) { bg = item.bg; t0 = performance.now(); box.querySelectorAll(".scene-actor").forEach(a => a.hidden = true); }
+        if (item.l.choice) { next.hidden = true; q(".scene-choice").innerHTML = item.l.choice.map((o, i) => `<button type="button" data-pick="${i}">${o[0]}</button>`).join(""); q(".scene-choice button").focus(); q(".scene-choice").onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; e.stopPropagation(); queue = item.l.choice[b.dataset.pick][1].map(l => ({ l })).concat(queue); q(".scene-choice").innerHTML = ""; next.hidden = false; next.focus(); show(); }; return; }
+        const [who, s, face] = item.l, cast = CAST[who]; full = s;
+        q(".scene-name").textContent = cast ? cast.name : ""; q(".scene-box").classList.toggle("narration", !cast); q(".scene-box").style.setProperty("--who", cast ? cast.color : "#eaf3ff");
+        box.querySelectorAll(".scene-actor").forEach(a => a.classList.remove("on"));
+        if (cast) { const a = q(who === "ao" || who === "sigma" ? ".left" : ".right"); a.src = faceSrc(who, face); a.hidden = false; a.classList.add("on"); }
+        q(".scene-live").textContent = (cast ? cast.name + "。" : "") + s;
+        const el = q(".scene-text"); clearInterval(timer); timer = 0;
+        if (calm.matches) { el.textContent = s; return; }
+        let n = 0; el.textContent = ""; timer = setInterval(() => { el.textContent = s.slice(0, ++n); if (n >= s.length) { clearInterval(timer); timer = 0; } }, 28);
+      };
+      const advance = () => { if (next.hidden) return; if (timer) { clearInterval(timer); timer = 0; q(".scene-text").textContent = full; } else show(); };
+      q(".scene-frame").addEventListener("click", e => { if (!e.target.closest(".scene-skip, .scene-choice")) advance(); });
+      q(".scene-skip").addEventListener("click", end); box.addEventListener("cancel", e => { e.preventDefault(); end(); });
+      show(); next.focus();
+    });
+  }
+  function still(canvas, id) { c = canvas.getContext("2d"); BG[SCENES[id].steps[0].bg](1.5); }
+  return { play, still };
+})();
+// 表情の切り替えで画像がちらつかないよう、先に読み込んでおく
+Object.entries(CAST).forEach(([id, p]) => Object.keys(p.faces).forEach(f => { new Image().src = faceSrc(id, f); }));
