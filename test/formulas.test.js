@@ -246,5 +246,12 @@ chapters.forEach((ch, ci) => ch.lessons.forEach((l, li) => {
   const qs = [...stageQuestions(ci, li, l.slice(2)), PLANETS[ci].missions[li].real].map(q => flat(q[0] + " " + q[3]));
   for (const id of Formula.hints[`${ci}-${li}`].cards) for (const ex of Formula.cards.get(id).ex) for (const m of ex.split("$").filter((_, i) => i % 2).flatMap(s => s.split("="))) { const s = flat(m); if (s.length >= 5 && /\d/.test(s) && !COMMON.includes(s) && qs.some(q => q.includes(s))) hits.push(`${ci}-${li} ${id}: ${s}`); }
 }));
+// 3段階の問題(drills*.js)とも比べる。選択肢や途中の式も見る
+const DRILLS = new Function(["drills", "drills-1", "drills-a", "drills-2", "drills-b"].map(f => read(f + ".js").replace(/^if \(typeof module.*$/m, "")).join("\n") + "\nreturn DRILLS;")();
+for (const [key, d] of Object.entries(DRILLS)) {
+  const items = [d.demo, ...d.set, d.real]; items.forEach(q => assert(!q.card || Formula.cards.has(q.card), `${key} の card がない: ${q.card}`));
+  const text = flat(JSON.stringify(items));
+  for (const id of Formula.hints[key].cards) for (const ex of Formula.cards.get(id).ex) for (const m of ex.split("$").filter((_, i) => i % 2).flatMap(s => s.split("="))) { const s = flat(m); if (s.length >= 5 && /\d/.test(s) && !COMMON.includes(s) && text.includes(s)) hits.push(`drills ${key} ${id}: ${s}`); }
+}
 assert(!hits.length, "例の式が問題と同じ: " + hits.join(" / "));
 console.log("ok 例の式は、問題とかぶっていない");
