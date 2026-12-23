@@ -1,18 +1,19 @@
 # ORBIT MATH I
 
-数学Iの教科書範囲をベースにした、ブラウザだけで動く学習サイトです。`index.html` を開くと動きます。
+5つの惑星をめぐりながら数学Iを学ぶ、宇宙探索の学習サイトです。
+公開先: https://ssmiley0813-spec.github.io/Sakura/ (main に push すると GitHub Pages に反映)
 
-公開先: https://ssmiley0813-spec.github.io/Sakura/ (`main` を更新すると反映されます)
+## 画面
+タイトル → 星図 → 惑星 → 任務(依頼 → 準備3問 → 本番1問 → 解決)。画面は1つずつ切り替わります。
+どの画面でも上のロードマップに、いまの惑星と任務が出ます。
 
-- `scenario.js`: 登場人物、全12場面のセリフ、22ステージの会話。セリフはここだけを編集します。
-- `scenes.js`: 会話シーンの再生と背景のドット絵
-- `quiz.js`: 各ステージの追加問題と、3問正解で修了にする仕組み
-- `app.js`: 画面、ラボ、探究、学習記録(ブラウザの localStorage に保存)
-- `styles.css`: デザイン
-- `assets/`: キャラクターの画像
+## ファイル
+- lessons.js: 5章・22ステージと、準備の1問目
+- quiz.js: 準備の2・3問目と、出題の処理
+- planets.js: 惑星、22の任務の依頼、その数学が必要な理由、本番の問題
+- scenario.js: 登場人物と会話シーン
+- scenes.js: 会話シーンの再生と背景 / field.js: 惑星と星図のドット絵 / figures.js: 問題の図
+- app.js: 画面の切り替え、進捗の保存(localStorage) / styles.css: デザイン
 
-`scenario.js` の `TALKS` と `quiz.js` の問題は、`app.js` の `chapters` の並び順に対応しています。ステージの順番を変えるときは、合わせて直してください。
-
-JS や CSS を更新したら、`index.html` の `?v=` の番号も変えると、見る人にすぐ新しい版が届きます。
-
-教材本文・図版・設問は転載せず、章・節の範囲をもとにオリジナルで作成しています。
+lessons.js、quiz.js、planets.js の並び(章-ステージ)は同じ順番です。
+JS、CSS、画像を変えたら、index.html と scenes.js の `?v=` も変えてください。

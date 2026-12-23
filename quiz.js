@@ -1,5 +1,5 @@
 // 各ステージの追加問題と、ミニクイズの出題。app.js より前に読み込む。
-// 1問目は app.js の chapters、2・3問目はここの quizBank（キーは「章-ステージ」、どちらも0から）。
+// 1問目は lessons.js の chapters、2・3問目はここの quizBank（キーは「章-ステージ」、どちらも0から）。
 // 形式は chapters と同じ [問題, 選択肢, 正解の番号, 解説]。
 const quizBank = {
   "0-0": [
@@ -95,7 +95,7 @@ const quizBank = {
 function stageQuestions(ci, li, first) { return [first, ...(quizBank[`${ci}-${li}`] || [])]; }
 
 // questions をすべて正解すると onPass を呼ぶ。間違えた問題は解説を見せ、最後にもう一度出す。
-function mountQuiz(root, questions, onPass) {
+function mountQuiz(root, questions, onPass, { label = "問題", passed = "全問正解！" } = {}) {
   const queue = questions.map((_, i) => i);
   const missed = new Set();
   let solved = 0;
@@ -108,12 +108,12 @@ function mountQuiz(root, questions, onPass) {
       const j = Math.floor(Math.random() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
-    root.innerHTML = `<div class="quiz-head"><h3>${missed.has(index) ? "もう一度チャレンジ" : "ミニクイズ"}</h3><span>正解 ${solved} / ${questions.length}</span></div>
+    root.innerHTML = `<div class="quiz-head"><h3>${missed.has(index) ? "もう一度チャレンジ" : label}</h3><span>正解 ${solved} / ${questions.length}</span></div>
       <p class="quiz-question" tabindex="-1">${esc(text)}</p>
       <div class="answer-grid">${order.map(i => `<button class="answer" data-answer="${i}">${esc(choices[i])}</button>`).join("")}</div>
       <p class="quiz-feedback" role="status"></p>
       <section class="quiz-explanation is-hidden"><b>解答・解説</b><p><strong>正解：${esc(choices[answer])}</strong></p><p>${esc(explanation)}</p></section>
-      <button class="primary quiz-next is-hidden">次の問題へ</button>`;
+      <button class="btn quiz-next is-hidden">次の問題へ</button>`;
     root.querySelectorAll(".answer").forEach(button => button.addEventListener("click", () => grade(button, index, answer)));
   }
 
@@ -132,7 +132,7 @@ function mountQuiz(root, questions, onPass) {
     root.querySelector(".quiz-explanation").classList.remove("is-hidden");
     const feedback = root.querySelector(".quiz-feedback");
     if (!queue.length) {
-      feedback.textContent = "全問正解！ ステージを修了できます。";
+      feedback.textContent = passed;
       onPass();
       return;
     }

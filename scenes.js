@@ -1,5 +1,5 @@
 /* 会話シーンの再生と背景のドット絵。セリフは scenario.js、画面の本体は app.js にあります。 */
-const faceSrc = (who, face) => `assets/${CAST[who].faces[face] || CAST[who].faces.normal}.png`;
+const faceSrc = (who, face) => `assets/${CAST[who].faces[face] || CAST[who].faces.normal}.png?v=20261223e`;
 function talkRow([who, text, face]) {
   return `<div class="talk-row"><img src="${faceSrc(who, face)}" alt=""><div style="--who:${CAST[who].color}"><b>${CAST[who].name}</b><p>${text}</p></div></div>`;
 }
@@ -59,7 +59,7 @@ const Scene = (() => {
     const AC = 54 * Math.sin(105 * Math.PI / 180) / Math.sin(Math.PI / 6), C = [A[0] + AC * Math.SQRT1_2, A[1] - AC * Math.SQRT1_2];
     seg("#6de2ff", ...A, ...B); seg("#5d79b8", ...A, ...C, 1, 4); seg("#ffd36d", ...B, ...C); [A, B].forEach(p => R("#ffffff", p[0] - 2, p[1] - 2, 6, 6));
     lighthouse(C[0], C[1] - 4, t); text("#ffffff", "A", A[0] - 14, 124, 11); text("#ffffff", "B", B[0] + 8, 126, 11); text("#ffffff", "C", C[0] + 12, C[1] + 14, 11);
-    text("#a8eaff", "100km", 116, 132, 9); text("#a8eaff", "45°", 118, 113, 8); text("#a8eaff", "105°", 139, 110, 8); text("#ffe7a8", "100√2 km", 190, 86, 10); text("#a8eaff", "30°", C[0] - 22, C[1] + 26, 8);
+    text("#a8eaff", "100万km", 116, 132, 9); text("#a8eaff", "45°", 118, 113, 8); text("#a8eaff", "105°", 139, 110, 8); text("#ffe7a8", "100√2万km", 190, 86, 10); text("#a8eaff", "30°", C[0] - 22, C[1] + 26, 8);
   }
   function archive(t, sc) {
     room("#1c3047", "#122236", "#5d9a9c"); for (const x of [8, 272]) for (let y = 14; y < 120; y += 22) { R("#0c1828", x, y, 40, 18); for (let i = 0; i < 6; i++) R(["#6de2ff", "#a58bff", "#71edb5", "#ffd36d"][(i + y) % 4], x + 3 + i * 6, y + 4 + (i % 2) * 2, 4, 14 - (i % 2) * 2); }
@@ -75,6 +75,8 @@ const Scene = (() => {
     dome: t => graph(t, 0), curveOld: t => graph(t, 1), curveNew: t => graph(t, 2), deck, triangle, archive: t => archive(t, 0), scatter: t => archive(t, 1), core,
     clear: t => { sky(t, ["#1b2a6b", "#3f4f9f", "#8a72b8", "#f0a68c"]); lighthouse(216, 54, t); R("#2a2a5e", 190, 76, 56, 6); R("#3d3c78", 198, 82, 40, 5); ship(Math.min(92, 10 + (calm.matches ? 9 : t) * 11), 62, true, t); fog(t * 2, Math.max(0, 1.2 - (calm.matches ? 9 : t) * .22), 70); }
   };
+
+  PLANETS.forEach((_, ci) => { BG["arrive" + ci] = t => Field.arrive(c, ci, t); BG["land" + ci] = t => Field.planet(c, ci, t, doneFlags(ci)); });
 
   let box = null;
   function play(id) {
