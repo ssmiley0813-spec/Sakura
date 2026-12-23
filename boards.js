@@ -13,7 +13,7 @@ const Boards = (() => {
   const { kit, lerp, ease } = Fig.tools;
   const COL = ["#ffe08a", "#bfe3ff", "#cdeebd", "#e6d3ff"], INK = "#33284a", RED = "#ffd3d6", PLUS = "#d8f3df";
   // 図の中の数式。√ の数には横線を引く
-  const math = s => s.replace(/-/g, "−").replace(/</g, "&lt;").replace(/[xya]+/g, '<tspan font-style="italic">$&</tspan>').replace(/√(\d+)/g, '√<tspan text-decoration="overline">$1</tspan>');
+  const math = s => s.replace(/-/g, "−").replace(/</g, "&lt;").replace(/(?<![A-Za-z&])[a-fhijknpqrstxyz]{1,2}(?![A-Za-z;])/g, '<tspan font-style="italic">$&</tspan>').replace(/√(\d+)/g, '√<tspan text-decoration="overline">$1</tspan>');
   const M = (s, x, y, size = 15, extra = "") => `<text class="bm" x="${x}" y="${y}" dy=".35em" style="font-size:${size}px" ${extra}>${math(s)}</text>`;
   const J = (s, x, y, size = 11, extra = "") => `<text class="bj" x="${x}" y="${y}" dy=".37em" style="font-size:${size}px" ${extra}>${s}</text>`;
   const rect = (x, y, w, h, fill, extra = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${INK}" stroke-width="1.5" ${extra}/>`;
@@ -133,22 +133,24 @@ const Boards = (() => {
     let X = v => v, Y = v => v, sx = 1, sy = 1;
     if (x) { sx = 272 / (x[1] - x[0]); sy = 134 / (y[1] - y[0]); if (eq) sx = sy = Math.min(sx, sy); const ox = 150 - sx * (x[1] + x[0]) / 2, oy = 75 + sy * (y[1] + y[0]) / 2; X = v => ox + v * sx; Y = v => oy - v * sy; }
     const up = x ? -1 : 1, n1 = v => v.toFixed(1), P = p => `${n1(X(p[0]))} ${n1(Y(p[1]))}`, cut = y ? Y(y[1]) - 2 : 0, low = y ? Y(y[0]) + 2 : 150;
+    const lab = (...a) => auto(...a).replace("<text ", '<text paint-order="stroke" stroke="#fff" stroke-width="4" stroke-linejoin="round" '); // 線に重なっても読めるように、白いふちを付ける
     const one = {
       f([, f, a, b, c = 0, dash]) { const F = typeof f === "function" ? f : v => f.reduce((s, k) => s * v + k, 0); let d = "", pen = false; for (let i = 0; i <= 90; i++) { const v = a + (b - a) * i / 90, q = Y(F(v)); if (!(q >= cut && q <= low)) { pen = false; continue; } d += `${pen ? "L" : "M"}${n1(X(v))} ${n1(q)}`; pen = true; } return `<path d="${d}" fill="none" stroke="${PEN[c]}" stroke-width="2.5" ${dash ? 'stroke-dasharray="5 4"' : ""}/>`; },
-      pt([, a, b, s = "", dx = 0, dy = -13, c = 1]) { return `<circle cx="${n1(X(a))}" cy="${n1(Y(b))}" r="4.5" fill="${PEN[c]}" stroke="${INK}"/>` + (s ? auto(s, X(a) + dx, Y(b) + dy, 13) : ""); },
-      o([, a, b, s = "", dx = 0, dy = -13]) { return `<circle cx="${n1(X(a))}" cy="${n1(Y(b))}" r="4.5" fill="#fff" stroke="${PEN[1]}" stroke-width="2"/>` + (s ? auto(s, X(a) + dx, Y(b) + dy, 13) : ""); },
+      pt([, a, b, s = "", dx = 0, dy = -13, c = 1]) { return `<circle cx="${n1(X(a))}" cy="${n1(Y(b))}" r="4.5" fill="${PEN[c]}" stroke="${INK}"/>` + (s ? lab(s, X(a) + dx, Y(b) + dy, 13) : ""); },
+      o([, a, b, s = "", dx = 0, dy = -13]) { return `<circle cx="${n1(X(a))}" cy="${n1(Y(b))}" r="4.5" fill="#fff" stroke="${PEN[1]}" stroke-width="2"/>` + (s ? lab(s, X(a) + dx, Y(b) + dy, 13) : ""); },
       txt([, a, b, s, size = 13, c = 4]) { return auto(s, X(a), Y(b), size, c === 4 ? "" : `fill="${PEN[c]}"`).replace("font-size:", c === 4 ? "font-size:" : `fill:${PEN[c]};font-size:`); },
       line([, ps, o = {}]) { const d = "M" + ps.map(P).join("L") + (o.close ? "Z" : ""), [p, q] = ps.slice(-2), t = Math.atan2(Y(q[1]) - Y(p[1]), X(q[0]) - X(p[0])); return `<path d="${d}" fill="${o.fill === undefined ? "none" : COL[o.fill] || o.fill}" stroke="${PEN[o.c ?? 4]}" stroke-width="${o.w || 2}" stroke-linejoin="round" ${o.dash ? 'stroke-dasharray="5 4"' : ""}/>` + (o.arrow ? `<path d="M-8 -5L0 0L-8 5" fill="none" stroke="${PEN[o.c ?? 4]}" stroke-width="2" transform="translate(${P(q)}) rotate(${n1(t * 180 / Math.PI)})"/>` : ""); },
-      v([, a, s = ""]) { return `<path d="M${n1(X(a))} ${n1(cut)}V${n1(low)}" stroke="#8a83a8" stroke-dasharray="4 4" stroke-width="1.5"/>` + (s ? auto(s, X(a) + 5, cut + 9, 12, 'text-anchor="start"').replace("style=\"", 'style="text-anchor:start;') : ""); },
-      h([, b, s = ""]) { return `<path d="M${n1(X(x[0]))} ${n1(Y(b))}H${n1(X(x[1]))}" stroke="#8a83a8" stroke-dasharray="4 4" stroke-width="1.5"/>` + (s ? auto(s, X(x[1]) - 4, Y(b) - 9, 12).replace("style=\"", 'style="text-anchor:end;') : ""); },
+      v([, a, s = ""]) { return `<path d="M${n1(X(a))} ${n1(cut)}V${n1(low)}" stroke="#8a83a8" stroke-dasharray="4 4" stroke-width="1.5"/>` + (s ? lab(s, X(a) + 5, cut + 9, 12, 'text-anchor="start"').replace("style=\"", 'style="text-anchor:start;') : ""); },
+      h([, b, s = ""]) { return `<path d="M${n1(X(x[0]))} ${n1(Y(b))}H${n1(X(x[1]))}" stroke="#8a83a8" stroke-dasharray="4 4" stroke-width="1.5"/>` + (s ? lab(s, X(x[1]) - 4, Y(b) - 9, 12).replace("style=\"", 'style="text-anchor:end;') : ""); },
       span([, a, b, ca, cb, c = 1]) { const l = a === null ? X(x[0]) : X(a), r = b === null ? X(x[1]) : X(b), y0 = Y(0), end = (v, on) => v === null ? "" : `<circle cx="${n1(X(v))}" cy="${n1(y0)}" r="4.5" fill="${on ? PEN[c] : "#fff"}" stroke="${PEN[c]}" stroke-width="2"/>`; return `<path d="M${n1(l)} ${n1(y0)}H${n1(r)}" stroke="${PEN[c]}" stroke-width="5" opacity=".75"/>${end(a, ca)}${end(b, cb)}`; },
-      arc([, a, b, r, t1, t2, s = ""]) { const q = t => { const k = t * Math.PI / 180; return [X(a) + r * Math.cos(k), Y(b) - r * Math.sin(k)]; }, [p1, p2] = [q(t1), q(t2)], m = (t1 + t2) / 2 * Math.PI / 180, far = r + 9 + String(s).length * 2.6; return `<path d="M${p1.map(n1).join(" ")}A${r} ${r} 0 ${t2 - t1 > 180 ? 1 : 0} 0 ${p2.map(n1).join(" ")}" fill="none" stroke="${PEN[1]}" stroke-width="2"/>` + (s ? auto(s, X(a) + far * Math.cos(m), Y(b) - far * Math.sin(m), 12) : ""); },
+      arc([, a, b, r, t1, t2, s = ""]) { const q = t => { const k = t * Math.PI / 180; return [X(a) + r * Math.cos(k), Y(b) - r * Math.sin(k)]; }, [p1, p2] = [q(t1), q(t2)], m = (t1 + t2) / 2 * Math.PI / 180, far = r + 9 + String(s).length * 2.6; return `<path d="M${p1.map(n1).join(" ")}A${r} ${r} 0 ${t2 - t1 > 180 ? 1 : 0} 0 ${p2.map(n1).join(" ")}" fill="none" stroke="${PEN[1]}" stroke-width="2"/>` + (s ? lab(s, X(a) + far * Math.cos(m), Y(b) - far * Math.sin(m), 12) : ""); },
       rect([, a, b, w, h, c = 1]) { return `<rect x="${n1(X(a))}" y="${n1(x ? Y(b + h) : Y(b))}" width="${n1(w * sx)}" height="${n1(h * sy)}" fill="${COL[c] || c}" stroke="${INK}" stroke-width="1.5"/>`; },
       circ([, a, b, r, c]) { return `<circle cx="${n1(X(a))}" cy="${n1(Y(b))}" r="${n1(r * sx)}" fill="${c === undefined ? "none" : COL[c] || c}" stroke="${INK}" stroke-width="1.8"/>`; }
     };
     const put = e => { if (!one[e[0]]) throw new Error("pic にない部品: " + e[0]); return one[e[0]](e); }, off = s => s.filter(e => e[0] === "off");
-    const ax = axes ? `<path d="M${n1(X(x[0]))} ${n1(Y(0))}H${n1(X(x[1]))}m-6 -4l6 4l-6 4M${n1(X(0))} ${n1(Y(y[0]))}V${n1(Y(y[1]))}m-4 6l4 -6l4 6" fill="none" stroke="${INK}" stroke-width="1.5"/>${M("x", X(x[1]) + 6, Y(0) + 9, 12)}${M("y", X(0) - 9, Y(y[1]) + 4, 12)}` : "";
-    return { draw: ax + base.map((e, i) => g("b" + i, 0, 0, put(e))).join("") + more.map((s, i) => g("a" + i, 0, 0, s.filter(e => e[0] !== "off").map(put).join(""), false)).join(""), stages: stagesOf(more, (ui, s) => off(s).forEach(e => hide(ui, "b" + e[1]))) };
+    const ax = axes ? `<path d="M${n1(X(x[0]))} ${n1(Y(0))}H${n1(X(x[1]))}m-6 -4l6 4l-6 4M${n1(X(0))} ${n1(Y(y[0]))}V${n1(Y(y[1]))}m-4 6l4 -6l4 6" fill="none" stroke="${INK}" stroke-width="1.5"/>` : "";
+    const names = axes ? lab("x", X(x[1]) + 6, Y(0) + 9, 12) + lab("y", X(0) - 9, Y(y[1]) + 4, 12) : "";
+    return { draw: ax + base.map((e, i) => g("b" + i, 0, 0, put(e))).join("") + more.map((s, i) => g("a" + i, 0, 0, [...s].sort((p, q) => /^[vh]$/.test(q[0]) - /^[vh]$/.test(p[0])).filter(e => e[0] !== "off").map(put).join(""), false)).join("") + names, stages: stagesOf(more, (ui, s) => off(s).forEach(e => hide(ui, "b" + e[1]))) };
   });
 
   /* venn: 集合の図。{ k: "venn", a: "A", b: "B", u: "U", base: { a, b, ab, o }, add: [{ fill: ["ab"], put: { a: "1, 4" } }, …] }。a=A だけ、b=B だけ、ab=両方、o=どちらでもない。

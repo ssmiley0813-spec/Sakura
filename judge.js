@@ -239,6 +239,13 @@ const Judge = (() => {
         const p = add(value(want.sides[0]), value(want.sides[1]), -1), q = add(value(got.sides[0]), value(got.sides[1]), -1); if (!q.size) return { ok: false, msg: "左と右が、いつも同じになる式だよ。" };
         const [k, c] = [...p][0], d = q.get(k); return d && same(mul(p, poly(fr(d[0] * c[1], d[1] * c[0]))), q) ? { ok: true } : { ok: false };
       }
+      if (kind === "rel" && want.rels.length === 1 && got.rels.length === 1) { // 2次の不等式。右辺を 0 に移した形が、正の数の倍だけちがうなら同じ意味
+        const move = q => { const up = /[<≦]/.test(q.rels[0]); return add(value(q.sides[up ? 0 : 1]), value(q.sides[up ? 1 : 0]), -1); }, p = move(want), g2 = move(got);
+        if ([...p.keys()].some(m => degree(parts(m)[1]) > 1)) {
+          const [k, c] = [...p][0], d = g2.get(k), r = d && fr(d[0] * c[1], d[1] * c[0]);
+          return { ok: !!r && r[0] > 0 && same(mul(p, poly(r)), g2) && /[≦≧]/.test(want.rels[0]) === /[≦≧]/.test(got.rels[0]) };
+        }
+      }
       if (set) {
         const a = range(want), b = range(got);
         if (a.name !== b.name) return { ok: false, msg: `文字は ${a.name} を使おう。` };
