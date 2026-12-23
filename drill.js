@@ -16,16 +16,17 @@ const Drill = (() => {
   /* ===== 段階のえらび方(惑星の画面と記録) ===== */
   const picker = () => `<div class="modes" role="group" aria-label="解き方">${MODES.map(m => `<button type="button" class="mode m${m.id}" data-mode="${m.id}" aria-pressed="${mode() === m.id}"><b>${m.name}</b><small>${m.short}</small></button>`).join("")}</div><p class="mode-note">${MODES[mode() - 1].text}。${mode() === 1 ? "迷ったら、ここから始めよう。" : ""}</p>`;
   const card = () => `<div class="win-body mode-card"><h3>問題の解き方</h3>${picker()}</div>`;
-  const panel = () => `<section class="win"><h2 class="win-head">問題の解き方</h2><div class="win-body mode-card">${picker()}<p>どれでも任務は解決でき、もらえる XP とコインは同じです。いまは数学Ⅰの惑星フォルミナ（数と式）で使えます。</p></div></section>`;
+  const panel = () => `<section class="win"><h2 class="win-head">問題の解き方</h2><div class="win-body mode-card">${picker()}<p>どれでも任務は解決でき、もらえる XP とコインは同じです。いまは、${PLANETS.filter((_, ci) => has(ci, 0)).map(p => p.name).join("、")}で使えます。</p></div></section>`;
   const badge = (ci, li) => { const m = MODES[(state.modes?.[`${ci}-${li}`] || 0) - 1]; return m ? `<span class="mode-tag m${m.id}">${m.name}で解決</span>` : ""; };
   function set(n) { state.mode = n; save(); }
   function click(d) { if (d.mode === undefined) return false; set(Number(d.mode)); render(); view.querySelector(`[data-mode="${d.mode}"]`)?.focus({ preventScroll: true }); return true; }
 
   /* ===== 入力のキー ===== */
-  const KEYS = { poly: ["x", "²", "³", "+", "-", "(", "y", ")", "⌫"], root: ["√", "+", "-", "(", ")", "/", "x", "²", "⌫"], ineq: ["x", "+", "-", "<", ">", "(", "≦", "≧", "⌫"], eq: ["x", "²", "=", "+", "-", "√", "(", ")", "⌫"] };
-  const NAME = { "⌫": "1つ消す", "²": "2乗", "³": "3乗", "-": "マイナス", "/": "分数の線", "≦": "以下", "≧": "以上", "<": "小なり", ">": "大なり", "√": "ルート" };
-  const key = k => `<button type="button" data-key="${k}" ${NAME[k] ? `aria-label="${NAME[k]}"` : ""} class="${/\d/.test(k) ? "num" : k === "⌫" ? "del" : "op"}">${k === "²" || k === "³" ? `<i>x</i><sup>${k === "²" ? 2 : 3}</sup>` : /[xya]/.test(k) ? `<i>${k}</i>` : dash(k)}</button>`;
-  const fullKeys = s => { const op = KEYS[s.kind === "root" ? "root" : s.kind === "ineq" ? "ineq" : s.kind === "rel" ? (s.ans.includes("=") ? "eq" : "ineq") : "poly"]; return `<div class="keys">${[0, 1, 2].map(r => [[7, 8, 9], [4, 5, 6], [1, 2, 3]][r].map(n => key(String(n))).join("") + op.slice(r * 3, r * 3 + 3).map(key).join("")).join("")}${key("0")}<button type="button" data-key="clear" class="del">全部消す</button><button type="button" data-go class="go">こたえる</button></div>`; };
+  const KEYS = { list: ["√", ",", "-", "(", ")", "/", "+", "x", "⌫"], tuple: ["(", ",", ")", "-", "/", "√", "+", "x", "⌫"], set: ["{", ",", "}", "-", "(", ")", "+", "x", "⌫"], poly: ["x", "²", "³", "+", "-", "(", "y", ")", "⌫"], root: ["√", "+", "-", "(", ")", "/", "x", "²", "⌫"], ineq: ["x", "+", "-", "<", ">", "(", "≦", "≧", "⌫"], eq: ["x", "²", "=", "+", "-", "√", "(", ")", "⌫"] };
+  const NAME = { ",": "カンマ", "{": "波かっこ", "}": "波かっこ閉じる", "π": "パイ", "⌫": "1つ消す", "²": "2乗", "³": "3乗", "-": "マイナス", "/": "分数の線", "≦": "以下", "≧": "以上", "<": "小なり", ">": "大なり", "√": "ルート" };
+  const key = k => !k ? "<span></span>" : `<button type="button" data-key="${k}" ${NAME[k] ? `aria-label="${NAME[k]}"` : ""} class="${/\d/.test(k) ? "num" : k === "⌫" ? "del" : "op"}">${k === "²" || k === "³" ? `<i>x</i><sup>${k === "²" ? 2 : 3}</sup>` : /[xya]/.test(k) ? `<i>${k}</i>` : dash(k)}</button>`;
+  const nine = k => { const a = k.filter(x => x !== "⌫").slice(0, 8); while (a.length < 8) a.push(""); return [...a, "⌫"]; }; // 足りないところは、すきまにする
+  const fullKeys = s => { const op = s.keys ? nine(s.keys) : KEYS[s.kind === "root" ? "root" : s.kind === "ineq" ? "ineq" : s.kind === "rel" ? (s.ans.includes("=") ? "eq" : "ineq") : KEYS[s.kind] ? s.kind : "poly"]; return `<div class="keys">${[0, 1, 2].map(r => [[7, 8, 9], [4, 5, 6], [1, 2, 3]][r].map(n => key(String(n))).join("") + op.slice(r * 3, r * 3 + 3).map(key).join("")).join("")}${key("0")}<button type="button" data-key="clear" class="del">全部消す</button><button type="button" data-go class="go">こたえる</button></div>`; };
   const fewKeys = letters => `<div class="keys few">${[1, 2, 3, 4, 5].map(n => key(String(n))).join("")}${key("-")}${[6, 7, 8, 9, 0].map(n => key(String(n))).join("")}${key("⌫")}${letters.map(key).join("")}<button type="button" data-go class="go">こたえる</button></div>`;
 
   /* ===== 1つの問題 ===== */
@@ -54,7 +55,7 @@ const Drill = (() => {
         if (s.pick) body = `<div class="work-picks${s.pick.some(o => o.replace(/[$\\]/g, "").length > 13) ? " long" : ""}">${mix(s.pick.map((_, i) => i)).map(i => `<button type="button" data-pick="${i}">${T(s.pick[i])}</button>`).join("")}</div>`;
         else if (s.fill) {
           slots = [...s.fill.matchAll(/\[([^\]]*)\]/g)].map(m => ({ ans: m[1], v: "" })); cur = 0; let n = 0;
-          const letters = [...new Set(slots.flatMap(x => x.ans.match(/[a-z]/g) || []))]; if (letters.length) letters.push("x");
+          const letters = [...new Set(slots.flatMap(x => x.ans.match(/[a-z]/g) || []))]; if (s.keys) letters.splice(0, 99, ...s.keys); else if (letters.length) letters.push("x");
           body = `<p class="work-fill">${chunks(s.fill).map(c => `<span>${c.split(/\[[^\]]*\]/).map((t, i, all) => T(t) + (i < all.length - 1 ? `<button type="button" class="blank" data-slot="${n++}"></button>` : "")).join("")}</span>`).join("")}</p>${fewKeys(letters)}`;
         } else if (s.parts) body = `<div class="work-line" aria-live="polite"></div><div class="work-parts">${mix(s.parts.map((_, i) => i)).map(i => `<button type="button" data-part="${i}">${F(s.parts[i])}</button>`).join("")}</div><div class="work-row"><button type="button" data-key="⌫" class="del">1つもどす</button><button type="button" data-go class="go">こたえる</button></div>`;
         else body = `<div class="work-line" tabindex="-1" aria-live="polite"></div>${fullKeys(s)}`;
@@ -88,7 +89,7 @@ const Drill = (() => {
         if (dead || s.pick) return;
         if (s.fill) {
           const empty = slots.findIndex(x => !x.v); if (empty >= 0) { cur = empty; draw(); return note("<p>空らんが、まだ残っているよ。</p>", "form"); }
-          const fits = (v, a) => !!Judge.check(/[a-z]/.test(a) ? "expand" : "num", a, v).ok; let ok = slots.map(x => fits(x.v, x.ans));
+          const fits = (v, a) => !!Judge.check(/[a-zα-ω]/.test(a) ? "expand" : "num", a, v).ok; let ok = slots.map(x => fits(x.v, x.ans));
           if (s.any && !ok.every(Boolean)) { const rest = slots.map(x => x.ans); ok = slots.map(x => { const k = rest.findIndex(a => fits(x.v, a)); if (k < 0) return false; rest.splice(k, 1); return true; }); }
           if (ok.every(Boolean)) return right();
           slot.querySelectorAll(".blank").forEach((b, i) => b.classList.toggle("miss", !ok[i])); const k = ok.indexOf(false); cur = k; wrong(s.tip);
@@ -105,7 +106,7 @@ const Drill = (() => {
         if (dead || s.pick) return;
         if (s.parts) { if (k === "⌫") val.pop(); return draw(); }
         const put = v => k === "clear" ? "" : k === "⌫" ? v.slice(0, -1) : v.length < 24 ? v + k : v;
-        if (s.fill) { const x = slots[cur]; slot.querySelectorAll(".blank")[cur].classList.remove("miss"); x.v = k === "-" ? (x.v[0] === "-" ? x.v.slice(1) : "-" + x.v) : put(x.v).slice(0, 5); } else val = put(val);
+        if (s.fill) { const x = slots[cur]; slot.querySelectorAll(".blank")[cur].classList.remove("miss"); x.v = k === "-" ? (x.v[0] === "-" ? x.v.slice(1) : "-" + x.v) : put(x.v).slice(0, 8); } else val = put(val);
         draw();
       }
       slot.onpointerdown = e => { if (e.target.closest("[data-key], [data-slot]")) e.preventDefault(); }; // キーを押しても、読み上げと入力の位置を動かさない

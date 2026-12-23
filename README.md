@@ -25,8 +25,10 @@
 - formulas.js / formulas.css: 「公式ヒント」のボタンと画面、公式集。カードの書き方は formulas.js の先頭。まちがえたときのミオのひとこと(talks.js の HINT)とは別のもの
 - formulas-1.js(中学の復習と数学Ⅰ) / formulas-a.js / formulas-2.js / formulas-b.js: 公式カードの中身と、任務ごとのカードの一覧 / formula-figs.js: カードの図 / test/formulas.test.js: 式と例の検算(node test/formulas.test.js)
 - drills.js: 3段階(きほん、ひょうじゅん、チャレンジ)で解ける問題。いまは数学Ⅰの惑星フォルミナ(0-0〜0-4)だけ。ここに任務を書き足すと、その任務が3段階になる。書き方はファイルの先頭
+- drills-1.js(数学Ⅰの残り) / drills-a.js(数学A) / drills-2.js(数学Ⅱ) / drills-b.js(数学B): 3段階の問題を足すところ。科目だけの図と判定も、この中に足す
 - drill.js / drill.css: 3段階の問題の画面と、解き方のえらび方 / judge.js: 数式の答えの判定(形のちがいも見分ける) / boards.js: 問題そのものが動く図
 - chalk.js: 3段階になっていない問題で、黒板に問題の式と解説の式を書く。式は問題文と解説から自動で取り出す
+- test/play.js: 3段階の任務をブラウザで最後まで解いてみる
 - test/drill.test.js: 出題と判定の検算(node) / test/drill_check.py: 別の計算(Python の sympy)での検算
 - lessons.js: 5章・25ステージと、準備の1問目
 - quiz.js: 準備の2・3問目

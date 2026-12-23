@@ -11,7 +11,7 @@
      parts: [部品, …], kind, ans   lead があれば、その式の続きを組み立てる
      kind, ans                     自分で入力する
    図に答えを先に出さないこと。直したら node test/drill.test.js と python3 test/drill_check.py で検算する。 */
-const DRILLS = {
+const DRILLS = { // 数学Ⅰの残りは drills-1.js、数学A は drills-a.js、数学Ⅱ は drills-2.js、数学B は drills-b.js
   /* ===== 単項式と多項式 ===== */
   "0-0": {
     demo: { q: "単項式 $-4x²y$ の係数と次数を答えよ。", fig: { k: "deg", coef: "-4", vars: "xxy" }, talk: [

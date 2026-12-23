@@ -1,7 +1,7 @@
 /* 数式の答えの判定。画面には関係しない計算だけのファイル(検算: node test/drill.test.js)。
    Judge.check(種類, 正しい答え, 入力, もとの式) → { ok: true } / { form: true, msg }(値は合っているが、問いの形ではない) / { bad: true, msg }(式として読めない) / { ok: false, msg? }(まちがい。msg は確かめ方)
    種類: expand=展開・整理した形  desc=expand で、降べきの順  factor=因数分解した形  root=√を簡単にした数  num=数  value=同じ値ならどんな形でもよい  open=かっこを外した式(同類項はまとめなくてよい)
-         ineq=x の範囲  rel=問題文から立てた等式・不等式(同じ意味ならよい)
+         ineq=x の範囲  list=並びを問わない答え(2、-5)  tuple=座標(3,5)  set=集合{2,3}  rel=問題文から立てた等式・不等式(同じ意味ならよい)
    書き方: x² x³ √12 √(x) 3/4 −2≦x<5。× は省ける。項の順番、因数の順番、不等式の左右の書き方のちがいは、どれも正解になる。 */
 const Judge = (() => {
   const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹", REL = { "<": 1, ">": 1, "≦": 1, "≧": 1, "=": 1 };
@@ -31,7 +31,7 @@ const Judge = (() => {
   function parse(text) {
     const s = clean(text); let i = 0;
     const bad = msg => { throw new Bad(msg); };
-    const starts = () => i < s.length && /[0-9a-z(√|]/.test(s[i]);
+    const starts = () => i < s.length && /[0-9a-zα-ω(√|]/.test(s[i]);
     function sum(stop) {
       const items = []; let first = true;
       for (;;) {
@@ -61,7 +61,7 @@ const Judge = (() => {
       const m = /^\d+(\.\d+)?/.exec(s.slice(i));
       if (m) { i += m[0].length; if (m[0].length > 9) bad("数が大きすぎるよ。"); return { t: "num", v: m[0] }; }
       const c = s[i++];
-      if (/[a-z]/.test(c)) return { t: "var", v: c };
+      if (/[a-zα-ω]/.test(c)) return { t: "var", v: c };
       if (c === "(") { if (s[i] === ")") bad("かっこの中が空だよ。"); const a = sum(")"); if (s[i] !== ")") bad("かっこを閉じよう。"); i++; return { t: "group", a }; }
       if (c === "|") { const a = sum("|"); if (s[i] !== "|") bad("絶対値の記号を閉じよう。"); i++; return { t: "abs", a }; }
       if (c === "√") { const n = /^\d+/.exec(s.slice(i)); if (n) { i += n[0].length; return { t: "root", a: { t: "num", v: n[0] } }; } if (s[i] === "(") return { t: "root", a: atom() }; bad("√ の中に数を入れよう。"); }
@@ -199,7 +199,29 @@ const Judge = (() => {
     return list.map(([r, v, c], n) => { const m = (r > 1 ? `√${r}` : "") + Object.keys(v).sort().map(k => k + (v[k] > 1 ? SUP[v[k]] : "")).join(""), a = Math.abs(c[0]); return (c[0] < 0 ? "-" : n ? "+" : "") + (a === 1 && c[1] === 1 && m ? "" : a) + (c[1] > 1 ? `/${c[1]}` : "") + m; }).join("") || "0";
   }
 
+  // 科目ごとの判定を足す道具。Judge.add("種類", (正しい答え, 入力) => check と同じ形の結果)。judge.js は直さず、drills-*.js の中で足す
+  const EXTRA = {}, addKind = (kind, f) => { EXTRA[kind] = f; };
+  const pieces = s => { const out = [""]; let n = 0; for (const c of clean(s)) { if ("({".includes(c)) n++; if (")}".includes(c)) n--; if (!n && (c === "、" || c === ",")) out.push(""); else out[out.length - 1] += c; } return out; };
+  const each = (a, t) => check(/[a-zα-ω]/.test(a) ? "expand" : "num", a, t);
+  // いくつかの答えを、1つずつくらべる。sorted なら順番どおり、そうでなければ並びを問わない
+  function group(want, got, sorted, few) {
+    if (got.some(t => !t)) return { bad: true, msg: "「,」の前後に、数を入れよう。" };
+    const rest = [...got]; let form = null;
+    for (const w of want) {
+      const rs = (sorted ? rest.slice(0, 1) : rest).map(t => each(w, t)), wrong = rs.find(r => r.bad); let k = rs.findIndex(r => r.ok);
+      if (k < 0) { k = rs.findIndex(r => r.form); if (k >= 0) form = rs[k]; }
+      if (k < 0) return wrong || { ok: false, msg: got.length < want.length ? few : "" };
+      rest.splice(k, 1);
+    }
+    return rest.length ? { ok: false, msg: "合っているものに、ちがうものがまざっているよ。" } : form || { ok: true };
+  }
+  const peel = (s, a, b) => { const t = clean(s); return t[0] === a && t.at(-1) === b ? pieces(t.slice(1, -1)) : null; };
+  addKind("list", (a, t) => { const cut = s => pieces(clean(s).replace(/(^|[、,])[a-z]=/g, "$1")); return group(cut(a), cut(t), false, "答えは、ほかにもあるよ。"); });
+  addKind("tuple", (a, t) => { const p = peel(t, "(", ")"); return p ? group(peel(a, "(", ")"), p, true, "数を「,」で区切ってならべよう。") : { bad: true, msg: "(1,2) のように、かっこと「,」で書こう。" }; });
+  addKind("set", (a, t) => { const p = peel(t, "{", "}"); return p ? group(peel(a, "{", "}"), p, false, "まだ入っていない要素があるよ。") : { bad: true, msg: "集合は { } で囲もう。" }; });
+
   function check(kind, answer, text) {
+    if (EXTRA[kind]) return EXTRA[kind](answer, text);
     try {
       const got = parse(text), want = parse(answer), set = kind === "ineq" || kind === "rel";
       if (!set && got.rels.length) return { bad: true, msg: "= や不等号は使わずに、式だけを書こう。" };
@@ -230,8 +252,12 @@ const Judge = (() => {
   // ふつうの書き方(x²、√12、3/4)を、math.js の $...$ の中の書き方に直す。入力の途中でも、そのまま使える
   const tex = s => clean(s).replace(/\(([^()]*√[^()]*)\)\/\(([^()]*)\)/g, (_, a, b) => `\\frac{${a}}{${b}}`).replace(/√(\d+)/g, "\\sqrt{$1}").replace(/√\(([^()]*)\)/g, "\\sqrt{$1}").replace(/(\d*(?:\\sqrt\{\d+\})?)\/((?:\d|\\sqrt\{\d+\})+)/g, (_, a, b) => `\\frac{${a || " "}}{${b}}`).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => `^{${[...m].map(c => SUP.indexOf(c)).join("")}}`);
   // 文の中の $...$ だけを直す
-  const text = s => s.replace(/\$([^$]*)\$/g, (_, m) => `$${tex(m)}$`);
+  // 文字の入った分数、sin、log、π、添え字などは chalk.js の変換を使う。\ が入っていれば math.js の書き方として、そのまま通す
+  const HARD = /[α-ωΣ∫^_°]|sin|cos|tan|log|[a-z)²³]\/|\/[a-z(√]/;
+  const whole = s => { let n = 0; for (const c of s) { n += (c === "(") - (c === ")"); if (n < 0) return false; } return !n && s.split("{").length === s.split("}").length && !/[/√^_]$/.test(s); };
+  const best = m => m.includes("\\") ? m : typeof Chalk !== "undefined" && HARD.test(m) && whole(m) ? Chalk.tex(clean(m)) : tex(m);
+  const text = s => s.replace(/\$([^$]*)\$/g, (_, m) => `$${best(m)}$`);
   const calc = s => { const p = parse(s).sides[0]; return value(p); };
-  return { check, tex, text, show, calc, product: (a, b) => show(mul(calc(a), calc(b))) };
+  return { check, add: addKind, tex, text, show, calc, product: (a, b) => show(mul(calc(a), calc(b))) };
 })();
 if (typeof module !== "undefined") module.exports = Judge;

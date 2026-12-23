@@ -1,11 +1,11 @@
-"""3段階の問題を、judge.js とは別の計算(sympy)で検算する。
+"""3段階の問題を、judge.js とは別の計算(sympy)で検算する。見るのは惑星フォルミナ(0-)だけ。ほかは、科目ごとに test/check-*.py を作る。
 実行: node test/drill.test.js /tmp/drills.json && python3 test/drill_check.py /tmp/drills.json   (pip install sympy が必要)"""
 import json, random, re, subprocess, sys, pathlib
 import sympy as sp
 from sympy.parsing.sympy_parser import parse_expr, standard_transformations, implicit_multiplication_application as imp
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-D = json.load(open(sys.argv[1])); x, y, a, b = sp.symbols("x y a b", real=True); NS = dict(x=x, y=y, a=a, b=b, sqrt=sp.sqrt, Abs=sp.Abs, Integer=sp.Integer, Symbol=sp.Symbol, Float=sp.Float)
+D = {k: v for k, v in json.load(open(sys.argv[1])).items() if k.startswith("0-")}; x, y, a, b = sp.symbols("x y a b", real=True); NS = dict(x=x, y=y, a=a, b=b, sqrt=sp.sqrt, Abs=sp.Abs, Integer=sp.Integer, Symbol=sp.Symbol, Float=sp.Float)
 REL = re.compile(r"(≦|≧|<|>|=)")
 n = 0; bad = []
 

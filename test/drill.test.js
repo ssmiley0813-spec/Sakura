@@ -1,6 +1,7 @@
 // 3段階の問題(drills.js)と判定(judge.js)の点検。node test/drill.test.js
 // 別の計算(sympy)での検算は python3 test/drill_check.py
 const assert = require("assert"), Judge = require("../judge.js"), DRILLS = require("../drills.js");
+Object.assign(globalThis, { Judge, DRILLS }); for (const k of ["1", "a", "2", "b"]) require(`../drills-${k}.js`);
 let n = 0; const ok = (c, m) => { n++; assert(c, m); };
 const is = (kind, ans, text, want) => { const r = Judge.check(kind, ans, text), got = r.ok ? "ok" : r.form ? "form" : r.bad ? "bad" : "no"; ok(got === want, `${kind} ${ans} に ${text}: ${got}(正しくは ${want})`); };
 
@@ -19,6 +20,11 @@ for (const row of [
   ["ineq", "-2≦x<4", { ok: ["4>x≧-2"], form: ["-4≦2x<8"], no: ["-2<x<4", "x<4", "-2≦x≦4"] }],
   ["rel", "28+9x≦100", { ok: ["9x+28≦100", "100≧28+9x", "9x≦100-28"], form: ["x≦8"], no: ["28+9x<100", "28x+9≦100", "28+9x≧100"] }],
   ["rel", "x²=50", { ok: ["50=x²", "x×x=50", "x²-50=0"], no: ["x=50", "2x=50", "x²=25", "x²<50"].slice(0, 3) }],
+  ["list", "2、-5", { ok: ["-5,2", "x=2,x=-5", "2、-5"], form: ["4/2,-5"], no: ["2", "2,5", "2,-5,1"], bad: ["2,"] }],
+  ["list", "2+√3、2-√3", { ok: ["2-√3,2+√3"], no: ["2+√3"] }],
+  ["tuple", "(3,-5)", { ok: ["(3,-5)", "(3、-5)"], form: ["(6/2,-5)"], no: ["(-5,3)", "(3,5)", "(3,-5,1)", "(3)"], bad: ["3,-5"] }],
+  ["set", "{2,3,7}", { ok: ["{7,2,3}"], no: ["{2,3}", "{2,3,7,9}"], bad: ["2,3,7"] }],
+  ["expand", "π/3", { ok: ["π/3"], form: ["2π/6"], no: ["π/6", "3"] }],
   ["open", "6-3", { ok: ["-3+6"], form: ["6-(3)"], no: ["6+3"] }]
 ]) for (const [want, list] of Object.entries(row[2])) for (const t of list) is(row[0], row[1], t, want);
 

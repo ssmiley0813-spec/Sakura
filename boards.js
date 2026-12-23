@@ -116,5 +116,8 @@ const Boards = (() => {
     const mine = el.firstChild, live = () => spec.k === "old" ? el.isConnected : mine.isConnected;
     return { n: stages.length, to(k) { while (at < Math.min(k, stages.length)) { const f = stages[at++]; line = line.then(() => live() ? f() : null); } return line; } };
   }
-  return { mount, count: spec => spec.k === "old" ? 1 : K[spec.k](spec).stages.length };
+  /* 図の種類を足す道具。Boards.add("種類", 図 => ({ draw: SVG の中身, stages: [ui => 動き, …] }))。boards.js は直さず、drills-*.js の中で足す。
+     描く道具は Boards.tools。1つの図は 300×150 で、g("名前", x, y, 中身, はじめから見せるか) で部品を作り、show / hide / glide で動かす */
+  const add = (k, f) => { K[k] = f; };
+  return { add, tools: { M, J, rect, g, show, hide, glide, lerp, ease, card, terms, sign, bare, sum, COL, INK, RED, PLUS }, mount, count: spec => spec.k === "old" ? 1 : K[spec.k](spec).stages.length };
 })();
