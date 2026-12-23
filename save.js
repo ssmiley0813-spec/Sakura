@@ -76,6 +76,8 @@ const Save = (() => {
     if (isObj(r.at)) s.at = Object.fromEntries(Object.entries(r.at).filter(([k, v]) => /^[0-3]$/.test(k) && Number.isInteger(v) && v >= 0 && v < 16)); else delete s.at;
     s.dbSeen = Math.min(Math.max(0, Math.floor(Number(r.dbSeen)) || 0), s.done.length); // データベースを最後に開いたときの解決数
     s.read = list(r.read).filter(isLesson); // データベースで読んだ項目(columns.js)
+    if ([1, 2, 3].includes(r.mode)) s.mode = r.mode; else delete s.mode; // 問題の解き方(drill.js)と、任務ごとの解決した段階
+    if (isObj(r.modes)) s.modes = Object.fromEntries(Object.entries(r.modes).filter(([id, v]) => isLesson(id) && [1, 2, 3].includes(v))); else delete s.modes;
     return s;
   }
   const fresh = () => ({ done: [], cleared: [], xp: 0, log: [], scenes: [], guides: [], story: 3 });

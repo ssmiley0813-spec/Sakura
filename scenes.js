@@ -114,13 +114,13 @@ const Scene = (() => {
 
   let box = null;
   /* id は SCENES の名前か、同じ形の場面そのもの(任務は app.js が組み立てる)。quit があると、途中でやめるボタンが出て、「とばす」は次の問題まで進む。
-     場面の中には、セリフと入力のほかに { head: 上の見出し }、{ fig: [章, 任務] または null }、{ mark: 目印, do: 処理 } を置ける */
+     場面の中には、セリフと入力のほかに { head: 上の見出し }、{ fig: [章, 任務] または null }、{ mark: 目印, do: 処理 }、{ more: 続きの会話を返す関数 }、{ work: 3段階の問題 } を置ける */
   function play(id) {
     if (box) return Promise.resolve();
     const def = typeof id === "string" ? SCENES[id] : id;
     return new Promise(resolve => {
       const back = document.activeElement;
-      box = document.createElement("dialog"); box.className = def.quit ? "scene mission" : "scene"; box.setAttribute("aria-label", def.title);
+      box = document.createElement("dialog"); box.className = `scene${def.quit ? " mission" : ""}${def.drill ? " drill" : ""}`; box.setAttribute("aria-label", def.title);
       box.innerHTML = `<div class="scene-frame"><div class="scene-head"><span>${def.title}</span>${def.quit ? `<button class="scene-quit" type="button">${def.quit}</button>` : ""}${Sound.buttons()}<button class="scene-skip" type="button">${def.quit ? "会話をとばす" : "とばす"}</button></div><div class="scene-stage"><canvas width="${W}" height="${H}" aria-hidden="true"></canvas><img class="scene-actor left" alt="" hidden><img class="scene-actor right" alt="" hidden><div class="scene-fig" hidden></div></div><div class="scene-box"><img class="scene-face" alt="" hidden><b class="scene-name"></b><p class="scene-text" aria-hidden="true"></p><p class="scene-live" aria-live="polite"></p><div class="scene-choice"></div><button class="scene-next" type="button">つぎへ ▼</button></div></div>`;
       document.body.append(box); box.showModal();
       const q = s => box.querySelector(s), ctx = q("canvas").getContext("2d"), next = q(".scene-next");
@@ -142,7 +142,7 @@ const Scene = (() => {
         if (l.do) l.do(fx);
       };
       const show = () => {
-        while (queue.length && (queue[0].l.head || queue[0].l.fig !== undefined || queue[0].l.mark)) run(queue.shift().l);
+        while (queue.length && (queue[0].l.head || queue[0].l.fig !== undefined || queue[0].l.mark || queue[0].l.more)) { const l = queue.shift().l; if (l.more) queue = l.more().map(x => ({ l: x })).concat(queue); else run(l); }
         const item = queue.shift(); if (!item) return end();
         q(".scene-box").classList.remove("asking");
         if (item.bg && item.bg !== bg) { bg = item.bg; Sound.scene(bg); t0 = performance.now(); box.querySelectorAll(".scene-actor").forEach(a => a.hidden = true); }
@@ -157,6 +157,12 @@ const Scene = (() => {
             slot.onclick = e => { const b = e.target.closest("[data-body]"); if (b) { e.stopPropagation(); pick(b.dataset.body); } };
           }
           return;
+        }
+        if (item.l.work) { // 3段階の問題(drill.js)。解き終わると、続きの会話を受けとる
+          clearInterval(timer); timer = 0; next.hidden = true; const slot = q(".scene-choice"), frame = q(".scene-box");
+          frame.classList.add("asking"); frame.classList.remove("narration"); frame.style.setProperty("--who", "#ffd36d"); q(".scene-face").hidden = true; q(".scene-text").style.minHeight = "";
+          box.querySelectorAll(".scene-actor").forEach(a => a.classList.add("on")); q(".scene-name").textContent = "問題";
+          return item.l.work({ box, slot, text: q(".scene-text"), live: q(".scene-live"), fx }, lines => { slot.className = "scene-choice"; slot.innerHTML = ""; slot.onclick = slot.onpointerdown = null; next.hidden = false; next.focus({ preventScroll: true }); queue = lines.map(l => ({ l })).concat(queue); show(); });
         }
         if (item.l.ask) { // 会話の途中の問題。まちがえたら、会話のあとにもう一度きく。ok と ng は、選んだ番号とまちがえた回数を受けとる関数でもよい
           const [ask, opts, right] = item.l.ask, lines = (x, i) => typeof x === "function" ? x(i, item.l.miss) : x;
@@ -183,8 +189,8 @@ const Scene = (() => {
       const advance = () => { if (next.hidden) return; Sound.se("next"); if (timer) { clearInterval(timer); timer = 0; q(".scene-text").innerHTML = full; } else show(); };
       q(".scene-frame").addEventListener("click", e => { if (!e.target.closest(".scene-skip, .scene-quit, .scene-choice")) advance(); });
       const skip = () => {
-        if (q(".name-form") || q("[data-body]") || (def.quit && q("[data-pick]"))) return;
-        const k = queue.findIndex(i => i.l.input || (def.quit && (i.l.ask || i.l.choice)));
+        if (q(".name-form") || q("[data-body]") || (def.quit && (q("[data-pick]") || q(".work")))) return;
+        const k = queue.findIndex(i => i.l.input || (def.quit && (i.l.ask || i.l.choice || i.l.work)));
         if (def.quit) { queue = (k < 0 ? queue : queue.slice(0, k)).filter(i => !Array.isArray(i.l)).concat(k < 0 ? [] : queue.slice(k)); return show(); } // 任務では、次の問題まで進む
         if (k < 0) return end("skip"); queue = queue.slice(Math.max(0, k - 1)); bg = "wake"; Sound.scene(bg); t0 = performance.now() - 5000; show(); // 名前と見た目の入力だけは飛ばさない
       };

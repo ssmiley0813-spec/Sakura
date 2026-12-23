@@ -35,6 +35,9 @@ const GUIDES = {
     [".to-map", ["roku", "ほかの惑星へ行くときは、ここから星図にもどれマス〜。下の「星図」でも、だいじょうぶデス。"]] ] },
   star: { title: "★の見方", on: "planet", open: () => go("planet", { ci: here() }, true), steps: [
     [".lv-guide", ["mio", "任務に、難しさの目安の★がついたよ。★1つから慣らして、力がついたら★3つに挑戦しよう。"]] ] },
+  mode: { title: "問題の解き方", on: "planet", when: () => has(".mode-card"), open: () => go("planet", { ci: 0 }, true), steps: [
+    [".mode-card", ["mio", "同じ問題を、3つの解き方から選べるよ。迷ったら「きほん」。1歩ずつ、いっしょに進もう。", "smile"]],
+    [".mode-card", ["roku", "慣れたら「ひょうじゅん」や「チャレンジ」もどうゾ〜。問題のとちゅうでも変えられマス。もらえるコインは、どれも同じデス。"]] ] },
   coin: { title: "コインとお店", on: "planet", when: () => state.done.length, open: () => go("planet", { ci: here() }, true), steps: [
     ["#coinLabel", ["roku", "任務を解決すると、XPといっしょにコインがたまりマス〜。使っても、XPは減りマセン。"]],
     [".shop-link", ["ao", "コインはお店で使えるんだって！ 船内に飾るもの、さがしに行こう！", "smile"]] ] },

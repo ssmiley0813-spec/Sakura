@@ -124,6 +124,6 @@ const Fig = (() => {
     // 前の動きを消して、選んだ答えの動きを見せる
     async play(root, ci, li, i) { const s = S[`${ci}-${li}`], box = root.querySelector(".figbox"); box.outerHTML = this.html(ci, li); const now = root.querySelector(".figbox"); now.classList.add("played"); now.querySelector(".figsay").textContent = s.say[i]; await s.play(kit(now), i); },
     all: S, // courses.js の addCourse が、ほかの科目の図を足す
-    tools: { T, G, Rc, parcel, robot, rad, lerp, ease, dots, graph }
+    tools: { kit, T, G, Rc, parcel, robot, rad, lerp, ease, dots, graph }
   };
 })();
