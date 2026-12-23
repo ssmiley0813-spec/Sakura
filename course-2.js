@@ -29,7 +29,7 @@
       why: "からくりの部品は、立体の体積や、ゆれを表す式で設計されている。1次式や2次式だけでは足りない。3次の式や、実数をこえた「複素数」まで使って、はじめて全体の仕組みが見える。",
       pal: { ground: "#b98b6a", ground2: "#af8160", path: "#ecd9b4", side: "#6e4a3a", deco: "gear", a: "#4f8fa8", b: "#f2c14e", sky: ["#241f38", "#40314c", "#6b4a58", "#a8745a"], disc: ["#4c3a3f", "#7d5a4a", "#b98a5c", "#f0cf8a"] },
       missions: [
-        { name: "3次式の展開と因数分解", aim: "3次の公式と二項定理を使いこなそう。", place: "振動よけの木箱", shape: "vault",
+        { lv: 2, name: "3次式の展開と因数分解", aim: "3次の公式と二項定理を使いこなそう。", place: "振動よけの木箱", shape: "vault",
           talk: [["roku", "だいじな歯車は、ひとまわり大きい箱に入れて運びマス。すきまには、クッションをつめマス〜。"], ["ao", "1メートル大きい箱だから、クッションは1立方メートルでいいよね！"], ["mio", "ところが、それじゃ全然足りないんだ。縦にも横にも高さにも、すきまができるからね。"]],
           why: "歯車の1辺 x は種類ごとにちがう。3乗の展開公式でクッションの量を x の式にしておけば、どの歯車にもすぐ対応できる。",
           prep: [
@@ -43,7 +43,7 @@
             draw: () => cube(28, 128, 74, 38, "#f3e6cf") + cube(36, 124, 48, 24, "#ffd36d") + T("歯車 1辺 x", 34, 146) + T("箱 1辺 x+1", 30, 24) + `<g data-id="p">${[["面 x² ×3", "#6db7ff"], ["ふち x ×3", "#71d99a"], ["かど 1", "#ff9b7d"]].map(([n, k], i) => `<g data-n="${i}" opacity=".18">${Rc(184, 26 + i * 36, 32, 24, k)}</g>${T(n, 224, 43 + i * 36)}`).join("")}</g>` + T("クッション", 184, 18) + `<text data-id="n" x="176" y="142" class="ask">？ m³</text>`,
             play: acts(Act.tag("n", ["3x²+3x+1", "1", "3x²+1", "3x²+3x"]), (ui, i) => ui.run(900, k => ui.all("[data-n]").forEach((g, j) => { if ([[0, 1, 2], [2], [0, 2], [0, 1]][i].includes(j) && k > j / 3) g.setAttribute("opacity", 1); })), (ui, i) => i ? ui.bad(200, [0, 38, 74, 110][i]) : ui.good(200, 74)) },
           after: ["roku", "歯車さん、ふかふかで寝ちゃいそうデス〜。", "smile"] },
-        { name: "整式の割り算と分数式", aim: "整式も数のように割り、分数式を計算しよう。", place: "油タンク工場", shape: "plant",
+        { lv: 1, name: "整式の割り算と分数式", aim: "整式も数のように割り、分数式を計算しよう。", place: "油タンク工場", shape: "plant",
           talk: [["roku", "時計の油タンクを作りマス〜。注文書には、体積と高さの式だけ書いてありマス。"], ["ao", "底の大きさが書いてない！ とりあえず、大きめに切っちゃう？"], ["mio", "体積を高さで割れば、底面積だよ。式だって、筆算で割れるんだ。"]],
           why: "x の大きさは、時計ごとに変わる。整式の割り算で底面積を x の式にしておけば、どの大きさのタンクでも板を正しく切り出せる。",
           prep: [
@@ -57,7 +57,7 @@
             draw: () => `<ellipse cx="80" cy="34" rx="48" ry="13" fill="#c7e6f2" stroke="#33284a" stroke-width="1.5"/><path d="M32 34V108A48 13 0 0 0 128 108V34" fill="#9fcbe0" stroke="#33284a" stroke-width="1.5"/><path d="M32 34A48 13 0 0 0 128 34" fill="none" stroke="#33284a" stroke-width="1.5"/>${T("高さ x+1", 54, 78)}${T("底面積 ？", 54, 140, "ask")}${T("x=2 で確かめる", 176, 20)}<path class="axis" d="M176 128H284"/><rect data-id="b" x="206" y="128" width="40" height="0" fill="#6db7ff" stroke="#33284a"/><path class="warn" d="M190 56H268"/>${T("注文 60", 140, 60)}<text data-id="n" x="210" y="143"></text>`,
             play: acts(Act.bar("b", 128, [72, 97.2, 90, 86.4]), Act.tag("n", ["60", "81", "75", "72"]), Act.end([[226, 92], [226, 40], [226, 44], [226, 46]])) },
           after: ["ao", "タンク、満タン！ 歯車がつるつる回るよ！", "smile"] },
-        { name: "等式と不等式の証明", aim: "いつでも成り立つことを、式で示そう。", place: "燃料調合室", shape: "flask",
+        { lv: 2, name: "等式と不等式の証明", aim: "いつでも成り立つことを、式で示そう。", place: "燃料調合室", shape: "flask",
           talk: [["roku", "からくりの燃料は、2つの管から送りマス〜。片方をしぼると、もう片方がふえマス。"], ["ao", "両方ゼロにすれば、燃料いらず！ かしこいー！", "smile"], ["mio", "そうできたらいいんだけどね。片方が x なら、もう片方は 16/x。合計がいちばん少なくなる所を探すよ。"]],
           why: "x を1つずつ変えて試しても、「これより小さくならない」とは言い切れない。相加平均と相乗平均の大小関係を使えば、どんな x でも成り立つ最小の値を証明できる。",
           prep: [
@@ -71,7 +71,7 @@
             draw: () => gMean.axes + wave(gMean, fMean, .88, 12) + `<path data-id="lv" class="warn" d=""/>` + T("合計（L）", 46, 14) + `<text data-id="n" x="120" y="52" class="ask">最小 ？L</text>`,
             play: acts(Act.tag("n", ["最小 8L", "最小 4L", "最小 10L", "最小 17L"]), (ui, i) => ui.run(900, k => { const y = gMean.Y(lerp(19, [8, 4, 10, 17][i], ease(k))); ui.set("lv", { d: `M28 ${y}H276` }); }), (ui, i) => i ? ui.bad(gMean.X([4, 4, 5, 6][i]), gMean.Y([8, 4, 10, 17][i])) : ui.good(gMean.X(4), gMean.Y(8))) },
           after: ["mio", "これより減らないと証明できた。安心して、つまみを固定できるね。", "smile"] },
-        { name: "複素数と2次方程式", aim: "数を複素数まで広げて、2次方程式の解をすべてとらえよう。", place: "ゆれる針の工房", shape: "wheel",
+        { lv: 2, name: "複素数と2次方程式", aim: "数を複素数まで広げて、2次方程式の解をすべてとらえよう。", place: "ゆれる針の工房", shape: "wheel",
           talk: [["roku", "時計の針は、ばねでゆれて時をきざみマス。ばねが弱いと、ゆれずに、のそ〜っと止まりマス。"], ["ao", "ばね、ぎゅうぎゅうに強くしちゃえばいいんじゃない？"], ["mio", "強すぎると折れるんだ。ゆれ始めるさかい目を知りたい。それを教えてくれるのが、ゆれの方程式の「虚数解」だよ。"]],
           why: "ゆれを表す2次方程式が実数の解をもつとき、針はゆれずに止まる。虚数の解をもつとき、針は行ったり来たりゆれる。目に見えるゆれを知るために、2乗して -1 になる数 i が役立つ。",
           prep: [
@@ -85,7 +85,7 @@
             draw: () => gK.axes + T("時間", 250, 89) + T("針の位置", 46, 14) + `<path data-id="w" class="curve" d=""/><text data-id="n" x="176" y="24" class="ask">k の範囲 ？</text>`,
             play: acts(Act.tag("n", ["k=5 で試す", "k=0.5 で試す", "k=1 で試す", "k=0.1 で試す"]), Act.line("w", i => curvePts(gK, swing([5, .5, 1, .1][i]), 0, 9), 1300), Act.end([200, 110])) },
           after: ["roku", "チクタク、チクタク。ワタシもつられて、ゆれちゃいマス〜。", "smile"] },
-        { name: "因数定理と高次方程式", aim: "代入で因数を見つけて、3次方程式を解こう。", place: "大時計の心臓部", shape: "clock",
+        { lv: 3, name: "因数定理と高次方程式", aim: "代入で因数を見つけて、3次方程式を解こう。", place: "大時計の心臓部", shape: "clock",
           talk: [["roku", "最後は、大時計のおもり箱デス。体積は60立方メートル。形にも決まりがありマス〜。"], ["ao", "横は縦より1m長くて、高さは2m長い！ よーし、なんとなくで切る！"], ["mio", "3つの長さをかけると、x の3次方程式になる。解の公式は使えないけど、因数定理があるよ。"]],
           why: "おもりの体積がずれると、時計は狂ってしまう。3次方程式を因数分解すれば、ちょうど60になる長さが、ほかにないことまで確かめられる。",
           prep: [
@@ -104,7 +104,7 @@
       why: "霧の海では、島も船も見えない。レーダーが教えてくれるのは、位置を表す数の組だけ。図形を方程式で表せば、見えなくても、ぶつかるか、とどくかを計算で確かめられる。",
       pal: { ground: "#6fb7bd", ground2: "#65adb4", path: "#d9efe6", side: "#33697a", deco: "coral", a: "#e8743b", b: "#ff9fb0", fx: "fog", sky: ["#17324f", "#2b5670", "#5a8d99", "#a9cdc6"], disc: ["#1f5878", "#3585a0", "#78bfc4", "#dff2dc"] },
       missions: [
-        { name: "点と座標", aim: "2点の距離や、内分する点の座標を求めよう。", place: "補給ブイの海", shape: "pond",
+        { lv: 1, name: "点と座標", aim: "2点の距離や、内分する点の座標を求めよう。", place: "補給ブイの海", shape: "pond",
           talk: [["roku", "港Aから島Bへ行く船は、とちゅうで燃料が切れマス〜。補給ブイを、うかべマショウ。"], ["ao", "まん中にポチャン！ ……と思ったけど、帰りは燃料が少ないんだっけ。"], ["mio", "そう、まん中じゃだめなんだ。A から見て、道のりの4分の3の所。座標で正確に決めるよ。"]],
           why: "霧の中では、目分量で距離を分けられない。2点の座標がわかっていれば、内分点の計算だけで、ブイの位置を数の組で伝えられる。",
           prep: [
@@ -118,7 +118,7 @@
             draw: () => grid(pA, range(14, i => i), range(7, i => i)) + pA.axes + `<path class="path" d="M${pA.X(0)} ${pA.Y(1)}L${pA.X(12.6)} ${pA.Y(7.3)}"/><path class="curve" d="M${pA.X(0)} ${pA.Y(1)}L${pA.X(8)} ${pA.Y(5)}"/>` + dot([pA.X(0), pA.Y(1)]) + dot([pA.X(8), pA.Y(5)]) + T("A(0, 1)", pA.X(.4), pA.Y(.2)) + T("B(8, 5)", pA.X(8.3), pA.Y(4.4)) + G("buoy", 262, 104, `<circle r="7" fill="#ff7d5e" stroke="#33284a" stroke-width="1.5"/><path d="M0 -7V-14" stroke="#33284a" stroke-width="2"/>`, "bob") + T("ブイ ？", 244, 86, "ask"),
             play: acts(Act.move("buoy", [262, 104], [[6, 4], [2, 2], [4, 3], [12, 7]].map(([x, y]) => [pA.X(x), pA.Y(y)])), Act.end([[pA.X(6), pA.Y(4)], [pA.X(2), pA.Y(2) - 24], [pA.X(4), pA.Y(3) - 24], [pA.X(12), pA.Y(7) + 24]])) },
           after: ["roku", "ぷかぷか、ブイさん。カモメのお昼寝場所にもなりそうデス〜。", "smile"] },
-        { name: "直線の方程式", aim: "直線を式で表し、点と直線の距離を求めよう。", place: "かくれ岩の航路", shape: "beacon",
+        { lv: 1, name: "直線の方程式", aim: "直線を式で表し、点と直線の距離を求めよう。", place: "かくれ岩の航路", shape: "beacon",
           talk: [["roku", "レーダーに、かくれ岩がうつりマシタ。船の航路の、すぐ近くデス〜。"], ["ao", "見えたら、ひらりとよける！ ……霧で見えないんだった！", "shock"], ["mio", "出航する前に、岩から航路までいちばん近い距離を出しておこう。船が近づいていい限度は、わかってるからね。"]],
           why: "航路は直線、岩は点。いちばん近づくのは、岩から航路に垂直に引いた所。点と直線の距離の公式なら、図をかかなくても正確な距離がわかる。",
           prep: [
@@ -132,7 +132,7 @@
             draw: () => grid(pL, range(15, i => i), range(9, i => i)) + pL.axes + `<path class="curve" d="M${pL.X(-.5)} ${pL.Y(0)}L${pL.X(5.6)} ${pL.Y(24.4 / 3)}"/>` + T("航路", pL.X(5.2), pL.Y(6.6)) + `<path d="M${pL.X(4) - 8} ${pL.Y(1) + 7}L${pL.X(4) - 4} ${pL.Y(1) - 5}L${pL.X(4) + 3} ${pL.Y(1) - 8}L${pL.X(4) + 9} ${pL.Y(1) + 7}Z" fill="#8d8799" stroke="#33284a" stroke-width="1.5"/>` + T("岩 (4, 1)", pL.X(5), pL.Y(.6)) + pL.circle(4, 1, 0, "ringo", "c") + `<text data-id="n" x="200" y="24" class="ask">距離 ？km</text>`,
             play: acts(Act.tag("n", ["距離 3km", "距離 5km", "距離 15km", "距離 2.6km"]), Act.grow("c", "r", 0, [45, 75, 225, 39]), (ui, i) => { const p = [pL.X(1.6), pL.Y(2.8)]; return i ? ui.bad(...p) : ui.good(...p); }) },
           after: ["ao", "3kmもあれば、余裕で通れる！ 汽笛をボーッ！", "smile"] },
-        { name: "円の方程式", aim: "円を式で表し、直線との交点を求めよう。", place: "霧笛の灯台", shape: "dish",
+        { lv: 2, name: "円の方程式", aim: "円を式で表し、直線との交点を求めよう。", place: "霧笛の灯台", shape: "dish",
           talk: [["roku", "灯台の電波がとどくのは、半径5kmの円の中だけデス〜。外に出ると、しーん……。"], ["ao", "電波が切れるまで進んで、切れたらUターン！", "smile"], ["mio", "切れてからじゃ、帰り道がわからなくなるよ。電波が切れる地点を、先に地図に書いておこう。"]],
           why: "電波の境目は、海の上のどこにも書かれていない。円と航路を両方とも方程式にすれば、連立方程式の解として、境目をこえる地点が正確に出る。",
           prep: [
@@ -146,7 +146,7 @@
             draw: () => pC.axes + pC.circle(0, 0, 5, "fill2") + `<path class="path" d="M${pC.X(0)} ${pC.Y(1)}L${pC.X(4.6)} ${pC.Y(5.6)}"/>` + `<rect x="${pC.X(0) - 4}" y="${pC.Y(0) - 14}" width="8" height="15" fill="#fff" stroke="#33284a" stroke-width="1.5"/>` + T("灯台", pC.X(0) - 34, pC.Y(0) + 14) + G("ship", pC.X(0), pC.Y(1), `<g transform="scale(.7)">${boat}</g>`) + G("flag", 262, 60, `<path d="M0 0V-20L12 -14L0 -9" fill="#ff7d5e" stroke="#33284a" stroke-width="1.5"/>`, "bob") + T("切れる地点 ？", 204, 112, "ask"),
             play: acts(Act.move("flag", [262, 60], [[3, 4], [4, 5], [4, 3], [2, 3]].map(([x, y]) => [pC.X(x), pC.Y(y)]), 700), ui => ui.move("ship", [pC.X(0), pC.Y(1)], [pC.X(3), pC.Y(4)], 900), (ui, i) => { const [x, y] = [[3, 4], [4, 5], [4, 3], [2, 3]][i]; return i ? ui.bad(pC.X(x) + 16, pC.Y(y) + 6) : ui.good(pC.X(x), pC.Y(y)); }) },
           after: ["ao", "旗が見えたら、霧笛を鳴らして引き返す！ ばっちり！", "smile"] },
-        { name: "軌跡", aim: "条件を満たす点が、どんな図形をえがくか調べよう。", place: "沈没船の宝さがし", shape: "pool",
+        { lv: 3, name: "軌跡", aim: "条件を満たす点が、どんな図形をえがくか調べよう。", place: "沈没船の宝さがし", shape: "pool",
           talk: [["roku", "古い手紙を見つけマシタ〜。「宝は、塔Oから、塔Aまでの2倍はなれた所に沈めた」。"], ["ao", "そんな点、いっぱいありそう！ ぜんぶもぐる！"], ["mio", "{name}なら、もぐりかねないね。条件に合う点を全部集めると、ひとつの図形になる。それをたどれば、むだがないよ。"]],
           why: "条件に合う点は無数にあって、1つずつ探すときりがない。条件を x と y の方程式に直すと、点の集まりが「どんな図形か」がわかり、船をその線に沿って走らせられる。",
           prep: [
@@ -160,7 +160,7 @@
             draw: () => pT.axes + dot([pT.X(0), pT.Y(0)]) + dot([pT.X(6), pT.Y(0)]) + T("O", pT.X(0) - 14, pT.Y(0) + 15) + T("A(6, 0)", pT.X(6) - 16, pT.Y(0) + 17) + pT.circle(8, 0, 0, "ringo", "c") + G("bt", 30, 30, boat, "bob") + T("OP=2AP", 246, 20) + `<text data-id="n" x="118" y="146" class="ask">P はどんな図形の上？</text>`,
             play: acts((ui, i) => { const [x, r] = [[8, 4], [4, 4], [8, 2], [6, 4]][i]; ui.el("n").textContent = ""; ui.set("c", { cx: pT.X(x) }); return ui.run(700, k => ui.set("c", { r: r * 17 * ease(k) })); }, (ui, i) => { const [x, r] = [[8, 4], [4, 4], [8, 2], [6, 4]][i]; return ui.run(1200, k => ui.at("bt", pT.X(x - r * Math.cos(k * 2 * PI)), pT.Y(r * Math.sin(k * 2 * PI)))); }, (ui, i) => { const x = pT.X([4, 0, 6, 2][i]); return i ? ui.bad(x, pT.Y(0) - 26) : ui.good(x, pT.Y(0)); }) },
           after: ["roku", "宝箱の中身は、昔のビスケット。……300年ものデス〜。", "smile"] },
-        { name: "不等式と領域", aim: "不等式の表す範囲を図にして、いちばんよい点を探そう。", place: "積み荷の桟橋", shape: "crane",
+        { lv: 3, name: "不等式と領域", aim: "不等式の表す範囲を図にして、いちばんよい点を探そう。", place: "積み荷の桟橋", shape: "crane",
           talk: [["roku", "船に、水と食べ物を積みマス〜。燃料と電気には、限りがありマス。"], ["ao", "好きなだけ、ぎゅうぎゅうに積もう！ ……沈む？ 沈むかな？"], ["mio", "条件を不等式にして、図にぬってみよう。積める範囲の中で、いちばん多く運べる点を探すんだ。"]],
           why: "水を増やせば食べ物が減り、その逆も起こる。組み合わせは無数にあるので、1つずつ試しきれない。条件の領域をかけば、合計が最大になる点が図の上で見つかる。",
           prep: [
@@ -179,7 +179,7 @@
       why: "この星のこけは「何トン増える」ではなく「何倍になる」という増え方をする。足し算の感覚では、必ず予想がはずれる。倍々の変化を表すのが指数関数、「あと何時間で？」と逆に問うのが対数。",
       pal: { ground: "#5f9a78", ground2: "#568f6e", path: "#cfe6b8", side: "#2f5a50", deco: "sprout", a: "#7a5fd0", b: "#c8f06a", sky: ["#10192f", "#1b3345", "#2c5a55", "#5f9468"], disc: ["#1d4a45", "#2f7a5a", "#6bbd6a", "#d8f58a"] },
       missions: [
-        { name: "指数の拡張", aim: "指数を0、負の数、分数まで広げよう。", place: "こけの観察小屋", shape: "house",
+        { lv: 1, name: "指数の拡張", aim: "指数を0、負の数、分数まで広げよう。", place: "こけの観察小屋", shape: "house",
           talk: [["roku", "こけは、1時間で4倍になりマス〜。見ているあいだにも、もこもこデス。"], ["ao", "1時間で4倍なら、1時間半で6倍！ かんたんかんたん！", "smile"], ["mio", "そう思いたくなるよね。でも、倍々の世界では、30分は「半分だけかける」んだ。何倍を2回かけたら、4倍になる？"]],
           why: "こけは、ちょうど1時間後だけでなく、とちゅうの時刻にも増えつづける。4^{1.5} のような分数の指数が使えれば、どの時刻の広さも計算できる。",
           prep: [
@@ -193,7 +193,7 @@
             draw: () => gE.axes + wave(gE, x => 4 ** x, 0, 2.05, "path") + `<path class="guide" d="M${gE.X(1.5)} 136V8"/>${T("1時間半", gE.X(1.5) - 44, 20)}${T("広さ", 36, 14)}${T("1時間", gE.X(1) - 14, 148)}${T("2時間", gE.X(2) - 14, 148)}` + G("m", gE.X(0), gE.Y(1), moss(0, 0, 7)) + `<path data-id="f" class="warn" d=""/><text data-id="n" x="42" y="60" class="ask">？ m²</text>`,
             play: acts(Act.tag("n", ["8 m²", "6 m²", "5.5 m²", "16 m²"]), (ui, i) => ui.set("f", { d: `M${gE.X(.2)} ${gE.Y([8, 6, 5.5, 16][i])}H${gE.X(2.1)}` }), ui => ui.run(1300, k => ui.at("m", gE.X(1.5 * k), gE.Y(4 ** (1.5 * k)))), (ui, i) => i ? ui.bad(gE.X(1.5), gE.Y([8, 6, 5.5, 16][i]) + (i < 3 ? 14 : 0)) : ui.good(gE.X(1.5), gE.Y(8))) },
           after: ["roku", "さくの中で、もこもこ光ってマス〜。夜のあかりに、ぴったりデス。", "smile"] },
-        { name: "指数関数", aim: "指数関数のグラフと、大小関係をつかもう。", place: "まぶしい結晶のほら穴", shape: "tent",
+        { lv: 2, name: "指数関数", aim: "指数関数のグラフと、大小関係をつかもう。", place: "まぶしい結晶のほら穴", shape: "tent",
           talk: [["roku", "ほら穴の奥に、まぶしすぎる結晶がありマス。目が、ちかちかデス〜。"], ["ao", "サングラスを10枚くらいかければ平気！ ……なにも見えない！", "shock"], ["mio", "多すぎてもだめなんだ。この板は、1枚で光を半分にする。ちょうどいい枚数を考えよう。"]],
           why: "板を1枚足すごとに、光は「同じ量だけ減る」のではなく「半分になる」。だから枚数と明るさの関係は、引き算ではなく指数関数になる。",
           prep: [
@@ -207,7 +207,7 @@
             draw: () => `<path d="M26 74L42 40L58 74L42 108Z" fill="#fff3a0" stroke="#33284a" stroke-width="1.5"/><g data-id="ray"></g><g data-id="pl"></g>${T("結晶", 30, 128)}${T("安全: 32分の1以下", 176, 20)}<text data-id="n" x="190" y="140" class="ask">？枚</text>` + G("eye", 278, 74, `<ellipse rx="13" ry="9" fill="#fff" stroke="#33284a" stroke-width="1.5"/><circle r="4" fill="#33284a"/>`),
             play: acts((ui, i) => { const n = [5, 4, 6, 16][i], w = Math.min(28, 176 / n); return ui.run(1200, k => { const m = Math.min(n, Math.floor(k * n + 1e-6)); ui.el("n").textContent = `${m}枚で 1/${2 ** m}`; ui.el("pl").innerHTML = range(m, j => `<rect x="${78 + j * w}" y="44" width="4" height="60" fill="#7a5fd0" stroke="#33284a"/>`).join(""); ui.el("ray").innerHTML = range(m + 1, j => `<rect x="${j ? 78 + j * w - w + 4 : 58}" y="66" width="${j === m ? 262 - (j ? 78 + j * w - w + 4 : 58) : j ? w - 4 : 20}" height="16" fill="#ffc21f" opacity="${Math.max(.04, .5 ** (j * .7))}"/>`).join(""); }); }, Act.end([262, 44])) },
           after: ["ao", "結晶の中に、ちっちゃい星がうかんでるみたい！", "smile"] },
-        { name: "対数とその性質", aim: "「何乗すればその数になるか」を対数で表そう。", place: "こけ予報センター", shape: "vane",
+        { lv: 2, name: "対数とその性質", aim: "「何乗すればその数になるか」を対数で表そう。", place: "こけ予報センター", shape: "vane",
           talk: [["roku", "ちがう種類のこけが来マシタ！ 1時間で8倍デス。広場は32平方メートルしかありマセン〜。"], ["ao", "32÷8で、4時間も遊べる……じゃない、4時間はだいじょうぶだね！"], ["mio", "ちょっと待った。1時間で8、2時間で64だよ。広場はもっと早くうまる。何乗で32になるかを考えるんだ。"]],
           why: "知りたいのは広さではなく「何時間後か」。8^{t}=32 のように、指数の方がわからない式を解くための道具が、対数だ。",
           prep: [
@@ -221,7 +221,7 @@
             draw: () => gLog.axes + wave(gLog, x => 8 ** x, 0, 1.76, "path") + `<path class="warn" d="M28 ${gLog.Y(32)}H276"/>${T("広場 32 m²", 44, gLog.Y(32) - 5)}${T("1時間", gLog.X(1) - 14, 148)}${T("2時間", gLog.X(2) - 14, 148)}` + G("m", gLog.X(0), gLog.Y(1), moss(0, 0, 7)) + `<path data-id="t" class="guide" d=""/><text data-id="n" x="58" y="70" class="ask">？後</text>`,
             play: acts(Act.tag("n", ["1時間40分後", "4時間後", "2時間後", "1時間30分後"]), (ui, i) => { const t = [5 / 3, 2.16, 2, 1.5][i]; ui.set("t", { d: `M${gLog.X(t)} 136V8` }); return ui.run(1200, k => { const x = Math.min(t, 1.72) * k; ui.at("m", gLog.X(x), Math.max(8, gLog.Y(8 ** x))); }); }, (ui, i) => { const t = [5 / 3, 2.16, 2, 1.5][i]; return i ? ui.bad(gLog.X(t), i === 3 ? gLog.Y(8 ** 1.5) : 40) : ui.good(gLog.X(t), gLog.Y(32)); }) },
           after: ["mio", "時こくがわかっていれば、あわてずに準備できるね。", "smile"] },
-        { name: "対数関数と常用対数", aim: "けたちがいに大きな数を、対数で見通そう。", place: "星の貯蔵庫", shape: "vault",
+        { lv: 3, name: "対数関数と常用対数", aim: "けたちがいに大きな数を、対数で見通そう。", place: "星の貯蔵庫", shape: "vault",
           talk: [["roku", "町の人は、こけを燃料にしたいそうデス〜。いるのは、ちょうど100万グラム。"], ["ao", "いま1グラムしかないよ？ 毎日2倍って言っても、何年もかかりそう……。", "serious"], ["mio", "そう感じるだろう？ ところが倍々は、最後にぐんとのびるんだ。けた数で考えると、よくわかるよ。"]],
           why: "2を何回もかけて100万まで調べるのは大変で、まちがえやすい。常用対数を使えば、大きな数を「10の何乗か」という小さな数に直して計算できる。",
           prep: [
@@ -240,7 +240,7 @@
       why: "この星では、潮も、風車も、光も、同じ動きをくり返す。1周回っても、10周回っても表せる角と、くり返しを表す関数が必要。それが三角関数。",
       pal: { ground: "#7fa8e0", ground2: "#749ed8", path: "#e8f0ff", side: "#3f5f9c", deco: "coral", a: "#ff8a5c", b: "#ffe27a", sky: ["#152a66", "#2549a0", "#4a80cc", "#9cc4ec"], disc: ["#23428c", "#3f72c4", "#7fb0ea", "#e4f2ff"], ring: "#ffe27a" },
       missions: [
-        { name: "一般角と弧度法", aim: "1周をこえる角と、弧の長さで測る角になれよう。", place: "大観覧車", shape: "wheel",
+        { lv: 2, name: "一般角と弧度法", aim: "1周をこえる角と、弧の長さで測る角になれよう。", place: "大観覧車", shape: "wheel",
           talk: [["roku", "観覧車が止まりマシタ。ゴンドラには、まだお客さんが乗ってマス〜。"], ["ao", "はしごをかけて助ける！ ……どの高さまで、のばせばいい？", "serious"], ["mio", "回った角は、記録に残ってる。17π/6、1周以上だね。そこから、いまの高さを計算しよう。"]],
           why: "記録にあるのは「回った角」だけ。1周をこえた角も、三角関数ならそのまま扱える。角から高さを出せるので、ゴンドラを見上げて測らなくてすむ。",
           prep: [
@@ -254,7 +254,7 @@
             draw: () => { const c = [96, 74], r = 50; return `<path class="axis" d="M10 134H290"/><path d="M${c[0]} ${c[1]}L70 134M${c[0]} ${c[1]}L122 134" stroke="#33284a" stroke-width="3"/><circle class="curve" cx="${c[0]}" cy="${c[1]}" r="${r}"/><path class="guide" d="M${c[0]} ${c[1]}H156"/>${T("中心 12 m", 158, 78)}${G("gd", c[0] + r, c[1], Rc(-8, -7, 16, 15, "#ff8a5c"))}<g data-id="ld"></g><text data-id="n" x="216" y="40" class="ask">高さ ？</text>`; },
             play: acts(ui => ui.run(1600, k => { const a = 17 * PI / 6 * ease(k); ui.at("gd", 96 + Math.cos(a) * 50, 74 - Math.sin(a) * 50); }), Act.tag("n", ["17 m", "7 m", "22 m", "約20.7 m"]), (ui, i) => { const h = [17, 7, 22, 20.66][i], y = 134 - h * 5; return ui.run(700, k => { const v = lerp(134, y, k); ui.el("ld").innerHTML = `<path d="M22 134V${v}M32 134V${v}${range(Math.floor((134 - v) / 9), j => `M22 ${130 - j * 9}h10`).join("")}" stroke="#8a5a3a" stroke-width="2.5" fill="none"/>`; }); }, (ui, i) => { const y = 134 - [17, 7, 22, 20.66][i] * 5; return i ? ui.bad(32, Math.max(12, y)) : ui.good(48, y); }) },
           after: ["roku", "お客さん、全員無事デス〜。「もう1周」って言ってマス。", "smile"] },
-        { name: "三角関数のグラフ", aim: "周期、振れ幅、平行移動を読み取ろう。", place: "潮のみなと", shape: "pool",
+        { lv: 3, name: "三角関数のグラフ", aim: "周期、振れ幅、平行移動を読み取ろう。", place: "潮のみなと", shape: "pool",
           talk: [["roku", "港の深さは、潮で変わりマス。船が入るには、深さ6メートルが必要デス〜。"], ["ao", "深くなった瞬間に、すべりこむ！ ……いつ深くなるの？"], ["mio", "潮は12時間でひとめぐり。sin のグラフで表せば、入っていい時間がわかるよ。"]],
           why: "浅いときに入ると、船の底がぶつかる。くり返す深さを三角関数で表しておけば、いつからいつまで安全かを、前もって知らせることができる。",
           prep: [
@@ -268,7 +268,7 @@
             draw: () => gTide.axes + `<g data-id="bd"></g>` + area(gTide, fTide, () => 0, 0, 12, "#6db7ff55") + wave(gTide, fTide, 0, 12) + `<path class="warn" d="M28 ${gTide.Y(6)}H276"/>${T("6 m", 254, gTide.Y(6) - 4)}${range(5, i => T(i * 3, gTide.X(i * 3) - 4, 148)).join("")}${T("深さ", 36, 14)}` + G("bt", gTide.X(0), gTide.Y(5), `<g transform="scale(.8)">${boat}</g>`),
             play: acts((ui, i) => { const [a, b] = [[1, 5], [0, 6], [2, 4], [5, 12]][i]; ui.el("bd").innerHTML = `<rect x="${gTide.X(a)}" y="8" width="${gTide.X(b) - gTide.X(a)}" height="128" fill="#8edba9" opacity=".55"/>`; return ui.run(1500, k => { const t = lerp(a, b, k); ui.at("bt", gTide.X(t), gTide.Y(fTide(t)) - 6); }); }, (ui, i) => i ? ui.bad(gTide.X([3, 5.8, 1.4, 9][i]), gTide.Y([7, 4, 4, 3][i])) : ui.good(gTide.X(3), gTide.Y(7))) },
           after: ["mio", "時間を守れば、海は味方だ。いい入港だったよ。", "smile"] },
-        { name: "加法定理", aim: "角の和や2倍角の三角関数の値を求めよう。", place: "鏡の灯台", shape: "spire",
+        { lv: 2, name: "加法定理", aim: "角の和や2倍角の三角関数の値を求めよう。", place: "鏡の灯台", shape: "spire",
           talk: [["roku", "灯台の鏡を、45°にかたむけたいデス。でも、分度器がどこにもありマセン〜。"], ["ao", "くさびなら2種類あったよ！ 横2に縦1と、横3に縦1！", "smile"], ["mio", "お手柄だ。角度はわからなくても、傾き、つまり tan はわかる。加法定理で、重ねた角を出してみよう。"]],
           why: "くさび1つずつの角度は、26.56…° や 18.43…° という、きりの悪い数になる。それでも加法定理なら、tan の値だけから、重ねた角を正確に求められる。",
           prep: [
@@ -282,7 +282,7 @@
             draw: () => { const o = [44, 130], L = 170, a = Math.atan(.5), b = Math.atan(1 / 3), p = q => [o[0] + Math.cos(q) * L, o[1] - Math.sin(q) * L]; const A = [o[0] + L * Math.cos(a), o[1]], B = p(a), C = [o[0] + L / Math.cos(b) * Math.cos(a + b), o[1] - L / Math.cos(b) * Math.sin(a + b)]; return `<path class="axis" d="M20 130H290"/><path d="M${o}L${A}L${B}Z" fill="#ffd36d" stroke="#33284a" stroke-width="1.5"/><path d="M${o}L${B}L${C}Z" fill="#9fd4ee" stroke="#33284a" stroke-width="1.5"/>${T("α", 78, 126)}${T("β", 84, 104)}${T("tanα=1/2", 128, 124)}${T("tanβ=1/3", 110, 76)}<path data-id="r" class="warn" d="M44 130H200"/><text data-id="n" x="222" y="60" class="ask">α+β ？</text>`; },
             play: acts((ui, i) => { const q = [45, 30, 60, 90][i]; return ui.run(1000, k => { const a = rad(q * ease(k)); ui.el("n").textContent = Math.round(q * ease(k)) + "°"; ui.set("r", { d: `M44 130L${Math.min(290, 44 + Math.cos(a) * 176)} ${Math.max(6, 130 - Math.sin(a) * 176)}` }); }); }, (ui, i) => { const a = rad([45, 30, 60, 90][i]), l = i === 3 ? 100 : 130; return i ? ui.bad(44 + Math.cos(a) * l, 130 - Math.sin(a) * l) : ui.good(44 + Math.cos(a) * l, 130 - Math.sin(a) * l); }) },
           after: ["roku", "光が、星まで一直線デス〜。宇宙人さん、見てマスカ〜？", "smile"] },
-        { name: "三角関数の合成", aim: "sin と cos の和を、1つの波にまとめよう。", place: "大波よけの堤防", shape: "bridge",
+        { lv: 2, name: "三角関数の合成", aim: "sin と cos の和を、1つの波にまとめよう。", place: "大波よけの堤防", shape: "bridge",
           talk: [["roku", "西からの波と、南からの波が、港で重なりマス〜。ざぶーん、ばしゃーん。"], ["ao", "高さ3mと4mの波！ 合わせて7mの壁を作ろう！", "serious"], ["mio", "用心深くなったね、えらいよ。でも、2つの波のてっぺんは、同時には来ないんだ。合成して、本当の高さを出そう。"]],
           why: "7mの壁を作ると、材料が足りなくなる。2つの波を合成して1つの sin にまとめれば、重なった波がどこまで高くなるかが、ぴったりわかる。",
           prep: [
@@ -301,7 +301,7 @@
       why: "この星では、同じ状態が一瞬もつづかない。「その瞬間の変化」をとらえるのが微分、「変化を積み重ねた全体」を求めるのが積分。この2つがあれば、変わりつづけるものも計算できる。",
       pal: { ground: "#dcebf5", ground2: "#cfe2f0", path: "#ffffff", side: "#7fa3bf", deco: "snow", a: "#3f7fc4", b: "#ff9fb0", fx: "snow", sky: ["#1b2c55", "#35568a", "#6d95bd", "#c0d9ea"], disc: ["#5c86ad", "#93bbd8", "#cfe6f3", "#ffffff"] },
       missions: [
-        { name: "微分係数と導関数", aim: "平均の速さから、瞬間の速さへ進もう。", place: "氷すべりのそり場", shape: "steps",
+        { lv: 1, name: "微分係数と導関数", aim: "平均の速さから、瞬間の速さへ進もう。", place: "氷すべりのそり場", shape: "steps",
           talk: [["roku", "そりの速度計が、こおってこわれマシタ〜。あるのは、進んだ距離の式だけデス。"], ["ao", "3秒ですごく進んだよ！ 21m！ 割り算して、速さは秒速7m！"], ["mio", "それは3秒間の平均だね。そりはどんどん速くなる。ブレーキの強さを決めるには、3秒後のその瞬間の速さがいるんだ。"]],
           why: "ブレーキをかけるのは、平均の速さではなく、その瞬間の速さに対して。はばを限りなく小さくした平均の速さ、つまり微分係数だけが、瞬間の速さを教えてくれる。",
           prep: [
@@ -315,7 +315,7 @@
             draw: () => gS.axes + wave(gS, fS, 0, 3.6) + `<path data-id="tn" class="ringo" d=""/>` + dot([gS.X(3), gS.Y(21)]) + T("3秒後", gS.X(3) + 10, gS.Y(21) + 12) + T("距離", 36, 14) + T("時間", 246, 148) + `<text data-id="n" x="58" y="52" class="ask">傾き ？</text>`,
             play: acts((ui, i) => { const m = [13, 7, 21, 12][i]; return ui.run(1000, k => { const v = m * ease(k), f = x => 21 + v * (x - 3), a = Math.max(.1, 3 - 21 / Math.max(v, .1)), b = Math.min(4.3, 3 + 9 / Math.max(v, .1)); ui.el("n").textContent = "傾き " + Math.round(v); ui.set("tn", { d: `M${gS.X(a)} ${gS.Y(f(a))}L${gS.X(b)} ${gS.Y(f(b))}` }); }); }, (ui, i) => i ? ui.bad(gS.X(3) - 26, gS.Y(21) - 14) : ui.good(gS.X(3), gS.Y(21))) },
           after: ["roku", "ぴたっと停止〜。鼻の先が、かべまで1センチデシタ……。", "smile"] },
-        { name: "接線の方程式", aim: "曲線の上の点で、接線の式を求めよう。", place: "光のジャンプ台", shape: "cannon",
+        { lv: 2, name: "接線の方程式", aim: "曲線の上の点で、接線の式を求めよう。", place: "光のジャンプ台", shape: "cannon",
           talk: [["roku", "この氷のコースでは、光の玉がすべりマス。とちゅうで氷からはなれると、まっすぐ飛びマス〜。"], ["ao", "飛んでくる玉を、かごでキャッチ！ ……って、どこに飛んでくるの？"], ["mio", "はなれた瞬間に向いていた方向へ、まっすぐ進むんだ。それが接線だよ。式を出せば、かごの置き場所がわかる。"]],
           why: "玉は速すぎて、見てから動いても間に合わない。はなれる点での傾きを微分で求めれば、飛んでいく直線の式が決まり、かごを先回りして置ける。",
           prep: [
@@ -329,7 +329,7 @@
             draw: () => gJ.axes + wave(gJ, fJ, 0, 4) + `<path class="guide" d="M${gJ.X(3)} 136V8"/>${T("x=3", gJ.X(3) + 4, 131)}` + dot([gJ.X(1), gJ.Y(3)]) + T("はなれる点", gJ.X(1) + 8, gJ.Y(3) + 14) + `<path data-id="tr" class="warn" d=""/>` + G("bk", 262, 40, `<path d="M-13 -6H13L8 9H-8Z" fill="#ffd36d" stroke="#33284a" stroke-width="1.5"/>`, "bob") + T("かご ？", 240, 68, "ask") + `<circle data-id="bl" cx="${gJ.X(0)}" cy="${gJ.Y(0)}" r="6" fill="#ffb11f" stroke="#33284a"/>`,
             play: acts(Act.move("bk", [262, 40], [7, 3, 5, 9].map(y => [gJ.X(3), gJ.Y(y)]), 600), ui => ui.run(600, k => ui.set("bl", { cx: gJ.X(k), cy: gJ.Y(fJ(k)) })), ui => ui.run(900, k => { const x = 1 + 2 * k; ui.set("bl", { cx: gJ.X(x), cy: gJ.Y(2 * x + 1) }); ui.set("tr", { d: `M${gJ.X(1)} ${gJ.Y(3)}L${gJ.X(x)} ${gJ.Y(2 * x + 1)}` }); }), (ui, i) => { const y = gJ.Y([7, 3, 5, 9][i]); return i ? ui.bad(gJ.X(3) + 24, y) : ui.good(gJ.X(3), y); }) },
           after: ["ao", "キャッチー！ かごの中が、ぽかぽかしてる！", "smile"] },
-        { name: "関数の増減と極値", aim: "導関数の符号から、増減と極大・極小を調べよう。", place: "氷の水くみ箱", shape: "hatch",
+        { lv: 3, name: "関数の増減と極値", aim: "導関数の符号から、増減と極大・極小を調べよう。", place: "氷の水くみ箱", shape: "hatch",
           talk: [["roku", "とけた水を運ぶ箱を作りマス〜。材料は、1辺12の正方形の板が1枚だけデス。"], ["ao", "四すみを切って、折れば箱になる！ いっぱい切れば、深くなるよ！", "smile"], ["mio", "深くはなるけど、底がせまくなるね。どちらもほどほどの、いちばん水が入る所を、微分で探そう。"]],
           why: "板は1枚しかないので、切り直しはできない。容積を x の3次関数で表して、増加から減少に変わる点を探せば、切る前に最大の箱がわかる。",
           prep: [
@@ -343,7 +343,7 @@
             draw: () => Rc(16, 16, 108, 108, "#d3ecf8") + `<g data-id="cut"></g>${T("1辺 12", 50, 142)}<path class="axis" d="M172 128H288"/><rect data-id="b" x="206" y="128" width="46" height="0" fill="#6db7ff" stroke="#33284a"/>${T("水の量", 172, 16)}<text data-id="n" x="190" y="145" class="ask">x=？</text>`,
             play: acts((ui, i) => { const s = [2, 1, 3, 4][i] * 9; return ui.run(600, k => { const v = s * ease(k); ui.el("cut").innerHTML = [[16, 16], [124 - v, 16], [16, 124 - v], [124 - v, 124 - v]].map(([x, y]) => `<rect x="${x}" y="${y}" width="${v}" height="${v}" fill="#fff" stroke="#d8495a" stroke-width="1.5" stroke-dasharray="3 2"/>`).join("") + `<rect x="${16 + v}" y="${16 + v}" width="${108 - 2 * v}" height="${108 - 2 * v}" fill="none" stroke="#33284a" stroke-dasharray="4 3"/>`; }); }, Act.bar("b", 128, [96, 75, 81, 48]), Act.tag("n", ["x=2 容積128", "x=1 容積100", "x=3 容積108", "x=4 容積64"]), Act.end([[229, 80], [229, 70], [229, 66], [229, 96]])) },
           after: ["mio", "むだのない、いい箱だ。1滴もこぼさずに運べるね。", "smile"] },
-        { name: "不定積分と定積分", aim: "変化する速さから、全体の量を求めよう。", place: "雪どけの貯水塔", shape: "flask",
+        { lv: 1, name: "不定積分と定積分", aim: "変化する速さから、全体の量を求めよう。", place: "雪どけの貯水塔", shape: "flask",
           talk: [["roku", "雪どけ水が、だんだん勢いを増して流れこんでマス〜。貯水塔、あふれマセンカ？"], ["ao", "最初は1時間に2、最後は14！ 平均して8だから、2時間で16！"], ["mio", "いい見当だ。ただ、増え方がまっすぐじゃないんだよ。少しずつの水を全部足し合わせる、積分の出番だね。"]],
           why: "流れこむ勢いが一瞬ごとに変わるので、「速さ×時間」では計算できない。短い時間ごとの水の量を限りなく細かく足し合わせるのが定積分。",
           prep: [
@@ -357,7 +357,7 @@
             draw: () => gV.axes + `<g data-id="ar"></g>` + wave(gV, fV, 0, 2.2) + T("勢い", 36, 14) + T("時間", 246, 148) + T("2", gV.X(2) - 3, 148) + T("14", gV.X(2) + 6, gV.Y(14) + 4) + T("2", 16, gV.Y(2) + 4) + `<text data-id="n" x="62" y="42" class="ask">水の量 ？</text>`,
             play: acts(Act.tag("n", ["水の量 12", "水の量 14", "水の量 16", "水の量 28"]), (ui, i) => ui.run(1100, k => { const e = Math.max(.02, 2 * k); ui.el("ar").innerHTML = i === 0 ? area(gV, fV, () => 0, 0, e) : i === 1 ? `<path d="M${gV.X(2)} ${gV.Y(0)}V${lerp(gV.Y(0), gV.Y(14), k)}" stroke="#ff8b8b" stroke-width="6"/>` : area(gV, i === 2 ? t => 2 + 6 * t : () => 14, () => 0, 0, e, "#ff8b8b77"); }), (ui, i) => i ? ui.bad(gV.X(i === 1 ? 2 : 1), gV.Y(i === 3 ? 10 : 6)) : ui.good(gV.X(1.4), gV.Y(4))) },
           after: ["roku", "お水、たっぷり。みんなでかき氷パーティーデス〜！", "smile"] },
-        { name: "面積と積分", aim: "曲線で囲まれた部分の面積を求めよう。", place: "三日月の氷湖", shape: "pond",
+        { lv: 3, name: "面積と積分", aim: "曲線で囲まれた部分の面積を求めよう。", place: "三日月の氷湖", shape: "pond",
           talk: [["roku", "とけていく湖を、断熱シートでおおいマス。湖のふちは、放物線と直線デス〜。"], ["ao", "シートは、とりあえず巨大なのを1枚！"], ["mio", "重いと氷が割れちまう。湖の形にぴったりの面積を、積分で出そう。上のふちから、下のふちを引くんだ。"]],
           why: "ふちが曲線なので、「縦×横」や「底辺×高さ÷2」では面積が出ない。細い短冊に分けて足し合わせる積分なら、曲線で囲まれた形でも正確に求められる。",
           prep: [
