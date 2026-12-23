@@ -154,23 +154,25 @@ const Boards = (() => {
   });
 
   /* venn: 集合の図。{ k: "venn", a: "A", b: "B", u: "U", base: { a, b, ab, o }, add: [{ fill: ["ab"], put: { a: "1, 4" } }, …] }。a=A だけ、b=B だけ、ab=両方、o=どちらでもない。
+     on: ["ab"] は、はじめから色をつける所（1段目で消える）。
      one: true は A だけ、nest: true は A が B の中にある図。at: { a: …} の文字は「,」のあとで折り返す */
-  add("venn", ({ a = "A", b = "B", u = "U", base = {}, add: more = [], one, nest }) => {
+  add("venn", ({ a = "A", b = "B", u = "U", base = {}, on = [], add: more = [], one, nest }) => {
     const A = "A52 52 0 ", up = "150 39.5", dn = "150 116.5", c = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`, U = "M14 12H286V142H14Z";
     const R = one ? { a: c(150, 80, 50), o: U + c(150, 80, 50) } : nest ? { ab: c(136, 86, 30), b: c(150, 80, 56) + c(136, 86, 30), o: U + c(150, 80, 56) }
       : { ab: `M${up}${A}0 1 ${dn}${A}0 1 ${up}Z`, a: `M${up}${A}1 0 ${dn}${A}0 1 ${up}Z`, b: `M${up}${A}1 1 ${dn}${A}0 0 ${up}Z`, o: `${U}M${up}${A}1 0 ${dn}${A}1 0 ${up}Z` };
     const at = one ? { a: [150, 82], o: [52, 118] } : nest ? { ab: [136, 88], b: [186, 80], o: [48, 118] } : { a: [91, 80], ab: [150, 80], b: [209, 80], o: [44, 122] };
     const word = (k, s) => { const t = String(s).split(/, ?/), rows = []; t.forEach(v => { const q = rows.at(-1); if (q && (q + ", " + v).length < 8) rows[rows.length - 1] = q + ", " + v; else rows.push(v); }); return rows.map((r, i) => auto(r, at[k][0], at[k][1] + (i - (rows.length - 1) / 2) * 15, 13)).join(""); };
     const fill = k => `<path d="${R[k]}" fill="${COL[0]}" fill-rule="evenodd"/>`, ring = one ? c(150, 80, 50) : nest ? c(136, 86, 30) + c(150, 80, 56) : c(115, 78, 52) + c(185, 78, 52);
-    return { draw: more.map((s, i) => g("a" + i, 0, 0, (s.fill || []).map(fill).join(""), false)).join("") + `<path d="${U}${ring}" fill="none" stroke="${INK}" stroke-width="1.8"/>` + auto(u, 26, 24, 14) + (one ? auto(a, 104, 38, 15) : nest ? auto(a, 136, 64, 14) + auto(b, 200, 28, 15) : auto(a, 72, 32, 15) + auto(b, 228, 32, 15))
+    const wide = (s, z) => [...s].reduce((q, ch) => q + (ch.charCodeAt(0) > 255 ? 1 : .6), 0) * z, long = nest && wide(a, 14) > 30; if (long) at.ab[1] = 94;
+    return { draw: g("on", 0, 0, on.map(fill).join("")) + more.map((s, i) => g("a" + i, 0, 0, (s.fill || []).map(fill).join(""), false)).join("") + `<path d="${U}${ring}" fill="none" stroke="${INK}" stroke-width="1.8"/>` + auto(u, 26, 24, 14) + (one ? auto(a, 104, 38, 15) : nest ? auto(a, 136, long ? 74 : 64, long ? 10.5 : 14) + auto(b, 184 + wide(b, 15) / 2, 28, 15) : auto(a, 82 - wide(a, 15) / 2, 32, 15) + auto(b, 218 + wide(b, 15) / 2, 32, 15))
       + Object.entries(base).map(([k, s]) => word(k, s)).join("") + more.map((s, i) => g("p" + i, 0, 0, Object.entries(s.put || {}).map(([k, v]) => word(k, v)).join(""), false)).join(""),
-      stages: more.map((_, i) => ui => Promise.all([show(ui, "a" + i, 420), show(ui, "p" + i, 420)])) };
+      stages: more.map((_, i) => ui => Promise.all([!i && on.length && hide(ui, "on"), show(ui, "a" + i, 420), show(ui, "p" + i, 420)])) };
   });
 
-  /* table: 表やカード。{ k: "table", rows: [["階級", "度数"], ["0〜10", "4"], …], head: 1 行目の色を変えるなら true, side: 1 列目の色を変えるなら true, w: [列の幅の割合…], note: 下の文,
+  /* table: 表やカード。{ k: "table", rows: [["階級", "度数"], ["0〜10", "4"], …], head: 1 行目の色を変えるなら true, side: 1 列目の色を変えるなら true, w: [列の幅の割合…], full: 横いっぱいに広げるなら true, note: 下の文,
      add: [{ put: [[行, 列, "文字"], …], mark: [[行, 列], …], note: "文" }, …] }。空の場所は "" にして、put で入れる */
-  add("table", ({ rows, head, side, w, note = "", add: more = [] }) => {
-    const n = rows.length, cols = rows[0].length, r = w || Array(cols).fill(1), all = r.reduce((s, v) => s + v, 0), wide = Math.min(280, cols * 64 * (w ? 1.4 : 1)), W = r.map(v => v / all * wide), L = i => 150 - wide / 2 + W.slice(0, i).reduce((s, v) => s + v, 0), low = note || more.some(s => s.note), H = Math.min(34, (low ? 122 : 142) / n), top = ((low ? 128 : 150) - H * n) / 2;
+  add("table", ({ rows, head, side, w, full, note = "", add: more = [] }) => {
+    const n = rows.length, cols = rows[0].length, r = w || Array(cols).fill(1), all = r.reduce((s, v) => s + v, 0), wide = full ? 280 : Math.min(280, cols * 64 * (w ? 1.4 : 1)), W = r.map(v => v / all * wide), L = i => 150 - wide / 2 + W.slice(0, i).reduce((s, v) => s + v, 0), low = note || more.some(s => s.note), H = Math.min(34, (low ? 122 : 142) / n), top = ((low ? 128 : 150) - H * n) / 2;
     const cell = (i, j, s) => auto(s, L(j) + W[j] / 2, top + H * (i + .5), Math.min(15, H * .62, W[j] / Math.max(1, [...String(s)].reduce((q, ch) => q + (ch.charCodeAt(0) > 255 ? 1.08 : .6), 0)) * .94));
     const box = (i, j, c) => `<rect x="${L(j).toFixed(1)}" y="${(top + H * i).toFixed(1)}" width="${W[j].toFixed(1)}" height="${H.toFixed(1)}" fill="${c}" stroke="${INK}" stroke-width="1.3"/>`, foot = s => auto(s, 150, 139, 13);
     return { draw: rows.map((q, i) => q.map((_, j) => box(i, j, head && !i || side && !j ? COL[1] : "#fff")).join("")).join("") + more.map((s, i) => g("m" + i, 0, 0, (s.mark || []).map(([a, b]) => box(a, b, COL[0])).join(""), false)).join("")

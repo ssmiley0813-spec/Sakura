@@ -60,6 +60,7 @@ def chains(t, at, given=()):
             if v[0] == "b²-4ac" or v[0].startswith("\\frac{b}"): v = v[1:]
             try:
                 if S(v[-1]).is_number and not S(v[0]).is_number: v = v[:-1]  # 「x²-6x+9=(x-3)²=0」のような方程式。解は下で確かめる
+                if at[0] == "1" and len({frozenset(S(q).free_symbols) for q in v}) > 1: continue  # 「√2=r-3」のような、仮定の式。惑星1のところで確かめる
                 test(all(same(v[0], q) for q in v[1:]), f"{at}: {part}")
             except Exception: skipped.add(f"{at}: {part}")
 
@@ -105,7 +106,7 @@ for key, k, P in ALL:
         if P.get("ans") and P.get(lv) and "ans" in P[lv][-1] and P[lv][-1]["kind"] == P.get("kind"): test(P[lv][-1]["ans"] == P["ans"], f"{at}: {lv} の答えがちがう")
 
     # 解説の最後に出る答え
-    if P.get("kind") in ("num", "tuple", "ineq", "union", "square", "set"):
+    if P.get("kind") in ("num", "tuple", "ineq", "union", "square"):
         w = re.findall(r"\([-\d]+,[-\d]+\)", P["why"]) if P["kind"] == "tuple" else None
         test(w[-1] == P["ans"] if w else re.search(r"(?<![\d/√])" + re.escape(P["ans"]) + r"(?![\d/])", P["why"].replace(" ", "")), f"{at}: 解説に答え {P['ans']} がない")
     # 同じ文のあとの空らんは、どの段階でも同じ答え
@@ -114,7 +115,7 @@ for key, k, P in ALL:
         if "fill" in s:
             head = ""
             for m in re.finditer(r"([^\[\]]*)\[([^\[\]]*)\]", s["fill"].replace("$", "")):
-                head = (head + m[1]).split("、")[-1]; test(seen.setdefault(head, m[2]) == m[2] or re.search(r"\]\$?[√/]", s["fill"]) or any(re.search(r"\]\$?[√/]", t.get("fill", "")) for t in steps(P)) or s.get("any") or head == "x=", f"{at}: 空らん {head} {m[2]}"); head += m[2]
+                head = (head + m[1]).split("、")[-1]; test(seen.setdefault(head, m[2]) == m[2] or re.search(r"\]\$?[√/]", s["fill"]) or any(re.search(r"\]\$?[√/]", t.get("fill", "")) for t in steps(P)) or s.get("any") or head in ("x=", ""), f"{at}: 空らん {head} {m[2]}"); head += m[2]
 
 # 図。曲線の式、点の位置、ふだの座標が合っているか
 def parts(F): return [p for g in [F.get("base", [])] + F.get("add", []) for p in g]
@@ -228,6 +229,78 @@ if "2-0" in D:
             if REL.search(s.get("line", "")): test(sol(s["line"]) == s0, f"2-4 {k + 1} {s['line']}")
             if s.get("kind") == "rel": test(sol(s["ans"]) == s0, f"2-4 {k + 1} {s['ans']}")
             if "pick" in s and REL.search(s["pick"][0]): test([sol(plain(o)) == s0 for o in s["pick"]] == [True] + [False] * (len(s["pick"]) - 1), f"2-4 {k + 1} {s['pick']}")
+# ===== 惑星1: 集合と論証。集合は、条件から数え上げる。命題の真偽は、小さい数を全部ためす =====
+if "1-0" in D:
+    div = lambda m: [v for v in range(1, m + 1) if m % v == 0]; N = range(1, 101); show = lambda v: "{" + ",".join(map(str, sorted(set(v)))) + "}"; group = lambda t: set(re.findall(r"-?\d+", t)); same_set = lambda t, v: sorted(re.findall(r"-?\d+", plain(t)), key=int) == [str(q) for q in sorted(set(v))]
+    U9 = range(1, 10); m3, m4 = {v for v in N if v % 3 == 0}, {v for v in N if v % 4 == 0}
+    SETS = {("1-0", 0): div(16), ("1-0", 1): [v for v in range(1, 21) if v % 6 == 0], ("1-0", 2): [v for v in (5, 8, 12, 16) if v in div(24)], ("1-0", 3): [3 * v + 1 for v in range(0, 4)], ("1-0", 4): [v * v for v in range(-2, 3)],
+            ("1-1", 1): {1, 2, 4, 7} & {2, 3, 7, 8}, ("1-1", 2): {1, 3, 5, 9} | {3, 4, 5}, ("1-1", 3): set(U9) - {2, 3, 6, 9}, ("1-2", 2): [v for v in range(1, 11) if v % 3 == 0 and v % 6]}
+    for (key, k), v in SETS.items():
+        P = drill(key)[k]; at = f"{key} {k + 1}問目"
+        for s in [P] + steps(P):
+            if s.get("kind") == "set": test(same_set(s["ans"], v), f"{at}: {s['ans']} {show(v)}")
+            if s.get("list"): test({int(q) for q in s["parts"]} >= set(v) and len(set(s["parts"])) == len(s["parts"]), f"{at}: 部品")
+            if "pick" in s and s["pick"][0].startswith("$\\{"): test([same_set(o, v) for o in s["pick"]] == [True] + [False] * (len(s["pick"]) - 1), f"{at}: 選択肢")
+        w = re.findall(r"\\\{([^}]*)\\\}", P["why"]);  test(not w or same_set(w[-1], v), f"{at}: 解説")
+    def fill_is(key, k, want):
+        got = [nums(s) for s in steps(drill(key)[k]) if "fill" in s]; test(got == [[str(q) for q in w] for w in want], f"{key} {k + 1}問目: 空らん {got}")
+    fill_is("1-0", 0, [[16 // 2, 16 // 4]]); fill_is("1-0", 1, [[12, 18]]); fill_is("1-0", 2, [[24 // 8, 24 // 12]]); fill_is("1-0", 3, [[1, 4, 7, 10]]); fill_is("1-0", 4, [[4, 1, 0, 1, 4]])
+    d30 = div(30); fill_is("1-0", 5, [[6, 15], [30 // 2, 30 // 3, 30 // 5], [15], [15]]); P = drill("1-0")[5]; test([v for v in (12, 20, 15, 25) if v in d30] == [15] and same_set(P["write"][0]["ans"], d30) and same_set(P["write"][0]["line"].split("=")[1], d30) and [int(v) for v in re.findall(r"\d+", P["steps"][0]["fill"])] == d30, "入港")
+    A, B = {1, 3, 4, 6}, {3, 5, 6}; g = D["1-1"]["demo"]["fig"]["add"]; test(group(g[0]["put"]["ab"]) == {str(v) for v in A & B} and group(g[1]["put"]["a"]) == {str(v) for v in A - B} and group(g[1]["put"]["b"]) == {str(v) for v in B - A}, "例題 1-1")
+    for k, A, B in ((1, {1, 2, 4, 7}, {2, 3, 7, 8}), (2, {1, 3, 5, 9}, {3, 4, 5})):
+        p = {}; [p.update(g.get("put", {})) for g in drill("1-1")[k]["fig"]["add"]]; test(all(group(p[n]) == {str(v) for v in w} for n, w in (("ab", A & B), ("a", A - B), ("b", B - A))) and f"{{{','.join(map(str, sorted(A)))}}}" in drill("1-1")[k]["q"].replace("\\", "") and f"{{{','.join(map(str, sorted(B)))}}}" in drill("1-1")[k]["q"].replace("\\", ""), f"1-1 図{k}")
+    for s in steps(drill("1-1")[0]): test([group(o) <= group("1 2 4 8") for o in s["pick"]] == [True, False, False, False], "部分集合")
+    fill_is("1-1", 2, [[5]]); fill_is("1-1", 3, [[5]]); F = drill("1-1")[3]["fig"]; test(group(F["add"][0]["put"]["o"]) == {"1", "4", "5", "7", "8"} and group(F["base"]["a"]) == {"2", "3", "6", "9"}, "補集合の図")
+    fill_is("1-1", 4, [[18 + 13 - 5]] * 3); p = drill("1-1")[4]["fig"]; test(p["add"][0]["put"] == {"a": str(18 - 5), "b": str(13 - 5)} and p["base"]["ab"] == "5", "個数の図")
+    both = len(m3 & m4); fill_is("1-1", 5, [[len(m3), len(m4)], [both], [len(m3), len(m4), both], [len(m3 | m4)], [len(m3 | m4)]]); p = drill("1-1")[5]["fig"]["add"]; test(p[0]["put"]["ab"] == str(both) and p[1]["put"] == {"a": str(len(m3 - m4)), "b": str(len(m4 - m3))}, "倍数の図")
+    fill_is("1-1", 6, [[35], [5], [5]]); test(40 - (25 + 22 - 12) == 5 == int(drill("1-1")[6]["ans"]), "避難所")
+    for k in (4, 5, 6):
+        P = drill("1-1")[k]; good = {4: (26,), 5: (50,), 6: (35, 5)}[k]
+        for s in steps(P):
+            if s.get("kind") == "value": test(S(s["ans"]) in good, f"1-1 {k + 1} {s['ans']}")
+            if "pick" in s and re.search(r"\d", s["pick"][0]): test([S(re.sub(r"=.*|（個）|（人）", "", o)) in good for o in s["pick"]] == [True] + [False] * (len(s["pick"]) - 1), f"1-1 {k + 1} {s['pick']}")
+    R = [sp.Rational(v, 2) for v in range(-60, 61)]; every = lambda p, q, xs=R: all(q(v) for v in xs if p(v)); two = [(u, v) for u in R[::3] for v in R[::3]]
+    cond = lambda p, q, xs=R: {(1, 1): "必要十分", (1, 0): "十分", (0, 1): "必要", (0, 0): "×"}[every(p, q, xs), every(q, p, xs)]
+    top = lambda key, k: [s["pick"][0] for lv in ("steps", "build", "write") for s in [drill(key)[k][lv][-1]]]
+    test(not every(lambda v: v > 3, lambda v: v > 5) and 3 < 4 <= 5, "例題 1-2"); test(every(lambda v: v == -3, lambda v: v * v == 9) and top("1-2", 0) == ["真"] * 3, "1-2 1"); fill_is("1-2", 0, [[9]])
+    c = [v for v in R if v * v == 25 and v != 5]; test(c == [-5] and drill("1-2")[1]["ans"] == "-5", "1-2 2"); fill_is("1-2", 1, [[-5]] * 3); fill_is("1-2", 2, [[9], [6]])
+    test(top("1-2", 3) == ["十分"] * 3 and top("1-2", 4) == [cond(lambda v: v > 2, lambda v: v > 7)] * 3 and top("1-2", 5) == [cond(lambda t: t[0] == t[1], lambda t: t[0] + 3 == t[1] + 3, two)] * 3, "必要と十分")
+    test(not every(lambda v: v % 4 == 0, lambda v: v % 8 == 0, N) and min(v for v in N if v % 4 == 0 and v % 8) == 4, "1-3 1"); fill_is("1-3", 0, [[4]]); test([v for v in R if v != 5 and v * v == 25] == [-5], "1-3 2"); fill_is("1-3", 1, [[-5]])
+    P = drill("1-3")[2]; test(all((v > 1) != (v <= 1) and (v > 6) != (v <= 6) for v in R) and [s["ans"] for s in steps(P) if "ans" in s] == ["x≦1", "x≦6"] * 2 and every(lambda v: v <= 1, lambda v: v <= 6), "1-3 3")
+    neg = lambda t: not (t[0] > 0 and t[1] > 0); test(all(neg(t) == (t[0] <= 0 or t[1] <= 0) for t in two) and any(neg(t) != (t[0] <= 0 and t[1] <= 0) for t in two) and any(neg(t) != (t[0] < 0 or t[1] < 0) for t in two) and set(top("1-3", 3)) == {"$x≦0$ または $y≦0$"}, "1-3 4")
+    fill_is("1-3", 4, [[0], [0]]); test([v for v in R if 2 * v == 3 * v] == [0] and drill("1-3")[4]["ans"] == "0", "1-3 5"); k_ = NS["k"]
+    for s in steps(drill("1-3")[5]):
+        if "ans" in s: test(sp.expand(S(s["ans"]) - (2 * k_ + 1) ** 2) == 0, f"1-3 6 {s['ans']}")
+        for t in [s["line"].strip("$").replace("n²", "").strip("=")] if "line" in s else []: test(sp.expand(S(t) - (2 * k_ + 1) ** 2) == 0, f"1-3 6 {t}")
+        if "pick" in s and s["pick"][0].startswith("$") and "k" in s["pick"][0] and "と書ける" not in s["pick"][0]: test([sp.expand(S(o) - (2 * k_ + 1) ** 2) == 0 for o in s["pick"]] == [True, False, False], f"1-3 6 {s['pick']}")
+    test(sp.expand(S("4k²+4k+1") - (2 * k_ + 1) ** 2) == 0 and drill("1-3")[5]["fig"]["add"][0]["put"][0][2] == "4k²+4k+1", "1-3 6 図")
+    a_, b_ = NS["a"], NS["b"]
+    for k, l, m in ((1, 4 * a_ + 10 * b_, 31), (5, 6 * a_ + 9 * b_, 100)):
+        P = drill("1-4")[k]; test(m % sp.gcd(*[l.coeff(v) for v in (a_, b_)]) != 0, f"1-4 {k + 1} 矛盾"); [test(sp.expand(S(s["ans"]) - l) == 0, f"1-4 {k + 1} {s['ans']}") for s in steps(P) if s.get("kind") == "factor"]
+    fill_is("1-4", 1, [[2, 5]]); fill_is("1-4", 5, [[2, 3], [100 - 99]]); fill_is("1-4", 3, [[10], [10, 10], [10, 10]]); fill_is("1-4", 4, [[5], [5, 2], [5, 2]])
+    r_ = NS["r"]
+    for k, l in ((2, r_ - 3), (4, (r_ ** 2 - 5) / 2)):
+        for s in steps(drill("1-4")[k]):
+            if "ans" in s: test(sp.expand(S(s["ans"]) - l) == 0, f"1-4 {k + 1} {s['ans']}")
+            if "line" in s and re.match(r"\$√\d=", s["line"]): test(sp.expand(S(s["line"][1:-1].split("=")[1]) - l) == 0, f"1-4 {k + 1} {s['line']}")
+            if "pick" in s and "r" in s["pick"][0]: test([sp.expand(S(o) - l) == 0 for o in s["pick"]] == [True, False, False], f"1-4 {k + 1} {s['pick']}")
+    test(sp.expand((sp.sqrt(2) + sp.sqrt(3)) ** 2) == 5 + 2 * sp.sqrt(6), "1-4 5")
+    for s in steps(drill("1-4")[4]):
+        if s.get("line", "").endswith("=r²$"): test(S(s["line"][1:-4]) == 5 + 2 * sp.sqrt(6), s["line"])
+    ok = lambda t: t[0] <= 5 and t[1] <= 5; test(all(ok(t) == (not (t[0] > 5 or t[1] > 5)) for t in two) and all(t[0] + t[1] <= 10 for t in two if ok(t)), "1-4 4")
+# 図の文字、途中の式、解説に出る数が、その問題のほかの所にも出ているか(1か所だけの書きまちがいを見つける)
+def words(F):
+    for g in [F] + F.get("add", []):
+        for r in g.get("rows", []): yield from r
+        for c in g.get("put", []) if isinstance(g, dict) and isinstance(g.get("put", []), list) else g["put"].values(): yield c[2] if isinstance(c, list) else c
+        yield from (g.get("base") or {}).values() if isinstance(g, dict) and isinstance(g.get("base"), dict) else []
+def labels(F): return [p[3] for p in parts(F) if p[0] in ("txt", "pt") and len(p) > 3] if F["k"] == "pic" else [w for w in words(F) if isinstance(w, str)] if F["k"] in ("table", "venn") else []
+NUM = lambda t: re.findall(r"\d+(?:\.\d+)?", t)
+for key in [k for k in D if k[0] in "14"]:
+    for k, P in enumerate(drill(key)):
+        text = [P["q"], P.get("ex", ""), P["why"]] + [t for s in steps(P) for t in [s["ask"], s.get("line", ""), s.get("fill", ""), s.get("ans", ""), s.get("tip", "")] + s.get("pick", [])[:1] + s.get("say", [])]; every_num = [q for t in text for q in NUM(t)]
+        for t in labels(P["fig"]) if (key, k) not in (("1-1", 4), ("1-1", 5)) else []: test(all(q in every_num for q in NUM(t)), f"{key} {k + 1}問目: 図の「{t}」の数が、問題に出てこない")
+        for t in [P["why"]] + [s["line"] for s in steps(P) if "line" in s]: test(all(every_num.count(q) + sum(NUM(w).count(q) for w in labels(P["fig"])) > NUM(t).count(q) for q in NUM(t) if q != "1"), f"{key} {k + 1}問目: 「{t[:60]}」だけに出てくる数がある {[q for q in NUM(t) if every_num.count(q) <= NUM(t).count(q)]}")
 #--NEXT--
 
 if "-v" in sys.argv: print("\n".join(sorted(skipped)))

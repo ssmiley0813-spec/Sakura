@@ -8,7 +8,7 @@ const MODES = [
   { id: 3, name: "チャレンジ", short: "自分で書く", text: "式と答えを、全部自分で入力する" }
 ];
 const Drill = (() => {
-  const T = s => MathText.html(Judge.text(s)), read = s => MathText.read(Judge.text(s)), dash = s => s.replace(/-/g, "−"), F = s => T(`$${s}$`);
+  const T = s => MathText.html(Judge.text(s)), read = s => MathText.read(Judge.text(s)), dash = s => s.replace(/-/g, "−"), F = s => T(`$${s.includes("\\") ? s : s.replace(/[{}]/g, "\\$&")}$`);
   const mode = () => state.mode || 1, has = (ci, li) => !!DRILLS[`${ci}-${li}`], pickOne = a => a[Math.floor(Math.random() * a.length)];
   const mix = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const YES = ["そのとおり！", "うん、合ってる！", "いいね、正解！", "その調子！"], TRY = ["おしい！ もう一度見てみよう。", "だいじょうぶ、もう一度考えてみよう。", "あと少し。見直してみよう。"];
@@ -69,7 +69,7 @@ const Drill = (() => {
         if (s.pick) return;
         if (s.fill) return slot.querySelectorAll(".blank").forEach((b, i) => { b.innerHTML = slots[i].v ? F(slots[i].v) : "&#8203;"; b.classList.toggle("on", i === cur); b.setAttribute("aria-label", `空らん${i + 1}${slots[i].v ? "、" + read(`$${slots[i].v}$`) : ""}`); });
         const line = q(".work-line"), lead = (s.pre ? F(s.pre) : "") + (s.lead ? F(s.lead) : "");
-        if (s.parts) { line.innerHTML = lead + (val.length ? val.map((p, i) => `<button type="button" data-back="${i}" aria-label="${read(`$${s.parts[p]}$`)}をもどす">${F(s.parts[p])}</button>`).join("") : `<span class="work-empty">部品をタップして、ならべよう</span>`); slot.querySelectorAll("[data-part]").forEach(b => b.disabled = val.includes(Number(b.dataset.part))); }
+        if (s.parts) { line.innerHTML = lead + (s.list ? "<span>{</span>" : "") + (val.length ? val.map((p, i) => `<button type="button" data-back="${i}" aria-label="${read(`$${s.parts[p]}$`)}をもどす">${F(s.parts[p])}</button>`).join("") : `<span class="work-empty">${s.list ? "要素をタップして、えらぼう" : "部品をタップして、ならべよう"}</span>`) + (s.list ? "<span>}</span>" : ""); slot.querySelectorAll("[data-part]").forEach(b => b.disabled = val.includes(Number(b.dataset.part))); }
         else line.innerHTML = lead + (val ? F(val) : "") + `<span class="caret"></span>`;
       }
       const near = P.ex && (!P.ex.includes("、") || P.kind === "ineq"); // もとの式が画面にあるときだけ、「もとの式は…」の確かめ方を見せる
@@ -99,7 +99,7 @@ const Drill = (() => {
           if (miss > 2) q(".work-note p").innerHTML += ` ${T(`正しくは ${slots.map(x => `$${x.ans}$`).join("、")}。入れて、先へ進もう。`)}`;
           return draw();
         }
-        const text = s.parts ? (s.lead || "") + val.map(i => s.parts[i]).join("") : val, r = Judge.check(s.kind, s.ans, text);
+        const text = s.parts ? Judge.joined(s, val) : val, r = Judge.check(s.kind, s.ans, text);
         if (r.ok) return right();
         if (r.bad) return note(`<p>${T(r.msg)}</p>`, "form");
         wrong(r.form ? r.msg : near && !s.tip && r.msg && s.kind !== "rel" ? r.msg : s.tip, r.form);
