@@ -6,43 +6,43 @@
 const has = q => !!document.querySelector(q);
 const GUIDES = {
   course: { title: "科目のえらび方", on: "course", open: () => go("course", {}, true), steps: [
-    ["[data-course]", ["mio", "4つの科目が、それぞれ別の旅になってる。迷ったら数学Ⅰからだね。あとで変えるときは、ロードマップの左下にある科目の名前を押しな。"]] ] },
+    ["[data-course]", ["mio", "4つの科目が、それぞれ別の旅になってる。迷ったら、数学Ⅰから始めよう。あとで変えるときは、ロードマップの左下にある科目の名前を押してね。"]] ] },
   home: { title: "船内のきほん", on: "home", when: () => has(".cockpit"), also: ["sound"], open: () => go("home", { room: 0 }, true), steps: [
     [".ship", ["mio", "ここは ORBIT の船内、私たちのホームだよ。旅に出るときも、帰ってくるときも、ここからだ。", "smile"]],
     ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできマス〜。静かな場所でも安心デス。"]],
-    [".win [data-nav=map]", ["mio", "準備ができたら、ここから星図へ出発だ。"]] ] },
+    [".win [data-nav=map]", ["mio", "準備ができたら、ここから星図へ出発しよう。"]] ] },
   edit: { title: "もようがえ", on: "home", when: () => has(".ship.editing"), open: async () => { await go("home", { room: 0 }, true); Home.click({ home: "edit" }); }, steps: [
-    [".goods-grid", ["ao", "飾りたい品物をえらんで、光ったマスをタップ！ これだけで置けちゃうよ！", "smile"]],
+    [".goods-grid", ["ao", "飾りたい品物をえらんで、光ったマスをタップすると置けるよ。どこに飾ろうかな？", "smile"]],
     [".ship", ["mio", "置いた家具をタップすると、動かす、向きを変える、しまう、ができる。何度やり直してもいいからね。"]],
     ["[data-home=done]", ["roku", "終わったら「できた！」デス〜。置いた場所は、自動でセーブされマス。"]] ] },
   rooms: { title: "増える部屋", on: "home", when: () => state.done.length && has(".room-tabs"), open: () => go("home", { room: 0 }, true), steps: [
     [".room-tabs", ["roku", "科目の任務をぜんぶ解決すると、船の部屋が1つ増えマス〜。鍵のついたボタンを押すと、どんな部屋か、のぞけマスヨ。"]] ] },
   save: { title: "セーブと引き継ぎ", on: "home", when: () => state.done.length, open: () => go("home", { room: 0 }, true), steps: [
     [".save-btn", ["mio", "任務を解決したり、買い物をしたりすると、自動でセーブされる。自分で残したいときは、このボタンだよ。"]],
-    ["#tabs [data-nav=log]", ["mio", "データは3つまで持てる。別の端末に引き継ぐときは、「記録」のいちばん下から、セーブデータの一覧を開きな。"]] ] },
+    ["#tabs [data-nav=log]", ["mio", "データは3つまで持てる。別の端末に引き継ぐときは、「記録」のいちばん下から、セーブデータの一覧を開いてね。"]] ] },
   sound: { title: "音の入り切り", on: "home", open: () => go("home", { room: 0 }, true), steps: [
     ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできマス〜。音の大きさは「記録」で変えられマス。"]] ] },
   map: { title: "星図の見方", on: "map", also: ["chip"], open: () => go("map", { pick: here() }, true), steps: [
     ["#roadmap", ["mio", "上にあるのが旅のロードマップ。宇宙船のしるしと「いまここ」で、いる場所がわかるよ。"]],
-    ["[data-land]", ["ao", "惑星をタップすると、困りごとが見られる！ 行き先が決まったら、このボタンで着陸！ どの星から行ってもいいんだって！", "smile"]] ] },
+    ["[data-land]", ["ao", "惑星をタップすると、困りごとが見られる！ 行き先が決まったら、このボタンで着陸しよう！ どの星から行ってもいいんだって。", "smile"]] ] },
   chip: { title: "科目の変え方", on: "map", when: () => !state.guides.includes("course"), open: () => go("map", { pick: here() }, true), steps: [
-    [".course-chip", ["mio", "旅先に、数学A、Ⅱ、Bが増えたよ。科目を変えるときは、ここを押しな。名前もコインも、そのまま持っていける。", "smile"]] ] },
+    [".course-chip", ["mio", "旅先に、数学A、Ⅱ、Bが増えたよ。科目を変えるときは、ここを押してね。名前もコインも、そのまま持っていける。", "smile"]] ] },
   planet: { title: "任務と★", on: "planet", also: ["star"], open: () => go("planet", { ci: here() }, true), steps: [
-    [".mission-row.next, .mission-row", ["ao", "困ってる人、発見！ 「次はここ！」の任務をタップして、とつげきー！", "smile"]],
-    [".lv-guide", ["mio", "★は難しさの目安だよ。★1つから慣らして、力がついたら★3つに挑戦だ。"]] ] },
+    [".mission-row.next, .mission-row", ["ao", "困ってる人がいるみたい。「次はここ！」の任務をタップして、話を聞きに行こう！", "smile"]],
+    [".lv-guide", ["mio", "★は難しさの目安だよ。★1つから慣らして、力がついたら★3つに挑戦しよう。"]] ] },
   star: { title: "★の見方", on: "planet", open: () => go("planet", { ci: here() }, true), steps: [
-    [".lv-guide", ["mio", "任務に、難しさの目安の★がついたよ。★1つから慣らして、力がついたら★3つに挑戦だ。"]] ] },
+    [".lv-guide", ["mio", "任務に、難しさの目安の★がついたよ。★1つから慣らして、力がついたら★3つに挑戦しよう。"]] ] },
   coin: { title: "コインとお店", on: "planet", when: () => state.done.length, open: () => go("planet", { ci: here() }, true), steps: [
     ["#coinLabel", ["roku", "任務を解決すると、XPといっしょにコインがたまりマス〜。使っても、XPは減りマセン。"]],
     [".shop-link", ["ao", "コインはお店で使えるんだって！ 船内に飾るもの、さがしに行こう！", "smile"]] ] },
   shop: { title: "買い物のしかた", on: "shop", open: () => go("shop", { ci: Home.shopOf(here()) }, true), steps: [
     [".shelf li", ["roku", "ほしい品物のボタンを押すと買えマス〜。買った品物は「船内で飾る」から、すぐに置けマスヨ。"]],
-    [".shelf .rare", ["mio", "「限定品」は、その店がある惑星の任務をぜんぶ解決すると買える。がんばったごほうびさ。"]] ] },
+    [".shelf .rare", ["mio", "「限定品」は、その店がある惑星の任務をぜんぶ解決すると買えるよ。がんばったごほうびだね。"]] ] },
   lab: { title: "ラボのえらび方", on: "lab", when: () => has(".lab-card"), open: () => go("lab", {}, true), steps: [
     [".lab-card", ["roku", "ラボは、図をさわって遊ぶ場所デス〜。任務を解決していなくても、ぜんぶ使えマス。気になるカードをタップしてクダサイ。"]] ] },
   labroom: { title: "ラボの動かし方", on: "lab", when: () => has(".lab-room"), open: () => go("lab", { lab: Labs.LABS[0].id }, true), steps: [
-    [".lab-stage", ["ao", "オレンジのつまみを、ぐいーっと動かしてみて！ 式と値も、いっしょに変わるよ！", "smile"]],
-    [".lab-goal", ["mio", "お題は3つ。できると「発見」が1つもらえるよ。計算しなくていい、まず動かして感じをつかみな。"]] ] },
+    [".lab-stage", ["ao", "オレンジのつまみを動かしてみて！ 式と値も、いっしょに変わるよ。", "smile"]],
+    [".lab-goal", ["mio", "お題は3つ。できると「発見」が1つもらえるよ。計算しなくても大丈夫。まずは動かして、感じをつかんでみよう。"]] ] },
   db: { title: DB.name, on: "quest", when: () => has("#dbList"), open: () => go("quest", {}, true), steps: [
     [".db-card", ["roku", "任務を1つ解決すると、カードが1枚開きマス〜。その数学が、地球のどこで使われているかを読めマス。"]],
     [".db-find", ["roku", "カードが増えたら、ことばや分野でさがせマス。ワタシのじまんの検索デス！"]] ] },
@@ -50,7 +50,7 @@ const GUIDES = {
     [".profile", ["mio", "名前と見た目は、ここでいつでも変えられるよ。"]],
     ["#guideList", ["roku", "ワタシたちの案内を忘れたら、ここから何度でも見返してクダサイ〜。"]] ] },
   saves: { title: "セーブデータの使い方", on: "save", when: () => state.player, open: () => go("save", { from: "log" }, true), steps: [
-    [".slot", ["mio", "データは3つ。「はじめから」や「消す」を押すと、前の記録はもどせない。きょうだいや友だちと使うときは、別のデータにしな。"]],
+    [".slot", ["mio", "データは3つ。「はじめから」や「消す」を押すと、前の記録はもどせない。きょうだいや友だちと使うときは、別のデータにしてね。"]],
     [".save-in", ["roku", "別の端末へ引っこすときは、前の端末で「書き出す」、新しい端末でここに読み込みマス〜。"]] ] }
 };
 
