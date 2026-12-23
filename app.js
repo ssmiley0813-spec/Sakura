@@ -1,5 +1,5 @@
-/* 画面の本体。画面は1つずつ切り替わります: title(タイトル) → map(星図) → planet(惑星) → mission(任務)。
-   ほかに lab(ラボ) quest(探究) log(記録)。会話シーンは scenes.js、惑星の絵は field.js、惑星と任務の中身は planets.js。 */
+/* 画面の本体。画面は1つずつ切り替わります: title(タイトル) → home(船内) → map(星図) → planet(惑星) → mission(任務)。
+   ほかに shop(お店) lab(ラボ) quest(探究) log(記録)。船内とお店は home.js、会話シーンは scenes.js、惑星の絵は field.js、惑星と任務の中身は planets.js。 */
 const STORAGE_KEY = "orbit-math-state";
 const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || { done: [], xp: 0, log: [] };
 if (state.story !== 3) { // 導入が変わった版。古い導入だけ見ていない扱いにする(修了、XP、ほかの場面は残す)
@@ -38,9 +38,10 @@ async function playScene(id) { const how = await Scene.play(id); if (!seen(id)) 
 async function go(name, p = {}) {
   if (busy) return; busy = true; coach(99);
   wipe.classList.add("on"); await wait(260);
-  screen = name; params = p; render(); view.scrollTop = 0; window.scrollTo(0, 0);
+  Home.enter(name, p); screen = name; params = p; render(); view.scrollTop = 0; window.scrollTo(0, 0);
   wipe.classList.remove("on"); await wait(200); busy = false;
   const head = view.querySelector("h1"); if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
+  if (state.guide?.includes(name)) { state.guide = []; save(); coach(); }
 }
 async function start() {
   if (!state.player || !seen("prologue")) await playScene("prologue");
@@ -48,20 +49,26 @@ async function start() {
   let guide = false;
   if (!seen("tutorial")) guide = await playScene("tutorial") !== "skip" && !state.done.length;
   if (!seen("depart")) await playScene("depart");
-  await go("map", { pick: here() });
-  if (guide) coach();
+  if (guide) state.guide = ["map"]; // 初めての人には、船内のあと星図でも案内を出す
+  await go("home");
+  if (!state.homeGuide) { state.homeGuide = true; coach(); } save();
 }
-/* 星図での操作の案内。実際のボタンを光らせて、順に説明する */
-const COACH = [
+/* 操作の案内。実際のボタンを光らせて、順に説明する */
+const COACH = { home: [
+  [".ship", ["mio", "ここは ORBIT の船内、私たちのホームだよ。旅に出るときも、帰ってくるときも、ここからだ。", "smile"]],
+  ["#coinLabel", ["roku", "任務を解決すると、XPといっしょにコインがたまりマス〜。使っても、XPは減りマセン。"]],
+  ["[data-home=edit]", ["ao", "惑星のお店で買ったものは、ここから好きな場所に飾れるんだって！ {me}の船にするぞー！", "smile"]],
+  [".win [data-nav=map]", ["mio", "準備ができたら、ここから星図へ出発だ。"]]
+], map: [
   ["#roadmap", ["mio", "上にあるのが旅のロードマップ。宇宙船のしるしと「いまここ」で、いる場所がわかるよ。"]],
   [".stage", ["roku", "惑星をタップすると、困りごとが見られマス〜。ダイジョーブ、どの星から行っても怒られマセン。"]],
   ["[data-land]", ["ao", "行き先が決まったら、このボタンで着陸！ まずはフォルミナへ、全速前進ー！", "smile"]]
-];
+] };
 function coach(i = 0) {
   document.querySelectorAll(".coached").forEach(x => x.classList.remove("coached")); document.querySelector(".coach")?.remove();
-  if (i >= COACH.length || screen !== "map") return;
-  const [target, line] = COACH[i], el = document.createElement("div"); el.className = "coach";
-  el.innerHTML = `${talkRow(line)}<div class="row"><button class="btn sub" data-coach="99">案内をとじる</button><button class="btn" data-coach="${i + 1}">${i + 1 < COACH.length ? "つぎへ" : "わかった！"}</button></div>`;
+  const list = COACH[screen]; if (!list || i >= list.length) return;
+  const [target, line] = list[i], el = document.createElement("div"); el.className = "coach";
+  el.innerHTML = `${talkRow(line)}<div class="row"><button class="btn sub" data-coach="99">案内をとじる</button><button class="btn" data-coach="${i + 1}">${i + 1 < list.length ? "つぎへ" : "わかった！"}</button></div>`;
   app.append(el); const t = document.querySelector(target); t.classList.add("coached"); t.scrollIntoView({ block: "center" }); el.querySelector(".btn:last-child").focus({ preventScroll: true });
 }
 async function land(ci) { state.here = ci; save(); await go("planet", { ci }); if (!seen(`open${ci}`)) { await playScene(`open${ci}`); render(); } }
@@ -73,15 +80,16 @@ function roadTemplate() {
   return `<ol class="road" aria-label="5つの惑星のロードマップ">${PLANETS.map((p, ci) => `<li class="${chapterDone(ci) ? "done" : ""} ${ci === h ? "here" : ""}"><button data-road="${ci}" ${ci === h ? 'aria-current="step"' : ""}><canvas width="81" height="81" data-globe="${ci}" aria-hidden="true"></canvas>${ci === h ? `<canvas class="here-ship" width="42" height="24" aria-hidden="true"></canvas>` : ""}<span class="road-name">${p.name}</span><span class="road-unit">${p.unit}</span><span class="road-count">${chapterDone(ci) ? "解決" : `${doneCount(ci)}/${p.missions.length}`}</span></button></li>`).join("")}<li class="goal ${allDone() ? "done" : ""}"><span class="goal-mark" aria-hidden="true"></span><span class="road-name">帰還</span><span class="road-unit">かけら ${shards()}/5</span></li></ol>
   <p class="now"><b>いまここ</b><span>惑星${PLANETS[h].name}（${PLANETS[h].unit}）　${now}</span></p>`;
 }
-const NAV = [["map", "星図"], ["planet", "惑星"], ["lab", "ラボ"], ["quest", "探究"], ["log", "記録"]];
+const NAV = [["home", "船内"], ["map", "星図"], ["planet", "惑星"], ["lab", "ラボ"], ["quest", "探究"], ["log", "記録"]];
 function renderFrame() {
   app.dataset.screen = screen;
-  const names = { title: "", map: "星図", planet: `惑星${PLANETS[here()].name}`, mission: "任務", lab: "ラボ", quest: "探究", log: "記録" };
+  const names = { title: "", home: "船内", shop: "お店", map: "星図", planet: `惑星${PLANETS[here()].name}`, mission: "任務", lab: "ラボ", quest: "探究", log: "記録" };
   document.querySelector("#screenName").textContent = names[screen];
   document.querySelector("#rankLabel").textContent = rank();
   document.querySelector("#xpLabel").textContent = `${state.xp} XP`;
+  document.querySelector("#coinLabel").textContent = Home.yen(Home.coins());
   document.querySelector("#roadmap").innerHTML = screen === "title" ? "" : roadTemplate();
-  document.querySelector("#tabs").innerHTML = NAV.map(([id, n]) => `<button data-nav="${id}" ${id === (screen === "mission" ? "planet" : screen) ? 'class="active" aria-current="page"' : ""}>${n}</button>`).join("");
+  document.querySelector("#tabs").innerHTML = NAV.map(([id, n]) => `<button data-nav="${id}" ${id === (screen === "mission" || screen === "shop" ? "planet" : screen) ? 'class="active" aria-current="page"' : ""}>${n}</button>`).join("");
   document.querySelectorAll("#roadmap .here-ship").forEach(x => Field.shipIcon(x.getContext("2d")));
 }
 
@@ -99,7 +107,7 @@ function mapTemplate() {
 function planetTemplate() {
   const ci = params.ci, p = PLANETS[ci], next = nextIn(ci);
   return `<h1 class="sr">惑星${p.name}</h1><div class="split"><div class="stage"><canvas width="320" height="180" data-anim="planet" aria-hidden="true"></canvas>${p.missions.map((m, li) => { const [x, y] = Field.lotXY(Field.LOTS[li]); return `<button class="lot-pin ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" style="left:${x / 3.2}%;top:${(y - 2) / 1.8}%" data-mission="${li}" aria-label="任務${li + 1} ${m.place}"><span>${isDone(ci, li) ? "✓" : li + 1}</span></button>`; }).join("")}</div>
-  <section class="win"><h2 class="win-head">${p.name}の任務<span class="tag">${doneCount(ci)}/${p.missions.length} 解決</span></h2><ol class="missions">${p.missions.map((m, li) => `<li><button class="mission-row ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" data-mission="${li}"><i>${isDone(ci, li) ? "✓" : li + 1}</i><span><b>${m.place}</b><small>${chapters[ci].lessons[li][0]}</small></span>${li === next ? `<img class="route-me" src="${markerSrc()}" alt="">` : ""}<em>${isDone(ci, li) ? "解決" : li === next ? "次はここ！" : "依頼あり"}</em></button></li>`).join("")}</ol>${chapterDone(ci) ? `<div class="win-body"><button class="btn wide" data-nav="map">星図にもどって次の星へ</button></div>` : ""}</section></div>`;
+  <section class="win"><h2 class="win-head">${p.name}の任務<span class="tag">${doneCount(ci)}/${p.missions.length} 解決</span></h2><ol class="missions">${p.missions.map((m, li) => `<li><button class="mission-row ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" data-mission="${li}"><i>${isDone(ci, li) ? "✓" : li + 1}</i><span><b>${m.place}</b><small>${chapters[ci].lessons[li][0]}</small></span>${li === next ? `<img class="route-me" src="${markerSrc()}" alt="">` : ""}<em>${isDone(ci, li) ? "解決" : li === next ? "次はここ！" : "依頼あり"}</em></button></li>`).join("")}</ol>${chapterDone(ci) ? `<div class="win-body"><button class="btn wide" data-nav="map">星図にもどって次の星へ</button></div>` : ""}<div class="win-body shop-link"><button class="btn sub wide" data-shop="${ci}">お店「${SHOPS[ci].name}」をのぞく<small>${Home.yen(Home.coins())}</small></button></div></section></div>`;
 }
 const STEPS = ["依頼", "準備", "本番", "解決"];
 function missionTemplate() {
@@ -138,7 +146,7 @@ function logTemplate() {
 }
 
 function render() {
-  view.innerHTML = { title: titleTemplate, map: mapTemplate, planet: planetTemplate, mission: missionTemplate, lab: labTemplate, quest: questTemplate, log: logTemplate }[screen]();
+  view.innerHTML = { title: titleTemplate, home: Home.homeTemplate, shop: Home.shopTemplate, map: mapTemplate, planet: planetTemplate, mission: missionTemplate, lab: labTemplate, quest: questTemplate, log: logTemplate }[screen]();
   renderFrame();
   document.querySelectorAll("canvas[data-globe]").forEach(x => x.getContext("2d").drawImage(Field.globe(Number(x.dataset.globe)), 0, 0));
   view.querySelectorAll("canvas[data-still]").forEach(x => Scene.still(x, x.dataset.still));
@@ -156,9 +164,11 @@ function startQuiz() {
   else mountQuiz(view.querySelector(".mini-quiz"), [PLANETS[ci].missions[li].real], pass, { label: "本番の問題", lead: () => QTALK[`${ci}-${li}`][3], passed: "正解！ 困りごとが解決しました。", onAnswer: (ok, i) => Fig.play(view, ci, li, i), onAsk: () => { view.querySelector(".figbox").outerHTML = Fig.html(ci, li); } });
 }
 function complete(ci, li) {
-  if (isDone(ci, li)) { params.first = params.first || false; return; }
-  params.first = true; state.done.push(lessonId(ci, li)); state.xp += 10; (state.log ||= []).push({ name: `${chapters[ci].title}｜${chapters[ci].lessons[li][0]}` }); save(); renderFrame();
-  document.querySelectorAll("#roadmap canvas[data-globe]").forEach(x => x.getContext("2d").drawImage(Field.globe(Number(x.dataset.globe)), 0, 0));
+  if (isDone(ci, li)) { params.first = params.first || false; Home.reward(ci, li, false); return updateFrame(); }
+  params.first = true; state.done.push(lessonId(ci, li)); state.xp += 10; (state.log ||= []).push({ name: `${chapters[ci].title}｜${chapters[ci].lessons[li][0]}` }); save(); Home.reward(ci, li, true); updateFrame();
+}
+function updateFrame() { // 画面はそのままで、上の表示だけ新しくする
+  renderFrame(); document.querySelectorAll("#roadmap canvas[data-globe]").forEach(x => x.getContext("2d").drawImage(Field.globe(Number(x.dataset.globe)), 0, 0));
 }
 async function endMission() {
   const { ci, first } = params;
@@ -172,6 +182,7 @@ function paint(now) {
   const t = calm.matches ? 1.5 : (now - t0) / 1000;
   view.querySelectorAll("canvas[data-anim]").forEach(x => {
     const g = x.getContext("2d"), kind = x.dataset.anim;
+    if (Home.paint(x, kind, t)) return;
     if (kind === "map" || kind === "title") Field.starmap(g, t, here(), chapters.map((_, ci) => doneCount(ci) / chapters[ci].lessons.length), allDone());
     else if (kind === "planet") Field.planet(g, params.ci, t, doneFlags(params.ci));
     else if (kind === "work") Field.work(g, params.ci, params.li, t, work);
@@ -183,13 +194,14 @@ requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (docu
 /* 操作はすべてここで受ける */
 app.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || busy) return; const d = b.dataset;
+  if (Home.click(d)) return;
   if (d.coach !== undefined) return coach(Number(d.coach));
   if (d.body) { view.querySelectorAll("[data-body]").forEach(x => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", x === b); }); return; }
   if (b.id === "saveProfile") { setPlayer({ name: view.querySelector("#playerName").value, body: view.querySelector(".body-pick.active")?.dataset.body || "girl" }); render(); return showToast(`${CAST.ao.name}の設定を保存しました`); }
   if (b.id === "startGame") return start();
   if (b.id === "stepNext") return go("mission", { ...params, step: params.step + 1 });
   if (b.id === "missionEnd") return endMission();
-  if (b.id === "resetProgress") { if (confirm("学習記録をリセットしますか？")) { localStorage.removeItem(STORAGE_KEY); location.reload(); } return; }
+  if (b.id === "resetProgress") { if (confirm("学習記録をリセットしますか？ コインと船内の品物も消えます。")) { localStorage.removeItem(STORAGE_KEY); location.reload(); } return; }
   if (d.nav) return go(d.nav, d.nav === "planet" ? { ci: here() } : d.nav === "map" ? { pick: nextPlanet() } : {});
   if (d.road !== undefined) return go("map", { pick: Number(d.road) });
   if (d.pick !== undefined) { params.pick = Number(d.pick); render(); view.querySelector(`[data-pick="${d.pick}"]`).focus({ preventScroll: true }); return; }

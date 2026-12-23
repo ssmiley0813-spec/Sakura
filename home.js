@@ -1,0 +1,338 @@
+/* 船内ホームと、惑星のお店。品物を足すときは SHOPS を編集します。
+   コインは経験値から計算します(1 XP = 10コイン)。買い物をしても、経験値と階級は減りません。
+   保存データ state.home: own=買った品物の id  put=置いた場所 {id: [i, j, 向き]} か {id: ["L"か"R", 番号]}  wall / floor=使っている壁と床
+                          extra=復習でもらったコイン  rev=その日の復習の記録
+   品物の kind: floor=床に置く  rug=床にしく(上に物を置ける)  wall=壁にかける  paper=壁の模様  tile=床の模様
+   goal: true の品物は、その惑星の任務をすべて解決すると買える */
+const SHOPS = [
+  { name: "歯車横丁", talk: ["mio", "歯車もレンガも、この星の職人の手作りだよ。{name}の気に入ったものを選びな。", "smile"], items: [
+    { id: "gearclock", kind: "wall", name: "歯車の時計", price: 80, text: "かみ合った歯車が、こつこつ時をきざむ。" },
+    { id: "teapot", kind: "floor", name: "蒸気ティーサーバー", price: 100, text: "工場の蒸気でわかす、あつあつのお茶。" },
+    { id: "blockshelf", kind: "floor", name: "x² ブロックの棚", price: 150, text: "x²、x、1 の3種類のブロックを、種類ごとに片づけられる。" },
+    { id: "stove", kind: "floor", name: "ミニ溶鉱炉ストーブ", price: 200, text: "船内がぽかぽかになる、小さな溶鉱炉。" },
+    { id: "brick", kind: "paper", name: "レンガの壁", price: 150, text: "フォルミナの工場と同じ赤レンガ。" },
+    { id: "robot", kind: "floor", name: "見習いロボット", price: 200, goal: true, text: "倉庫から弟子入りした運搬ロボット。" } ] },
+  { name: "霧の灯り屋", talk: ["roku", "霧の中でも光る品ばかりデス〜。まぶしくて、よく見えマセン。"], items: [
+    { id: "mistlamp", kind: "floor", name: "霧ランプ", price: 80, text: "霧の港で使われている、やさしい明かり。" },
+    { id: "pine", kind: "floor", name: "もみの木の鉢", price: 100, text: "霧の森のかおりがする、小さなもみの木。" },
+    { id: "switches", kind: "wall", name: "「かつ」スイッチ", price: 120, text: "2つのスイッチが両方入ったときだけ、明かりがつく。" },
+    { id: "venn", kind: "rug", w: 2, h: 2, name: "ベン図のラグ", price: 150, text: "円の重なりが「A かつ B」。上に家具も置ける。" },
+    { id: "forest", kind: "paper", name: "霧の森の壁", price: 150, text: "もみの木が霧の中にならぶ、静かな壁。" },
+    { id: "lighthouse", kind: "floor", name: "灯台のミニチュア", price: 200, goal: true, text: "霧の港の灯台を、そのまま小さくした。" } ] },
+  { name: "浜辺のマーケット", talk: ["ao", "ソファ！ とつげきして、ぼふーんって座りたい！", "smile"], items: [
+    { id: "palm", kind: "floor", name: "ヤシの木", price: 100, text: "南の浜辺から届いた、元気なヤシの木。" },
+    { id: "hoop", kind: "floor", name: "ボール投げゴール", price: 150, text: "ボールの通り道は放物線。いちばん高い所が頂点。" },
+    { id: "sofa", kind: "floor", w: 2, name: "放物線ソファ", price: 200, text: "背もたれが、上に凸の放物線になっている。" },
+    { id: "fountain", kind: "floor", name: "放物線の噴水", price: 250, text: "水が左右に放物線をえがいて落ちる。" },
+    { id: "sand", kind: "tile", name: "砂浜の床", price: 150, text: "船の中なのに、足もとはさらさらの砂浜。" },
+    { id: "cannon", kind: "floor", name: "ミニ発射台", price: 200, goal: true, text: "第1発射台の模型。飛ぶのは紙ふぶきだけ。" } ] },
+  { name: "水晶細工の店", talk: ["mio", "三角形は、形がくずれにくいんだ。棚にもテントにも向いてるよ。"], items: [
+    { id: "crystal", kind: "floor", name: "水晶ランプ", price: 100, text: "大峡谷の水晶が、ゆっくり光る。" },
+    { id: "triwindow", kind: "wall", name: "正三角形の窓", price: 120, text: "高さは1辺の √3/2 倍。外の星空が見える。" },
+    { id: "stairshelf", kind: "floor", name: "三角定規の棚", price: 150, text: "30°、60°、90° の三角定規を立てた飾り棚。" },
+    { id: "tent", kind: "floor", w: 2, h: 2, name: "谷のテント", price: 200, text: "船内キャンプができる、2マス四方のテント。" },
+    { id: "crystaltile", kind: "tile", name: "水晶の床", price: 150, text: "歩くと星空の上にいるような、すき通った床。" },
+    { id: "pyramid", kind: "floor", name: "浮かぶ水晶", price: 200, goal: true, text: "水晶の塔からゆずってもらった、宙に浮く結晶。" } ] },
+  { name: "風の市場", talk: ["roku", "箱ひげ図のベッド、寝ごこちは中央値デス〜。"], items: [
+    { id: "cactus", kind: "floor", name: "サボテンの鉢", price: 80, text: "水やりは、たまにでだいじょうぶ。" },
+    { id: "vane", kind: "wall", name: "風の温度計", price: 120, text: "スタティアの今日の風を知らせる、壁かけの計器。" },
+    { id: "equalizer", kind: "floor", name: "棒グラフのスピーカー", price: 200, text: "音楽に合わせて、棒グラフがおどる。" },
+    { id: "boxbed", kind: "floor", w: 2, name: "箱ひげ図のベッド", price: 250, text: "毛布の線が中央値。箱の中に、データのおよそ半分が入る。" },
+    { id: "skywall", kind: "paper", name: "風の空の壁", price: 150, text: "雲がゆっくり流れていく、青空の壁。" },
+    { id: "hologram", kind: "floor", name: "星図ホログラム", price: 200, goal: true, text: "5つの惑星がくるくる回る、立体の星図。" } ] }
+];
+
+const Home = (() => {
+  const W = 272, H = 184, N = 7, WALL = 48, INK = "#2b2140", COIN_PER_XP = 10, SHARD = 100, REVIEW = 20, REVIEW_MAX = 3;
+  const STARTER = [
+    { id: "bunk", kind: "floor", w: 2, name: "寝だな", text: "はじめから船にあるベッド。" },
+    { id: "toolbox", kind: "floor", name: "ミオの工具箱", text: "オレンジ色の、頼れる工具箱。" },
+    { id: "table", kind: "floor", name: "丸テーブル", text: "作戦会議とおやつの場所。" }
+  ];
+  const BASIC = { paper: { id: "", kind: "paper", name: "もとの壁", text: "ORBIT の白い壁。" }, tile: { id: "", kind: "tile", name: "もとの床", text: "ORBIT の床板。" } };
+  const GOODS = SHOPS.flatMap(s => s.items), ITEMS = Object.fromEntries([...STARTER, ...GOODS].map(x => [x.id, x]));
+  const KIND = { floor: "床に置く", rug: "床にしく", wall: "壁にかける", paper: "壁の模様", tile: "床の模様" };
+  const FIXED = [[2, 0], [3, 0], [4, 0]], WINDOW = [2, 3, 4]; // 操縦席と、その前の窓。物は置けない
+  const slotOf = kind => kind === "paper" ? "wall" : "floor";
+
+  /* ===== 記録とコイン ===== */
+  const newHome = () => ({ own: [], put: { bunk: [0, 4, 1], toolbox: [6, 0, 0], table: [3, 3, 0] }, wall: "", floor: "", extra: 0, rev: null });
+  function data() {
+    if (!state.home) state.home = newHome();
+    const h = state.home; if (h.ok) return h;
+    Object.defineProperty(h, "ok", { value: true }); // この起動中に点検ずみの印(保存はされない)
+    h.own = [...new Set(h.own)].filter(id => ITEMS[id]); const old = h.put; h.put = {};
+    for (const id in old) if (has(id) && (ITEMS[id].kind === "wall" ? wallFree(id, ...old[id]) : fits(id, ...old[id]))) h.put[id] = old[id];
+    for (const k of ["wall", "floor"]) if (h[k] && !h.own.includes(h[k])) h[k] = "";
+    return h;
+  }
+  const has = id => STARTER.some(s => s.id === id) || state.home.own.includes(id);
+  const coins = () => Math.max(0, state.xp * COIN_PER_XP + shards() * SHARD + data().extra - data().own.reduce((n, id) => n + ITEMS[id].price, 0));
+  const yen = n => `${n.toLocaleString("ja-JP")}コイン`;
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  /* 任務を解いたときのコイン。初めてなら経験値の分、2回目からは1日3つの任務まで復習の分 */
+  function reward(ci, li, first) {
+    const h = data(), key = `${ci}-${li}`; if (h.rev?.day !== today()) h.rev = { day: today(), ids: [], fresh: [] };
+    if (first) { h.rev.fresh.push(key); const bonus = chapterDone(ci) ? SHARD : 0; save(); return showToast(`+${yen(10 * COIN_PER_XP + bonus)}！${bonus ? "（惑星ぜんぶ解決のお礼つき）" : ""} お店で使えます`); }
+    if (h.rev.ids.includes(key) || h.rev.fresh.includes(key) || h.rev.ids.length >= REVIEW_MAX) return;
+    h.rev.ids.push(key); h.extra += REVIEW; save(); showToast(`復習のお礼 +${yen(REVIEW)}（今日 ${h.rev.ids.length}/${REVIEW_MAX}）`);
+  }
+
+  /* ===== 置ける場所 ===== */
+  const sizeOf = (id, turn) => { const { w = 1, h = 1 } = ITEMS[id]; return turn ? [h, w] : [w, h]; };
+  function cellsOf(id, [i, j, turn]) { const [w, h] = sizeOf(id, turn), out = []; for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) out.push([i + a, j + b]); return out; }
+  const placed = kind => Object.keys(state.home.put).filter(id => ITEMS[id].kind === kind);
+  const at = (i, j, kind) => placed(kind).find(id => cellsOf(id, state.home.put[id]).some(c => c[0] === i && c[1] === j));
+  const isFixed = (i, j) => FIXED.some(c => c[0] === i && c[1] === j);
+  function fits(id, i, j, turn) {
+    const kind = ITEMS[id].kind;
+    return cellsOf(id, [i, j, turn]).every(([a, b]) => { if (!(a >= 0 && b >= 0 && a < N && b < N) || isFixed(a, b)) return false; const who = at(a, b, kind); return !who || who === id; });
+  }
+  // タップしたマスをふくむ置き方を探す
+  function anchor(id, i, j, turn) { const [w, h] = sizeOf(id, turn); for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) if (fits(id, i - a, j - b, turn)) return [i - a, j - b, turn]; return null; }
+  const onWall = (side, k) => placed("wall").find(id => state.home.put[id][0] === side && state.home.put[id][1] === k);
+  const wallFree = (id, side, k) => (side === "L" || side === "R") && k >= 0 && k < N && !(side === "R" && WINDOW.includes(k)) && [undefined, id].includes(onWall(side, k));
+
+  /* ===== 絵。座標は、床のマス(i は右下、j は左下へ進む)と高さ z ===== */
+  let c, ox, oy;
+  const { R, shade, disc, line, person } = Field.draw;
+  const P = (i, j, z = 0) => [ox + (i - j) * 16, oy + (i + j) * 8 - z];
+  function poly(col, pts) { // 角のはっきりした多角形
+    const xs = pts.map(p => p[0]), end = Math.round(Math.max(...xs));
+    for (let x = Math.round(Math.min(...xs)); x < end; x++) {
+      let lo = 1e9, hi = -1e9; const m = x + .5;
+      pts.forEach((a, n) => { const b = pts[(n + 1) % pts.length]; if ((a[0] <= m) === (b[0] <= m)) return; const y = a[1] + (b[1] - a[1]) * (m - a[0]) / (b[0] - a[0]); lo = Math.min(lo, y); hi = Math.max(hi, y); });
+      if (hi > lo) { const y = Math.round(lo); R(col, x, y, 1, Math.max(1, Math.round(hi) - y)); }
+    }
+  }
+  const edge = (pts, col = INK) => pts.forEach((a, n) => { const b = pts[(n + 1) % pts.length]; line(col, a[0], a[1], b[0], b[1], 1); });
+  function prism(i0, j0, i1, j1, z0, z1, col, top, rim = true) {
+    const t = [P(i0, j0, z1), P(i1, j0, z1), P(i1, j1, z1), P(i0, j1, z1)], b = [P(i1, j0, z0), P(i1, j1, z0), P(i0, j1, z0)];
+    poly(shade(col, .84), [t[3], t[2], b[1], b[2]]); poly(shade(col, .64), [t[2], t[1], b[0], b[1]]); poly(top || shade(col, 1.12), t);
+    if (rim) edge([t[0], t[1], b[0], b[1], b[2], t[3]]);
+  }
+  /* 品物を描く道具。u は横、v は手前。向きを変えると左右が入れかわる */
+  function kit(i, j, turn) {
+    const p = (u, v, z = 0) => turn ? P(i + v, j + u, z) : P(i + u, j + v, z);
+    return { p, turn,
+      box: (u0, v0, u1, v1, z0, z1, col, top, rim) => turn ? prism(i + v0, j + u0, i + v1, j + u1, z0, z1, col, top, rim) : prism(i + u0, j + v0, i + u1, j + v1, z0, z1, col, top, rim),
+      face: (v, u0, z0, u1, z1, col) => poly(turn ? shade(col, .85) : col, [p(u0, v, z1), p(u1, v, z1), p(u1, v, z0), p(u0, v, z0)]),
+      flat: (z, pts, col) => poly(col, pts.map(([u, v]) => p(u, v, z))),
+      dot: (u, v, z, r, col) => { const [x, y] = p(u, v, z); disc(Math.round(x), Math.round(y), r, col); },
+      px: (u, v, z, w, h, col) => { const [x, y] = p(u, v, z); R(col, x - w / 2, y - h, w, h); },
+      seg: (u0, v0, z0, u1, v1, z1, col, s = 2) => { const a = p(u0, v0, z0), b = p(u1, v1, z1); line(col, a[0], a[1], b[0], b[1], s); } };
+  }
+  function wallKit(side, k) {
+    const p = (u, z) => side === "L" ? P(0, k + 1 - u, z) : P(k + u, 0, z);
+    const pts = (n, f) => Array.from({ length: n }, (_, a) => f(a / n * Math.PI * 2));
+    return { p, quad: (u0, z0, u1, z1, col) => poly(col, [p(u0, z1), p(u1, z1), p(u1, z0), p(u0, z0)]),
+      shape: (list, col) => poly(col, list.map(q => p(...q))),
+      round: (u, z, r, col) => poly(col, pts(20, a => p(u + Math.cos(a) * r / 16, z + Math.sin(a) * r))),
+      seg: (u0, z0, u1, z1, col, s = 1) => { const a = p(u0, z0), b = p(u1, z1); line(col, a[0], a[1], b[0], b[1], s); } };
+  }
+  const wave = (t, s, a = 0) => Math.sin(t * s + a);
+  function glow(x, y, r, col, a) { c.globalAlpha = a; disc(Math.round(x), Math.round(y), r, col); c.globalAlpha = 1; }
+  const pot = (k, col = "#c8683a") => { k.box(.28, .28, .72, .72, 0, 8, col, "#5a3d2e"); };
+
+  const ART = {
+    bunk: k => { k.box(.05, .1, 1.95, .9, 0, 6, "#8a7fb0"); k.box(.1, .14, 1.9, .86, 6, 10, "#f6f0ff"); k.box(.75, .12, 1.92, .88, 9, 12, "#ff8a3d"); k.box(.15, .25, .55, .75, 10, 13, "#6de2ff", "#d9f8ff"); k.box(0, .05, .1, .95, 0, 17, "#eee6f5"); },
+    toolbox: k => { k.box(.18, .25, .82, .75, 0, 11, "#f0762b"); k.face(.75, .18, 5, .82, 7, "#5a3560"); k.face(.75, .43, 4, .57, 8, "#ffd36d"); k.seg(.3, .5, 16, .7, .5, 16, INK); k.seg(.3, .5, 11, .3, .5, 16, INK); k.seg(.7, .5, 11, .7, .5, 16, INK); },
+    table: (k, t) => { k.dot(.5, .5, 1, 5, "#6b5f8c"); k.px(.5, .5, 0, 4, 10, "#8a7fb0"); const [x, y] = k.p(.5, .5, 11); for (let d = -14; d <= 14; d++) { const q = Math.round(Math.sqrt(196 - d * d) / 2); R(INK, x + d, y - q - 1, 1, q * 2 + 5); R("#c9bfe0", x + d, y - q + 2, 1, q * 2 + 1); R("#f6f0ff", x + d, y - q, 1, q * 2); } R("#ff8a3d", x - 6, y - 5, 5, 5); R("#fff", x - 5, y - 5, 3, 1); R("#ffd36d", x + 2, y - 1, 6, 3); },
+    teapot: (k, t) => { k.box(.12, .12, .88, .88, 0, 9, "#8a5535", "#d9a066"); const [x, y] = k.p(.5, .5, 9); R(INK, x - 7, y - 15, 14, 17); R("#e8743b", x - 6, y - 14, 12, 14); R("#ffb27d", x - 5, y - 13, 3, 11); R("#ffd36d", x - 6, y - 6, 12, 2); R(INK, x + 6, y - 9, 6, 3); R("#ffd36d", x - 2, y - 18, 4, 4); for (let n = 0; n < 3; n++) { const q = (t * .6 + n / 3) % 1; c.globalAlpha = .8 * (1 - q); R("#fff", x + 8 + wave(t, 2, n) * 2, y - 12 - q * 20, 4, 4); c.globalAlpha = 1; } },
+    blockshelf: k => { k.box(.05, .1, .95, .55, 0, 32, "#a4663c"); k.face(.55, .12, 2, .88, 15, "#5a3426"); k.face(.55, .12, 18, .88, 30, "#5a3426"); k.face(.55, .16, 18, .5, 29, "#6db7ff"); k.face(.55, .56, 18, .66, 29, "#71d99a"); k.face(.55, .72, 18, .82, 29, "#71d99a"); [.16, .32, .48, .64].forEach(u => k.face(.55, u, 2, u + .12, 6, "#ffd36d")); k.face(.55, .16, 7, .3, 14, "#71d99a"); },
+    stove: (k, t) => { k.box(.62, .15, .82, .35, 18, 40, "#5a4a66"); k.box(.1, .1, .9, .9, 0, 20, "#7d4a3a", "#a8684a"); k.face(.9, .2, 4, .8, 16, INK); k.face(.9, .26, 5, .74, 14, "#ff7a2b"); const f = Math.floor(t * 7) % 3; k.face(.9, .34, 5, .64, 8 + f, "#ffd36d"); k.face(.9, .44, 5, .55, 7 + f, "#fff6d6"); const [x, y] = k.p(.5, 1, 6); glow(x, y, 13 + f, "#ff9b4a", .16); },
+    robot: (k, t) => { const y0 = Math.abs(wave(t, 3)) * 2; k.box(.2, .25, .8, .75, 1, 6, "#4a4468"); k.box(.22, .27, .78, .73, 6 + y0, 18 + y0, "#ffd36d"); k.face(.73, .32, 10 + y0, .68, 16 + y0, "#14234a"); const on = Math.floor(t * 1.5) % 5 ? 3 : 1; [.4, .56].forEach(u => k.face(.73, u, 12 + y0, u + .06, 12 + on + y0, "#5ff2ff")); k.px(.5, .5, 18 + y0, 2, 6, INK); k.dot(.5, .5, 25 + y0, 2, "#ff7d5e"); },
+    mistlamp: (k, t) => { k.box(.3, .3, .7, .7, 0, 3, "#46605a"); k.px(.5, .5, 3, 3, 24, "#46605a"); const [x, y] = k.p(.5, .5, 32); glow(x, y, 15 + Math.round(wave(t, 1.6)), "#fff3b0", .2); disc(Math.round(x), Math.round(y), 7, INK); disc(Math.round(x), Math.round(y), 6, "#fff0b0"); R("#fff", x - 3, y - 4, 3, 3); },
+    pine: k => { pot(k, "#6f63c9"); const [x, y] = k.p(.5, .5, 8); R("#5a3d2e", x - 1, y - 5, 3, 6); [[11, 4], [9, 11], [6, 18]].forEach(([w, z], n) => { for (let q = 0; q < 9; q++) { const s = Math.round(w * (1 - q / 9)); R(n % 2 ? "#3f7c66" : "#4b8d74", x - s, y - z - q, s * 2 + 1, 1); R("#2f6350", x + 1, y - z - q, s, 1); } }); R("#ffe27a", x - 1, y - 30, 3, 3); },
+    lighthouse: (k, t) => { k.box(.15, .15, .85, .85, 0, 5, "#8f8aa0"); k.box(.32, .32, .68, .68, 5, 30, "#f6efe2"); [[9, 14], [19, 24]].forEach(([a, b]) => k.box(.31, .31, .69, .69, a, b, "#e0564f", 0, false)); k.box(.36, .36, .64, .64, 30, 37, "#ffe27a"); k.box(.3, .3, .7, .7, 37, 39, "#d8495a"); const [x, y] = k.p(.5, .5, 34), s = Math.cos(t * 1.5); c.globalAlpha = .4; R("#fff3b0", s > 0 ? x + 5 : x - 5 - s * -26, y - 2, Math.abs(s) * 26, 4); c.globalAlpha = 1; },
+    palm: (k, t) => { pot(k, "#3fa7e0"); const [x, y] = k.p(.5, .5, 8); for (let n = 0; n < 20; n++) R(n % 4 ? "#a8724a" : "#7d4f33", x - 1 + n * n / 110, y - n, 4, 1); const w = wave(t, 1.4), tx = x + 4, ty = y - 20; [[-13, 6], [-11, -4], [0, -8], [11, -4], [13, 6]].forEach(([a, b], n) => { line("#2f8f52", tx, ty, tx + a * .6, ty + Math.min(b, 0) - 2, 3); line(n % 2 ? "#55bd68" : "#3ba55b", tx + a * .6, ty + Math.min(b, 0) - 2, tx + a + w, ty + b, 3); }); disc(Math.round(tx - 2), Math.round(ty + 3), 2, "#8a5a3a"); },
+    hoop: (k, t) => { k.box(.3, .1, .7, .5, 0, 3, "#5b6387"); k.px(.5, .3, 3, 3, 26, "#8f98bd"); k.box(.12, .22, .88, .32, 24, 40, "#ffffff"); k.face(.32, .36, 27, .64, 34, "#3fa7e0"); k.face(.32, .4, 28, .6, 32, "#ffffff"); const [x, y] = k.p(.5, .6, 26); R("#ff7a3d", x - 6, y - 1, 13, 2); for (let n = 0; n < 4; n++) R("#ffffff", x - 5 + n * 3, y + 1, 1, 6); const q = t * .5 % 1.6; if (q < 1) { const u = 1 - q, z = 26 + 22 * q * (1 - q) * 2.2 - (1 - q) * 22; k.dot(.5, .6 + u * .9, z, 3, "#ff8a3d"); } },
+    sofa: k => { k.box(.08, .1, 1.92, .9, 0, 7, "#2f86c0", "#6cc4f0"); for (let n = 0; n < 9; n++) { const u = .08 + n * .204, m = (n - 4) / 4; k.box(u, .1, u + .206, .32, 7, 22 - m * m * 11, "#3fa7e0", "#8bd5f7", false); } k.box(.05, .12, .24, .92, 0, 11, "#3fa7e0"); k.box(1.76, .12, 1.95, .92, 0, 11, "#3fa7e0"); k.box(.4, .4, .72, .62, 7, 13, "#ff8fa8"); },
+    fountain: (k, t) => { k.box(.05, .05, .95, .95, 0, 6, "#d9d3e8", "#4fc3ee"); k.box(.4, .4, .6, .6, 6, 16, "#f3eefc"); const [x, y] = k.p(.5, .5, 16); for (const s of [-1, 1]) for (let n = 0; n < 12; n++) { const q = ((n + t * 9) % 12) / 12; R(n % 3 ? "#8fe8ff" : "#fff", x + s * q * 11, y - 12 * (4 * q * (1 - q)) + q * q * 9, 2, 2); } },
+    cannon: (k, t) => { k.box(.08, .08, .92, .92, 0, 5, "#c7cde4"); k.box(.3, .3, .7, .7, 5, 11, "#3fa7e0"); const [x, y] = k.p(.5, .5, 11), s = k.turn ? -1 : 1; for (let n = -3; n <= 3; n++) line(n < -1 ? "#a8e0fb" : n > 2 ? INK : "#3fa7e0", x - 5 * s + n * s, y + n, x + 8 * s + n * s, y - 14 + n, 2); const q = t * .5 % 1.8; if (q < 1) for (let n = 0; n < 7; n++) { c.globalAlpha = 1 - q; R(["#ff8fa8", "#ffd36d", "#71edb5"][n % 3], x + s * (9 + q * (6 + n * 3)), y - 17 - q * (4 + n % 3 * 7) + q * q * 24, 2, 2); c.globalAlpha = 1; } },
+    crystal: (k, t) => { k.box(.2, .2, .8, .8, 0, 4, "#5b5394"); const g = .16 + wave(t, 1.3) * .08, [x, y] = k.p(.5, .5, 14); glow(x, y, 15, "#8ff4ff", g); [[.35, .4, 15, "#f3b8ea"], [.62, .38, 20, "#5fd0d8"], [.5, .65, 12, "#8fe4ea"]].forEach(([u, v, z, col]) => { k.box(u - .11, v - .11, u + .11, v + .11, 4, z, col); const [a, b] = k.p(u, v, z); for (let q = 0; q < 5; q++) R(shade(col, 1.25), a - 3 + q * .6, b - q - 1, 6 - q * 1.2, 1); }); },
+    stairshelf: k => { k.box(.05, .2, .95, .5, 0, 3, "#7f74c0"); const v = .5, tri = (a, b, z, col) => poly(col, [k.p(a, v, 3), k.p(b, v, 3), k.p(a, v, z)]); tri(.08, .92, 3 + .84 * 17.9 * 1.732, INK); tri(.12, .84, 3 + .72 * 17.9 * 1.732, "#5fd0d8"); tri(.24, .5, 3 + .26 * 17.9 * 1.732, "#e9fbff"); k.face(v, .12, 3, .2, 7, "#fff"); k.box(.7, .3, .88, .48, 3, 9, "#ffd36d"); },
+    tent: k => { const A = k.p(.1, .1), B = k.p(1.9, .1), C = k.p(1.9, 1.9), D = k.p(.1, 1.9), T = k.p(1, 1, 36); poly("#7fd9df", [D, C, T]); poly("#3fa0b0", [C, B, T]); poly("#a8eef0", [A, D, T]); const M = k.p(1, 1.9), a = k.p(.7, 1.9), b = k.p(1.35, 1.9), top = k.p(1, 1.45, 18); poly("#3b2c78", [a, b, top]); poly("#f3b8ea", [M, b, top]); edge([D, C, B, T]); line(INK, C[0], C[1], T[0], T[1], 1); R("#ffd36d", T[0], T[1] - 7, 7, 4); R(INK, T[0], T[1] - 8, 1, 9); },
+    pyramid: (k, t) => { k.box(.2, .2, .8, .8, 0, 4, "#5b5394", "#cdbdf3"); const z = 20 + Math.round(wave(t, 1.6) * 3), [x, y] = k.p(.5, .5, z); c.globalAlpha = .3; const s = k.p(.5, .5, 4); R(INK, s[0] - 5, s[1] - 2, 10, 4); c.globalAlpha = 1; poly("#c58ce8", [[x - 9, y], [x, y - 14], [x, y + 3]]); poly("#8a5fd0", [[x, y - 14], [x + 9, y], [x, y + 3]]); poly("#9d74dc", [[x - 9, y], [x, y + 3], [x, y + 13]]); poly("#5f43a8", [[x, y + 3], [x + 9, y], [x, y + 13]]); R("#fff", x - 4, y - 5, 2, 4); },
+    cactus: k => { pot(k, "#ef6f6c"); const [x, y] = k.p(.5, .5, 8); R(INK, x - 4, y - 20, 9, 21); R("#4fa56e", x - 3, y - 19, 7, 19); R("#7cc994", x - 3, y - 19, 2, 19); R("#4fa56e", x - 9, y - 11, 6, 3); R("#4fa56e", x - 9, y - 16, 3, 6); R("#4fa56e", x + 4, y - 8, 6, 3); R("#4fa56e", x + 7, y - 14, 3, 7); R("#ff8fa8", x - 1, y - 22, 4, 3); },
+    equalizer: (k, t) => { k.box(.05, .2, .95, .7, 0, 28, "#4a4468"); k.face(.7, .1, 3, .9, 25, "#14182f"); for (let n = 0; n < 6; n++) { const h = 6 + Math.abs(wave(t, 3 + n * .7, n * 1.7)) * 14; k.face(.7, .13 + n * .13, 4, .22 + n * .13, 4 + h, ["#ef6f6c", "#ffd36d", "#5bb8a6"][n % 3]); } },
+    boxbed: k => { k.seg(-.02, .5, 9, .3, .5, 9, INK, 2); k.box(0, .3, .08, .7, 0, 14, "#5bb8a6"); k.box(.3, .1, 1.7, .9, 0, 8, "#fff4d2"); k.box(.3, .1, 1.7, .9, 8, 12, "#ef6f6c", "#ff9c94"); k.flat(12, [[.95, .1], [1.08, .1], [1.08, .9], [.95, .9]], INK); k.face(.9, .95, 8, 1.08, 12, INK); k.box(.38, .25, .7, .75, 12, 15, "#ffffff"); k.seg(1.7, .5, 9, 1.95, .5, 9, INK, 2); k.box(1.9, .3, 1.98, .7, 0, 14, "#5bb8a6"); },
+    hologram: (k, t) => { k.box(.1, .1, .9, .9, 0, 6, "#4a4468", "#1b2554"); const [x, y] = k.p(.5, .5, 22); c.globalAlpha = .2; poly("#6de2ff", [[x - 15, y - 8], [x + 15, y - 8], [x + 6, y + 15], [x - 6, y + 15]]); c.globalAlpha = 1; const list = [0, 1, 2, 3, 4].map(n => { const a = t * .8 + n * 1.257; return [Math.sin(a), Math.cos(a), n]; }).sort((a, b) => a[0] - b[0]); let sun = false; for (const [s, q, n] of list) { if (s > 0 && !sun) { disc(Math.round(x), Math.round(y), 3, "#ffe27a"); sun = true; } disc(Math.round(x + q * 13), Math.round(y + s * 5), 2, PLANETS[n].pal.disc[2]); } },
+    /* 壁にかける物 */
+    gearclock: (k, t) => { const a = t * .5; for (let n = 0; n < 8; n++) k.round(.5 + Math.cos(a + n * .785) * .56, 28 + Math.sin(a + n * .785) * 9, 2, "#b8562a"); k.round(.5, 28, 9, "#e8743b"); k.round(.5, 28, 7, "#fff4dc"); k.seg(.5, 28, .5, 33, INK, 2); k.seg(.5, 28, .5 + Math.cos(-t) * .3, 28 + Math.sin(-t) * 5, "#d8495a"); },
+    switches: (k, t) => { const s = Math.floor(t * .8) % 4, on = [s === 1 || s === 2, s === 2 || s === 3]; k.quad(.06, 16, .94, 40, INK); k.quad(.12, 18, .88, 38, "#dfe9e6"); k.round(.5, 33, 4, on[0] && on[1] ? "#ffe27a" : "#7d8795"); on.forEach((v, n) => { k.quad(.2 + n * .36, 20, .42 + n * .36, 28, "#6f63c9"); k.quad(.24 + n * .36, v ? 24 : 21, .38 + n * .36, v ? 27 : 24, "#fff"); }); },
+    triwindow: (k, t) => { const s = .92, h = s * 16 * .866 * 1.118, z = 20; k.shape([[.5 - s / 2 - .06, z - 2], [.5 + s / 2 + .06, z - 2], [.5, z + h + 3]], "#f3b8ea"); k.shape([[.5 - s / 2 + .08, z], [.5 + s / 2 - .08, z], [.5, z + h - 1]], "#1d1548"); [[.4, 23], [.56, 27], [.62, 22]].forEach(([u, y], n) => { if (Math.floor(t * 2 + n) % 4) k.quad(u, y, u + .07, y + 1.5, "#fff"); }); },
+    vane: (k, t) => { k.quad(.1, 15, .9, 40, INK); k.quad(.16, 17, .84, 38, "#fff4d2"); k.round(.5, 30, 6, "#5bb8a6"); k.round(.5, 30, 4.5, "#ffffff"); const a = 1.2 + wave(t, 1.7) * .9; k.seg(.5, 30, .5 + Math.cos(a) * .26, 30 + Math.sin(a) * 4, "#d8495a"); [4, 6, 3, 5].forEach((v, n) => k.quad(.24 + n * .14, 18, .34 + n * .14, 18 + v, "#ef6f6c")); }
+  };
+  const RUG = { venn: k => {
+    const ring = (cu, r) => Array.from({ length: 28 }, (_, n) => [cu + Math.cos(n / 28 * 6.283) * r, 1 + Math.sin(n / 28 * 6.283) * r]);
+    k.flat(0, [[.05, .05], [1.95, .05], [1.95, 1.95], [.05, 1.95]], "#5a4f9c"); k.flat(0, [[.13, .13], [1.87, .13], [1.87, 1.87], [.13, 1.87]], "#efe9fb");
+    k.flat(0, ring(.74, .54), "#8fd3f0"); k.flat(0, ring(1.26, .54), "#ffb3c4");
+    const a = Math.acos(.26 / .54), lens = []; for (let n = 0; n <= 10; n++) { const q = -a + 2 * a * n / 10; lens.push([.74 + Math.cos(q) * .54, 1 + Math.sin(q) * .54]); } for (let n = 0; n <= 10; n++) { const q = Math.PI - a + 2 * a * n / 10; lens.push([1.26 + Math.cos(q) * .54, 1 + Math.sin(q) * .54]); } k.flat(0, lens, "#ffd36d"); } };
+
+  /* 壁と床。n はマスの数 */
+  const PAPER = {
+    "": (k, m, dim) => { k.quad(0, 0, 1, WALL, m % 2 ? "#ece4f3" : "#f6f0fa"); k.quad(0, 0, 1, 12, "#b3a5cc"); k.quad(0, 11, 1, 14, "#f0762b"); k.quad(.94, 14, 1, WALL, "#cfc3de"); k.quad(.1, 4, .5, 6, "#8f80ae"); k.quad(.12, 42, .2, 44, "#b3a5cc"); },
+    brick: (k, m) => { k.quad(0, 0, 1, WALL, "#8a4a3a"); for (let r = 0; r < 8; r++) for (let n = 0; n < 2; n++) { const u = n * .5 + (r % 2 ? .25 : 0), col = ["#c4694a", "#b85d42", "#cf7a55"][(r * 3 + n + m) % 3]; k.quad(u, r * 6 + 1, Math.min(1, u + .44), r * 6 + 5.4, col); if (r % 2 && n) k.quad(0, r * 6 + 1, .19, r * 6 + 5.4, col); } },
+    forest: (k, m) => { ["#54727a", "#6f929a", "#90b1b5", "#b9d3d2"].forEach((q, n) => k.quad(0, n * 12, 1, n * 12 + 12, q)); const h = [26, 34, 22, 30][m % 4]; k.quad(.44, 0, .56, 10, "#2f5550"); k.shape([[.05, 7], [.95, 7], [.5, h]], "#3f6f66"); k.shape([[.18, 17], [.82, 17], [.5, h + 6]], "#4b8074"); c.globalAlpha = .35; k.quad(0, 5, 1, 12, "#eef6f4"); c.globalAlpha = 1; },
+    skywall: (k, m, t) => { ["#e9f8ff", "#c3e9fb", "#96d5f5", "#72c0ec"].forEach((q, n) => k.quad(0, n * 12, 1, n * 12 + 12, q)); const f = (u, z, w, s) => { const a = (((u + t * s) % 7) + 7) % 7 - m; if (a < 1 && a + w > 0) k.quad(Math.max(0, a), z, Math.min(1, a + w), z + 5, "#ffffff"); }; for (let n = 0; n < 4; n++) { f(n * 1.9, 14 + n * 7 % 22, 1, .1); f(n * 1.9 + .2, 18 + n * 7 % 22, .55, .1); } }
+  };
+  const tileOf = {
+    "": (i, j) => [(i + j) % 2 ? "#a79cc4" : "#b2a8ce", "#8f83b0"], sand: (i, j) => [(i + j) % 2 ? "#f3e2ae" : "#f0dca2", "#dcc489"], crystaltile: (i, j) => [["#6a5fc0", "#5a7fd0", "#7a68cc"][(i * 2 + j) % 3], "#a9e6f5"] };
+  function drawWall(id, side, k, t) { (PAPER[id] || PAPER[""])(wallKit(side, k), k, t); }
+  function drawTile(id, i, j, t) {
+    const [col, mark] = (tileOf[id] || tileOf[""])(i, j); poly(col, [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]); const [x, y] = P(i + .5, j + .5);
+    if (id === "sand") { if ((i * 5 + j * 3) % 4 === 0) R(mark, x - 5, y, 5, 1); if ((i * 7 + j * 5) % 11 === 0) { R("#ff8fa8", x + 3, y + 1, 3, 2); R("#fff", x + 4, y, 1, 1); } }
+    else if (id === "crystaltile") { line(mark, ...P(i + .2, j + .25), ...P(i + .2, j + .75), 1); if ((Math.floor(t * 2) + i * 3 + j) % 7 === 0) R("#fff", x, y, 2, 1); }
+    else { line(mark, ...P(i, j), ...P(i + 1, j), 1); line(mark, ...P(i, j), ...P(i, j + 1), 1); R(mark, x - 14, y, 2, 1); R(mark, x + 12, y, 2, 1); }
+  }
+  const drawItem = (id, i, j, turn, t) => (ITEMS[id].kind === "rug" ? RUG : ART)[id](kit(i, j, turn), t);
+
+  function engine(x, y, s, t) { // 船の外がわのエンジン
+    const f = Math.floor(t * 8) % 2; poly("#3a3054", [[x - 12 * s, y - 17], [x + 14 * s, y - 25], [x + 14 * s, y + 18], [x - 12 * s, y + 15]].sort((a, b) => s * (a[0] - b[0]) || a[1] - b[1]).map((_, n, all) => [all[0], all[2], all[3], all[1]][n]));
+    disc(x, y, 17, INK); disc(x, y, 16, "#f3ecf8"); R("#f0762b", x - 9, y - 15, 18, 6); disc(x, y, 12, "#4a4066"); disc(x, y, 9, "#178fb5"); disc(x, y, 6 + f, "#46dff2"); disc(x - 1, y - 1, 3, "#d6fdff");
+  }
+  function hull(t) {
+    ["#0b0f2c", "#10173d", "#16204e", "#1b295c"].forEach((s, n) => R(s, 0, n * 46, W, 46)); for (let n = 0; n < 60; n++) if ((Math.floor(t * 1.5) + n) % 7) R(n % 5 ? "#dfe6ff" : "#8fd8ff", (n * 97 + 13) % W, (n * 53 + n % 7 * 19) % H, n % 8 ? 1 : 2, 1);
+    engine(19, 142, 1, t); engine(W - 19, 142, -1, t);
+    const a = P(0, 0, WALL + 5); line(INK, a[0] - 60, a[1] + 28, a[0] - 60, a[1] + 8, 3); disc(a[0] - 59, a[1] + 7, 3, Math.floor(t * 2) % 2 ? "#6de2ff" : "#d6fdff"); // アンテナ
+    poly(INK, [[a[0] + 50, a[1] + 26], [a[0] + 78, a[1] + 40], [a[0] + 78, a[1] + 4], [a[0] + 68, a[1] + 2]]); poly("#f3ecf8", [[a[0] + 54, a[1] + 26], [a[0] + 76, a[1] + 37], [a[0] + 76, a[1] + 6], [a[0] + 69, a[1] + 4]]); poly("#f0762b", [[a[0] + 60, a[1] + 20], [a[0] + 76, a[1] + 28], [a[0] + 76, a[1] + 14]]);
+    // 床の厚みと、壁の上のふち
+    poly("#f3ecf8", [P(0, N), P(N, N), P(N, N, -8), P(0, N, -8)]); poly("#cbbfdc", [P(N, N), P(N, 0), P(N, 0, -8), P(N, N, -8)]);
+    poly("#f0762b", [P(1, N, -2), P(3, N, -2), P(3, N, -6), P(1, N, -6)]); poly("#d8641f", [P(N, 3, -2), P(N, 1, -2), P(N, 1, -6), P(N, 3, -6)]); poly("#46dff2", [P(4.6, N, -3), P(5.6, N, -3), P(5.6, N, -6), P(4.6, N, -6)]); poly("#46dff2", [P(N, 5.6, -3), P(N, 4.6, -3), P(N, 4.6, -6), P(N, 5.6, -6)]);
+    const q = .3; poly("#f3ecf8", [P(-q, -q, WALL + 3), P(N, -q, WALL + 3), P(N, 0, WALL), P(0, 0, WALL), P(0, N, WALL), P(-q, N, WALL + 3)].slice(0, 4)); poly("#f3ecf8", [P(-q, -q, WALL + 3), P(0, 0, WALL), P(0, N, WALL), P(-q, N, WALL + 3)]);
+    edge([P(0, N, -8), P(N, N, -8), P(N, 0, -8), P(N, -q, WALL + 3), P(-q, -q, WALL + 3), P(-q, N, WALL + 3)]);
+  }
+  function cockpit(t) { // 大きな窓。いまいる惑星が見える
+    const g = [[2.1, 14], [4.9, 14], [4.7, 43], [2.3, 43]].map(([i, z]) => P(i, 0, z)), f = [[1.95, 11], [5.05, 11], [4.8, 46], [2.2, 46]].map(([i, z]) => P(i, 0, z));
+    poly(INK, f); c.save(); c.beginPath(); g.forEach((p, n) => c[n ? "lineTo" : "moveTo"](...p)); c.clip(); const [x, y] = P(3.5, 0, 28); R("#0e4a72", x - 40, y - 45, 80, 90); R("#0b2f5a", x - 40, y - 45, 80, 36);
+    for (let n = 0; n < 16; n++) R("#dffaff", x - 26 + ((n * 23 + t * 2) % 54), y - 26 + n * 17 % 50, 1, 1); c.imageSmoothingEnabled = false; c.drawImage(Field.globe(here()), Math.round(x - 12), Math.round(y - 11 + wave(t, .6) * 1.5), 27, 27); c.restore();
+    c.globalAlpha = .3; poly("#8ff4ff", [P(2.5, 0, 42), P(2.9, 0, 42), P(2.6, 0, 15), P(2.2, 0, 15)]); c.globalAlpha = 1; poly("#f3ecf8", [P(3.95, 0, 44), P(4.05, 0, 44), P(4.05, 0, 13), P(3.95, 0, 13)]);
+  }
+  function consoleDesk(t) { prism(2.05, .08, 4.95, .7, 0, 11, "#d9cfe8", "#5b4f7c"); for (let n = 0; n < 3; n++) { const i = 2.25 + n * .95; poly("#17375f", [P(i, .7, 9), P(i + .7, .7, 9), P(i + .7, .7, 3), P(i, .7, 3)]); const w = .15 + Math.abs(wave(t, 1.2, n)) * .45; poly("#46dff2", [P(i + .05, .7, 7), P(i + .05 + w, .7, 7), P(i + .05 + w, .7, 5), P(i + .05, .7, 5)]); for (let q = 0; q < 4; q++) { const [x, y] = P(i + q * .18, .35, 11); R(["#ffd36d", "#71edb5", "#ff7d8e"][(q + n + Math.floor(t * 2)) % 3], x, y, 2, 1); } } }
+
+  /* 乗員は、あいているマスを気ままに歩く */
+  const crew = [["ao", 3, 2], ["mio", 5, 4], ["roku", 2, 5]].map(([who, i, j], n) => ({ who, i, j, ti: i, tj: j, from: 0, wait: n * 1.3 })); let clock = 0;
+  const open = (i, j) => i >= 0 && j >= 0 && i < N && j < N && !isFixed(i, j) && !at(i, j, "floor");
+  function walk(t) {
+    if (t < clock) crew.forEach(p => { p.i = p.ti; p.j = p.tj; p.from = 0; p.wait = Math.random() * 2; }); clock = t;
+    crew.forEach(p => {
+      if (!open(p.ti, p.tj)) { const free = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (open(i, j) && !crew.some(q => q !== p && q.ti === i && q.tj === j)) free.push([i, j]); if (free.length) [p.i, p.j] = [p.ti, p.tj] = free.sort((a, b) => Math.hypot(a[0] - p.ti, a[1] - p.tj) - Math.hypot(b[0] - p.ti, b[1] - p.tj))[0]; p.from = 0; p.wait = t + 1; }
+      if (p.from && t - p.from >= 1) { p.i = p.ti; p.j = p.tj; p.from = 0; p.wait = t + (Math.random() < .4 ? 1 + Math.random() * 3 : 0); }
+      if (!p.from && t >= p.wait) { const to = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [p.i + a, p.j + b]).filter(([a, b]) => open(a, b) && !crew.some(q => q !== p && q.ti === a && q.tj === b)); if (!to.length) { p.wait = t + 1; return; } [p.ti, p.tj] = to[Math.floor(Math.random() * to.length)]; p.from = t; }
+    });
+  }
+  function room(ctx, t) {
+    Field.draw.use(c = ctx); ox = W / 2; oy = 62; const h = data(); hull(t);
+    for (let k = N - 1; k >= 0; k--) { drawWall(h.wall, "L", k, t); drawWall(h.wall, "R", k, t); }
+    line("#8f80ae", ...P(0, 0), ...P(0, 0, WALL), 1); cockpit(t); placed("wall").forEach(id => ART[id](wallKit(...h.put[id]), t));
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) drawTile(h.floor, i, j, t); placed("rug").forEach(id => drawItem(id, ...h.put[id], t));
+    if (!calm.matches) walk(t); else crew.forEach(p => { if (!open(p.i, p.j)) walk(t); });
+    const list = [{ a: [2, 0, 5, 1], f: () => consoleDesk(t) }, ...placed("floor").map(id => { const p = h.put[id], [w, d] = sizeOf(id, p[2]); return { a: [p[0], p[1], p[0] + w, p[1] + d], f: () => drawItem(id, ...p, t) }; }),
+      ...crew.map(p => { const q = p.from ? Math.min(1, t - p.from) : 0, i = p.i + (p.ti - p.i) * q + .5, j = p.j + (p.tj - p.j) * q + .5, left = p.ti - p.i - p.tj + p.j < 0; return { a: [i - .15, j - .15, i + .15, j + .15], f: () => person(...P(i, j), p.who, p.from ? t : 0, null, left) }; })];
+    // 奥にある物から順に描く
+    while (list.length) { let n = list.findIndex(x => !list.some(y => y !== x && y.a[0] < x.a[2] - .01 && y.a[1] < x.a[3] - .01 && (y.a[2] <= x.a[0] + .01 || y.a[3] <= x.a[1] + .01))); if (n < 0) n = 0; list.splice(n, 1)[0].f(); }
+    if (edit && edit.id && h.put[edit.id]) mark(edit.id, t);
+  }
+  function mark(id, t) { if (Math.floor(t * 3) % 2 && !calm.matches) return; const p = state.home.put[id]; if (ITEMS[id].kind === "wall") { const k = wallKit(...p); edge([k.p(0, 2), k.p(1, 2), k.p(1, 46), k.p(0, 46)], "#ffd36d"); } else { const [w, d] = sizeOf(id, p[2]); edge([P(p[0], p[1]), P(p[0] + w, p[1]), P(p[0] + w, p[1] + d), P(p[0], p[1] + d)], "#ffd36d"); } }
+  function thumb(ctx, id, kind, t) { // 品物ひとつの絵(80×72)
+    Field.draw.use(c = ctx); R("#d9e8f6", 0, 0, 80, 72); ox = 40;
+    if (kind === "paper" || kind === "tile") { oy = kind === "paper" ? 50 : 34; const h = data(); for (let k = 1; k >= 0; k--) { drawWall(kind === "paper" ? id : h.wall, "L", k, t); drawWall(kind === "paper" ? id : h.wall, "R", k, t); } for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) drawTile(kind === "tile" ? id : h.floor, i, j, t); return; }
+    if (kind === "wall") { oy = 62; ox = 32; const k = wallKit("R", 0); drawWall("", "R", 0, t); return ART[id](k, t); }
+    const { w = 1, h = 1 } = ITEMS[id]; ox = 40 - (w - h) * 8; oy = 64 - (w + h) * 8; const m = (w + h) * 8; glow(40, 64 - m / 2, 0, "#fff", 0); poly("#bcd2e8", [P(0, 0), P(w, 0), P(w, h), P(0, h)]); drawItem(id, 0, 0, 0, t);
+  }
+  function shopFront(ctx, ci, t) { // お店の絵(320×100)
+    Field.draw.use(c = ctx); const p = PLANETS[ci].pal, list = SHOPS[ci].items.filter(x => x.kind === "floor" && !x.w).slice(0, 4);
+    p.sky.forEach((s, n) => R(s, 0, n * 16, 320, 16)); R(p.ground, 0, 62, 320, 38); R(p.ground2, 0, 84, 320, 16);
+    R(INK, 46, 12, 228, 70); R("#f4ead8", 48, 14, 224, 66); R(shade(p.side, .9), 54, 34, 212, 40); R(shade(p.side, .7), 54, 34, 212, 4);
+    for (let n = 0; n < 14; n++) { const col = n % 2 ? "#fff8e6" : p.a, x = 41 + n * 17; R(col, x, 10, 17, 16); disc(x + 8, 26, 8, col); R(INK, x, 9, 17, 1); }
+    list.forEach((x, n) => { ox = 82 + n * 52; oy = 58; drawItem(x.id, 0, 0, 0, t + n); }); R(INK, 52, 73, 216, 14); R(p.b, 53, 74, 214, 4); R("#a8724a", 53, 78, 214, 8);
+    person(160, 72, p.a, t * .5, p); person(120, 97, "ao", 0, p); person(200, 97, "mio", 0, p, true); person(224, 95 + wave(t, 2) * 2, "roku", 0, p);
+    Field.draw.deco(p.deco, 22, 78, p); Field.draw.deco(p.deco, 298, 84, p);
+  }
+
+  /* ===== 画面 ===== */
+  let edit = null; // もようがえ中は { id, turn }
+  const pct = (x, y) => `left:${(x / W * 100).toFixed(2)}%;top:${(y / H * 100).toFixed(2)}%`;
+  const pic = (id, kind) => `<canvas width="80" height="72" data-anim="item" data-item="${id}" data-kind="${kind}" aria-hidden="true"></canvas>`;
+  const owned = () => [...STARTER, ...GOODS.filter(x => data().own.includes(x.id))];
+  const LINES = () => {
+    const h = data(), n = h.own.length, can = GOODS.some((x, k) => !h.own.includes(x.id) && x.price <= coins() && (!x.goal || chapterDone(SHOPS.findIndex(s => s.items.includes(x))))), stored = GOODS.some(x => h.own.includes(x.id) && ["floor", "wall", "rug"].includes(x.kind) && !h.put[x.id]);
+    if (stored) return ["roku", "まだ箱に入ったままの品物がありマス〜。「もようがえ」で飾りマショウ。"];
+    if (!state.done.length) return ["mio", "ここが私たちの船、ORBIT だよ。困りごとを1つ解決するたびに、100コイン。好きな船に育てていこう。", "smile"];
+    if (can) return ["ao", `コインが${coins().toLocaleString("ja-JP")}枚！ 惑星のお店に、とつげきー！`, "smile"];
+    if (n >= GOODS.length) return ["roku", "お店の品物が、ぜんぶそろいマシタ〜！ 宇宙一ゆかいな船デス。"];
+    return n ? ["mio", "ずいぶん{name}らしい船になってきたね。次の任務で、またコインをためよう。", "smile"] : ["mio", "もう1つ困りごとを解決すれば、次の買い物ができるよ。"];
+  };
+  function homeTemplate() {
+    const h = data(), ci = here();
+    const stage = `<div class="stage ship ${edit ? "editing" : ""}"><canvas width="${W}" height="${H}" data-anim="room" role="img" aria-label="船内の様子"></canvas>${edit ? spots() : `<button class="cockpit" style="${pct(...[W / 2 + 56, 66])}" data-nav="map"><span>星図へ</span></button>`}</div>`;
+    if (edit) return `<h1 class="sr">船内のもようがえ</h1><div class="split">${stage}${editPanel()}</div>`;
+    return `<h1 class="sr">ORBIT の船内</h1><div class="split">${stage}<section class="win"><h2 class="win-head">ORBIT の船内<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">星図へ出発する</button><button class="btn sub wide" data-home="edit">もようがえをする</button><button class="btn sub wide" data-shop="${ci}">惑星${PLANETS[ci].name}のお店「${SHOPS[ci].name}」</button>
+    <div class="gauge"><span style="width:${h.own.length / GOODS.length * 100}%"></span><b>集めた品物 ${h.own.length}/${GOODS.length}</b></div><details class="how"><summary>コインのもらい方</summary><ul><li>任務を初めて解決すると ${yen(10 * COIN_PER_XP)}</li><li>惑星の任務をぜんぶ解決すると、さらに ${yen(SHARD)}</li><li>解決ずみの任務を別の日に復習すると ${yen(REVIEW)}（1日${REVIEW_MAX}つまで）</li></ul><p>買い物をしても、XPと階級は減りません。</p></details></div></section></div>`;
+  }
+  function spots() { // もようがえ中にタップできるマス
+    const id = edit.id, kind = id && ITEMS[id].kind, out = [], h = data();
+    const name = who => ITEMS[who].name;
+    if (kind !== "wall") for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const who = at(i, j, "floor") || at(i, j, "rug"), target = kind ? at(i, j, kind) : who, ok = id && (!target || target === id) && anchor(id, i, j, edit.turn);
+      if (!ok && !who) continue;
+      out.push(`<button class="spot ${ok ? "ok" : ""}" style="${pct(W / 2 + (i - j) * 16, 62 + (i + j + 1) * 8)}" data-cell="${i},${j}" aria-label="奥から${i + j + 1}列目、左から${i - Math.max(0, i + j - N + 1) + 1}番目${who ? "、" + name(who) : ""}${ok ? "に置く" : "を選ぶ"}"></button>`);
+    }
+    for (const side of ["L", "R"]) for (let k = 0; k < N; k++) {
+      const who = onWall(side, k), ok = kind === "wall" && wallFree(id, side, k); if (!who && !ok) continue; const x = W / 2 + (side === "L" ? -1 : 1) * (k + .5) * 16;
+      out.push(`<button class="spot wall ${side} ${ok ? "ok" : ""}" style="${pct(x, 62 + k * 8 + 4 - WALL / 2)}" data-wall="${side},${k}" aria-label="${side === "L" ? "左" : "右"}の壁、角から${k + 1}番目${who ? "、" + name(who) : ""}${ok ? "に飾る" : "を選ぶ"}"></button>`);
+    }
+    return out.join("");
+  }
+  function editPanel() {
+    const h = data(), x = edit.id && ITEMS[edit.id], on = x && h.put[x.id];
+    const cell = (it, active, tag) => `<button class="goods ${active ? "active" : ""}" data-take="${it.id}" data-kind="${it.kind}" aria-pressed="${active}">${pic(it.id, it.kind)}<b>${it.name}</b><small>${tag}</small></button>`;
+    const things = owned().filter(i => !["paper", "tile"].includes(i.kind)), skins = kind => [BASIC[kind], ...owned().filter(i => i.kind === kind)];
+    return `<section class="win"><h2 class="win-head">もようがえ<button class="btn done-edit" data-home="done">できた！</button></h2><div class="win-body"><p class="edit-help" aria-live="polite">${x ? `<b>${x.name}</b>　${on ? "光っているマスをタップすると動かせます。" : `光っている${x.kind === "wall" ? "壁" : "マス"}をタップして置こう。`}` : "品物をえらぶか、船内の家具をタップしよう。"}</p>
+    ${x ? `<div class="row">${x.kind === "floor" || x.kind === "rug" ? `<button class="btn sub" data-home="turn">向きを変える</button>` : ""}${on ? `<button class="btn sub" data-home="store">しまう</button>` : ""}<button class="btn sub" data-home="clear">選ぶのをやめる</button></div>` : ""}
+    <h3>家具と飾り</h3><div class="goods-grid">${things.map(i => cell(i, i.id === edit.id, h.put[i.id] ? "飾っている" : "しまってある")).join("")}</div>
+    ${["paper", "tile"].map(kind => `<h3>${kind === "paper" ? "壁" : "床"}</h3><div class="goods-grid">${skins(kind).map(i => cell(i, h[slotOf(kind)] === i.id, h[slotOf(kind)] === i.id ? "使っている" : "使う")).join("")}</div>`).join("")}</div></section>`;
+  }
+  function shopTemplate() {
+    const ci = params.ci, s = SHOPS[ci], h = data(), have = coins();
+    return `<div class="page shop"><h1 class="sr">${s.name}</h1><div class="shop-top"><button class="btn sub" data-nav="planet">惑星にもどる</button><button class="btn sub" data-nav="home">船内にもどる</button><p class="purse">持っているコイン<b>${have.toLocaleString("ja-JP")}</b></p></div>
+    <section class="win"><h2 class="win-head">惑星${PLANETS[ci].name}のお店「${s.name}」<span class="tag">${s.items.filter(x => h.own.includes(x.id)).length}/${s.items.length} 購入ずみ</span></h2><canvas class="shop-front" width="320" height="100" data-anim="shop" aria-hidden="true"></canvas><div class="win-body"><div class="talks">${talkRow(params.say || s.talk)}</div>
+    <ul class="shelf">${s.items.map(x => { const own = h.own.includes(x.id), locked = x.goal && !chapterDone(ci), short = x.price - have; return `<li class="${own ? "own" : ""} ${locked ? "locked" : ""}">${pic(x.id, x.kind)}<div><h3>${x.name}${x.goal ? `<span class="rare">限定品</span>` : ""}</h3><p>${x.text}</p><small>${KIND[x.kind]}${(x.w || 1) * (x.h || 1) > 1 ? `・${(x.w || 1) * (x.h || 1)}マス` : ""}</small></div>${own ? `<button class="btn sub" data-place="${x.id}">船内で飾る</button>` : locked ? `<button class="btn" disabled>任務をぜんぶ解決すると買える</button>` : `<button class="btn" data-buy="${x.id}" ${short > 0 ? "disabled" : ""}>${short > 0 ? `${yen(x.price)}（あと${short.toLocaleString("ja-JP")}）` : `${yen(x.price)}で買う`}</button>`}</li>`; }).join("")}</ul></div></section></div>`;
+  }
+  const THANKS = [["roku", "お買い上げデス〜！ ワタシが、そっと運びマス。……あ、ダイジョーブ、落としてマセン。"], ["mio", "いい買い物だね。どこに飾るか、考えるのも楽しいよ。", "smile"], ["ao", "やったー！ {me}の船に、全速前進で運ぶー！", "smile"]];
+
+  function startEdit(id) { edit = { id: null, turn: 0 }; if (id) take(id, ITEMS[id].kind); }
+  function take(id, kind) { const h = data(); if (kind === "paper" || kind === "tile") { h[slotOf(kind)] = id; edit.id = null; save(); } else { edit.id = edit.id === id ? null : id; edit.turn = h.put[id]?.[2] || 0; } }
+  function refresh(sel) { const top = view.scrollTop; render(); view.scrollTop = top; const el = sel && view.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
+  /* ボタンの操作。受け取ったら true を返す */
+  function click(d) {
+    const h = data();
+    if (d.shop !== undefined) { go("shop", { ci: Number(d.shop) }); return true; }
+    if (d.buy) {
+      const x = GOODS.find(g => g.id === d.buy), ci = SHOPS.findIndex(s => s.items.includes(x)); if (!x || h.own.includes(x.id) || x.price > coins() || (x.goal && !chapterDone(ci))) return true;
+      h.own.push(x.id); save(); params.say = THANKS[h.own.length % 3]; refresh(`[data-place="${x.id}"]`); showToast(`${x.name}を買いました！`); return true;
+    }
+    if (d.place) { startEdit(d.place); go("home", { keep: true }); return true; }
+    if (d.home === "edit") { startEdit(); refresh("[data-home=done]"); view.scrollTop = 0; return true; }
+    if (d.home === "done") { edit = null; refresh("[data-home=edit]"); view.scrollTop = 0; return true; }
+    if (!edit) return false;
+    if (d.take !== undefined) { take(d.take, d.kind); refresh(`[data-take="${d.take}"][data-kind="${d.kind}"]`); if (edit.id && view.querySelector(".ship").getBoundingClientRect().bottom < view.getBoundingClientRect().top + 120) view.scrollTop = 0; return true; }
+    if (d.home === "clear") { edit.id = null; refresh("[data-home=done]"); return true; }
+    if (d.home === "store") { delete h.put[edit.id]; save(); refresh("[data-home=clear]"); return true; }
+    if (d.home === "turn") {
+      const p = h.put[edit.id], turn = edit.turn ? 0 : 1; if (p) { const to = anchor(edit.id, p[0], p[1], turn); if (!to) { showToast("ここでは向きを変えられません。広い場所に動かしてみよう。"); return true; } h.put[edit.id] = to; save(); }
+      edit.turn = turn; refresh("[data-home=turn]"); return true;
+    }
+    if (d.cell || d.wall) {
+      const [a, b] = (d.cell || d.wall).split(","), id = edit.id, kind = id && ITEMS[id].kind, sel = d.cell ? `[data-cell="${d.cell}"]` : `[data-wall="${d.wall}"]`;
+      if (d.wall) { if (kind === "wall" && wallFree(id, a, Number(b))) { h.put[id] = [a, Number(b)]; save(); } else edit.id = onWall(a, Number(b)) || null; }
+      else { const i = Number(a), j = Number(b), other = kind && at(i, j, kind), to = id && kind !== "wall" && (!other || other === id) && anchor(id, i, j, edit.turn); if (to) { h.put[id] = to; save(); } else { const who = at(i, j, "floor") || at(i, j, "rug"); if (who) { edit.id = who; edit.turn = h.put[who][2] || 0; } } }
+      refresh(sel); return true;
+    }
+    return false;
+  }
+  function enter(name, p) { if (!(name === "home" && p.keep)) edit = null; } // ほかの画面に移ったら、もようがえを終える
+  function paint(x, kind, t) { const g = x.getContext("2d"); if (kind === "room") room(g, t); else if (kind === "shop") shopFront(g, params.ci, t); else if (kind === "item") thumb(g, x.dataset.item, x.dataset.kind, t); else return false; return true; }
+  return { homeTemplate, shopTemplate, click, enter, paint, reward, coins, yen };
+})();

@@ -139,5 +139,6 @@ const Field = (() => {
     drawGlobe(c, ci, 214, 84, Math.round(48 + Math.min(t, 5) * 3)); ship(Math.min(108, 34 + t * 18), 88 + Math.sin(t * 1.5) * 3, true, t);
   }
   function shipIcon(ctx) { c = ctx; ship(23, 22, true, 0); } // ロードマップの「いまここ」(42×24)
-  return { planet, facility, work, shipIcon, starmap, arrive, globe, LOTS, lotXY, MAP, W, H };
+  const draw = { use: ctx => { c = ctx; }, R, shade, disc, line, person, deco }; // home.js が使う、描画の道具
+  return { draw, planet, facility, work, shipIcon, starmap, arrive, globe, LOTS, lotXY, MAP, W, H };
 })();

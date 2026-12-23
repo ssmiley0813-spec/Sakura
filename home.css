@@ -1,0 +1,27 @@
+/* 船内ホームとお店 */
+.tabs { grid-template-columns: repeat(6, 1fr); }
+.coin { color: #ffe9b8; white-space: nowrap; } .coin::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 50%; background: #ffd36d; box-shadow: inset -2px -2px 0 #d9932b; }
+
+/* 船内 */
+.stage.ship canvas { aspect-ratio: 272 / 184; }
+.cockpit { position: absolute; width: 20%; height: 27%; transform: translate(-50%, -50%); border: 0; padding: 0; background: none; } .cockpit span { position: absolute; left: 50%; top: 0; transform: translate(-50%, -60%); padding: 2px 10px; border: 2px solid var(--line); border-radius: 5px; background: #b9480f; color: #fff; white-space: nowrap; font: 14px/1.5 var(--pixel); }
+.how { margin-top: 12px; font-size: 14px; line-height: 1.7; } .how summary { cursor: pointer; font-weight: 700; } .how ul { margin: 6px 0; padding-left: 1.3em; list-style: disc; }
+
+/* もようがえ。床のマスはひし形、壁はななめの四角 */
+.spot { position: absolute; width: 11.76%; height: 8.7%; padding: 0; border: 0; transform: translate(-50%, -50%); background: transparent; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.spot.wall { width: 5.88%; height: 30.43%; } .spot.L { clip-path: polygon(0 14.3%, 100% 0, 100% 85.7%, 0 100%); } .spot.R { clip-path: polygon(0 0, 100% 14.3%, 100% 100%, 0 85.7%); }
+.spot.ok { background: #71edb577; } .spot:hover { background: #ffd36daa; } .spot:focus-visible { background: #ffd36d; outline: none; }
+.done-edit { padding: 4px 14px; font-size: 14px; color: var(--ink); } .edit-help { min-height: 3.2em; } .editing + .win .row { justify-content: flex-start; margin-top: 8px; } .editing + .win .row .btn { padding: 7px 12px; font-size: 14px; }
+.goods-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 6px; }
+.goods { padding: 5px; border: 3px solid var(--line); border-radius: 8px; background: #fff; text-align: center; line-height: 1.35; } .goods canvas { display: block; width: 100%; border-radius: 4px; } .goods b { display: block; margin-top: 4px; font-size: 12px; } .goods small { font-size: 11px; color: var(--muted); } .goods.active { background: var(--gold); } .goods.active small { color: var(--ink); }
+
+/* お店 */
+.shop-link { padding-top: 0; } .shop-link small { margin-left: 10px; font-size: 13px; }
+.shop { max-width: 940px; margin-inline: auto; } .shop-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .shop-top .btn { padding: 6px 12px; font-size: 13px; } .purse { margin-left: auto; color: #fff; font-size: 13px; } .purse b { margin-left: 10px; font: 24px var(--pixel); color: var(--gold); }
+.shop-front { display: block; width: 100%; border-bottom: 3px solid var(--line); }
+.shelf { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; } .shelf li { display: grid; grid-template-columns: 96px 1fr; grid-template-rows: 1fr auto; gap: 8px 12px; padding: 10px; border: 3px solid var(--line); border-radius: 8px; background: #fff; }
+.shelf canvas { width: 96px; border-radius: 5px; } .shelf h3 { margin: 0; font-size: 16px; color: var(--ink); } .shelf p { margin-top: 3px; font-size: 13px; line-height: 1.6; } .shelf small { font-size: 12px; color: var(--muted); } .shelf .btn { grid-column: 1 / -1; font-size: 14px; } .shelf .btn:disabled { background: #e4ddce; box-shadow: none; color: #6c5f80; cursor: default; } .shelf .own { background: #e9f7ee; } .shelf .locked canvas { filter: brightness(.25); }
+.rare { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 4px; background: #b9480f; color: #fff; font: 12px/1.6 var(--pixel); }
+
+@media (max-width: 860px) { .editing { position: sticky; top: -9px; z-index: 5; } }
+@media (max-width: 600px) { .xp { padding: 3px 7px; font-size: 12px; } .hud .rank { display: none; } .tabs button { font-size: 13px; } .shelf { grid-template-columns: 1fr; } .cockpit span { font-size: 12px; } }
