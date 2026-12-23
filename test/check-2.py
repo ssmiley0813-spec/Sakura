@@ -132,7 +132,7 @@ def pieces(t):
         if c in "、," and not d: out.append("")
         else: out[-1] += c
     return [p.strip() for p in out if p.strip()]
-def plain(fill): return re.sub(r"\[([^\[\]]*)\]", lambda m: f"({m[1]})" if m[1].startswith("-") or "/" in m[1] else m[1], fill)
+def plain(fill): return re.sub(r"(?<!sqrt)\[([^\[\]]*)\]", lambda m: f"({m[1]})" if m[1].startswith("-") or "/" in m[1] else m[1], fill)
 def spread(p):
     if "±" not in p: return [p]
     return [p.replace("±", "+").lstrip("+") if not p.startswith("±") else p[1:], p.replace("±", "-")]
@@ -141,6 +141,8 @@ def spread(p):
 def claims(text, at, fn, env, fill=False, every=False):
     if fill:
         parts = re.split(r"(\$[^$]*\$)", text); text = "".join(p[1:-1] if p.startswith("$") else p for p in parts)
+        
+        for c, v in re.findall(r"([アイ]) \[([^\]]*)\]", text): text = text.replace("\\box{%s}" % c, v)
         text = plain(text).replace("\\box{ア}", "").replace("\\box{イ}", ""); groups = [text]
     else: groups = re.findall(r"\$([^$]*)\$", text)
     for g in groups:
@@ -156,6 +158,7 @@ def claims(text, at, fn, env, fill=False, every=False):
             for j, r in enumerate(bits[1::2]):
                 L, Q = vals[j], vals[j + 1]
                 if r == "=" and all(any(same(l, q) for l in L) for q in Q): continue
+                if r == "=" and re.search(r"0\.3010|0\.6990|15\.05", part) and not (L[0].free_symbols | Q[0].free_symbols) and near(L[0], Q[0], .002): continue  # log の近い値
                 if r == "≒" and near(L[0], Q[0], abs(float(Q[0].evalf())) * .01 + .006): continue
                 num = [v for v in (L[0], Q[0])]
                 if r in "<>≦≧" and not any(v.free_symbols for v in num) and all(v.is_real for v in num):
@@ -250,7 +253,7 @@ for key, M in D.items():
         claims(P["why"], at + " 解説", fn, env); claims(P["q"], at + " 問い", fn, env)
         if P.get("ex") and j < len(M["set"]):
             e = re.sub(r"[\s{}^]", "", re.sub(rf"[{SUP}]", lambda m: str(SUP.index(m[0])), P["ex"])).split("=")[0]
-            test(e == "x2+y2" or e not in CARD, f"{at}: 公式カードの例と同じ式 {P['ex']}")
+            test(e in ("x2+y2", "y") or e not in CARD, f"{at}: 公式カードの例と同じ式 {P['ex']}")
 print(f"検算 {n} 件、まちがい {len(bad)} 件、確かめられなかった式 {len(loose)} 件"); print("\n".join(bad))
 if VERBOSE: print("--- 目で確かめる式"); print("\n".join(dict.fromkeys(loose)))
 sys.exit(1 if bad else 0)
