@@ -7,7 +7,7 @@ await p.addInitScript(m=>{if(!localStorage.getItem("orbit-math-state"))localStor
 await p.goto(process.env.SITE||"file://"+require("path").resolve(__dirname,"../index.html"));await p.waitForTimeout(300);
 const [ci,li]=KEY.split("-").map(Number);await p.evaluate(ci=>go("planet",{ci},true),ci);await p.waitForTimeout(700);
 await p.evaluate(([ci,li])=>{startMission(ci,li)},[ci,li]);await p.waitForTimeout(200);
-const cut=async t=>{const ks=(await p.$$eval('.keys [data-key]',b=>b.map(x=>x.dataset.key))).filter(k=>k.length>1&&k!='clear'),o=[];while(t){const k=ks.find(k=>t.startsWith(k))||t[0];o.push(k);t=t.slice(k.length)}return o}; // ⁿ⁻¹ のように長いキーもある
+const cut=async t=>{const ks=(await p.$$eval('.keys [data-key]',b=>b.map(x=>x.dataset.key))).filter(k=>k.length>1&&k!='clear'),o=[];while(t){const k=ks.find(k=>t.startsWith(k))||t[0];o.push(k==="、"?",":k);t=t.slice(k.length)}return o}; // ⁿ⁻¹ のように長いキーもある
 let shots=0,n=0,over=[];const shot=async t=>{if(SHOT)await p.screenshot({path:`/tmp/${SHOT}-${MODE}-${KEY}-${String(shots++).padStart(2,"0")}${t}.png`})};
 const D=await p.evaluate(k=>DRILLS[k],KEY);const probs=[...D.set,D.real];let k=0;
 for(let g=0;g<200;g++){ if(!await p.$(".scene"))break;
