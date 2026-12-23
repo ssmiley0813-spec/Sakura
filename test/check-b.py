@@ -2,7 +2,7 @@
 実行: node test/drill.test.js /tmp/drills.json && python3 test/check-b.py /tmp/drills.json   (pip install sympy が必要。-v で、自動で確かめられない式も出す)
 1. 問題の数字から、数え上げや公式を使わない計算で答えを出し、書いてある答え(どの段階の最後も)とくらべる
 2. 解説、途中の式、空らんに出てくる「A=B=C」を、すべて計算し直す"""
-import json, math, re, sys
+import itertools, json, math, re, sys
 from fractions import Fraction as Fr
 import sympy as sp
 from sympy.parsing.sympy_parser import parse_expr, standard_transformations, implicit_multiplication_application, implicit_multiplication
@@ -17,6 +17,7 @@ def test(c, m):
     if not c: bad.append(m)
 
 def S(t):
+    t = re.sub(r"_\{(\d+)\}C_\{(\d+)\}", lambda m: str(math.comb(int(m[1]), int(m[2]))), t)
     t = re.sub(r"÷(\d+/\d+)", r"÷(\1)", t)  # 画面では分数の形で出る
     t = t.replace("−", "-").replace("×", "*").replace("÷", "/").replace(" ", "")
     t = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿᵏ⁺⁻]+", lambda m: "^{" + "".join(SUP[c] for c in m[0]) + "}", t)
@@ -24,7 +25,7 @@ def S(t):
     t = re.sub(r"√(\d+)", r"sqrt(\1)", t).replace("√(", "sqrt(")
     m = re.search(r"Σ_\{k:1\}\*\*\(([^()]*)\)(\((?:[^()]|\([^()]*\))*\)|1/\(k\(k\+1\)\)|\d?k(?:\*\*\(\d\))?)", t)
     if m: t = t[:m.start()] + ("*" if m.start() and re.match(r"[\d)]", t[m.start() - 1]) else "") + f"(SUM{len(SUMS)})" + t[m.end():]; SUMS.append((m[2], m[1])); return S(t)
-    t = re.sub(r"(\d+)\.(\d+)", lambda m: f"({m[1]}{m[2]}/{10 ** len(m[2])})", t)
+    t = re.sub(r"(\d+)\.(\d+)", lambda m: f"({int(m[1] + m[2])}/{10 ** len(m[2])})", t)
     t = re.sub(r"(?<=[\d)nkrcapmxyb])(?=[nkrcapmxyb(])", "*", t).replace("sq*r*t", "sqrt"); t = re.sub(r"\)(?=[\d])", ")*", t); t = t.replace("sqrt*(", "sqrt(").replace("*sqrt", "*sqrt")
     if re.search(r"[^\d+\-*/().nkrcapmxybsqtSUM]", t): raise ValueError(t)
     loc = {f"SUM{i}": sp.Sum(S(e), (SY["k"], 1, S(u))).doit() for i, (e, u) in enumerate(SUMS) if f"SUM{i}" in t}
@@ -36,10 +37,10 @@ def same(a, b):
 def equalities(t, at):
     if "[" in t and "]" in t: t = "$" + re.sub(r"\[([^\]]*)\]", lambda m: f"({m[1]})" if re.search(r"[-/]", m[1]) else m[1], t.replace("$", "")) + "$"
     for m in re.findall(r"\$([^$]*)\$", t.replace("{k=1}", "{k:1}")):
-        for part in re.split(r"[、。：？]|[ぁ-んァ-ヶ一-龠ー]+", m):
+        for part in re.split(r"P\(X=\d\)=?|[、。：？]|[ぁ-んァ-ヶ一-龠ー]+", m):
             if "=" not in part or re.search(r"[≦≧<>…]", part) or part.count("=") == 1 and part.strip().endswith("=") : continue
             v = [q for q in part.split("=") if q.strip()]
-            if re.fullmatch(r"\s*[abS]_\{[^{}]*\}\s*", v[0]): v = v[1:]  # 「a_{n}=」の見出しは、そのあとの式どうしをくらべる
+            if re.fullmatch(r"\s*([abS]_\{[^{}]*\}|[EVPσ]\([^=]*\)|Z|p)\s*", v[0]): v = v[1:]  # 「a_{n}=」の見出しは、そのあとの式どうしをくらべる
             if len(v) < 2: continue
             try: e = [S(q) for q in v]
             except Exception as err: skipped.append(f"{at}: {part} ({err})"); continue
@@ -109,6 +110,32 @@ if "13-0" in D:
     test(all(L(k + 1) - L(k) == 2 * k + 3 and L(k + 1) == (k + 1) * (k + 3) for k in range(1, 30)), "13-4 2"); E("13-4", 1, "2k+3"); E("13-4", 2, "(k+1)(k+3)")
     test(all(sum(2 ** i for i in range(n)) == 2 ** n - 1 for n in range(1, 20)), "13-4 4"); test(all((k + 1) ** 2 + 3 * (k + 1) - k * k - 3 * k == 2 * (k + 2) for k in range(30)), "13-4 5"); E("13-4", 4, "k+2")
     test(min(m for m in range(1, 20) if all(3 ** n > 5 * n for n in range(m, 40))) == 3, "13-4 6"); E("13-4", 5, 3)
+
+# ===== 14 統計。全部の場合を数える。正規分布の値は、数値積分で表の値も確かめる =====
+def dist(ps):  # [(値, 確率)] → 平均、分散
+    assert sum(p for _, p in ps) == 1; m = sum(x * p for x, p in ps); return m, sum((x - m) ** 2 * p for x, p in ps)
+def runs(n, p):  # n 回くり返すすべての並びを数えて、回数の分布を作る
+    out = {}
+    for t in itertools.product((0, 1), repeat=n): out[sum(t)] = out.get(sum(t), 0) + p ** sum(t) * (1 - p) ** (n - sum(t))
+    return list(out.items())
+def binom(n, p): return dist([(k, math.comb(n, k) * p ** k * (1 - p) ** (n - k)) for k in range(n + 1)])
+def phi(a, b, N=4000):
+    h = (b - a) / N; f = lambda z: math.exp(-z * z / 2) / math.sqrt(2 * math.pi); return h / 3 * (f(a) + f(b) + sum((4 if i % 2 else 2) * f(a + i * h) for i in range(1, N)))
+def iv(key, k, mean, sd, n):
+    P = (D[key]["set"] + [D[key]["real"]])[k]; lo, hi = map(Fr, re.split("≦m≦", P["ans"])); h = Fr(196, 100) * Fr(sd) / math.isqrt(n); test(math.isqrt(n) ** 2 == n and lo == mean - h and hi == mean + h, f"{key} {k + 1}問目 信頼区間"); test(P["steps"][-1]["pick"][0] == f"${P['ans']}$", f"{key} {k + 1}問目 選択肢")
+if "14-0" in D:
+    c = list(itertools.combinations("rrwww", 2)); E("14-0", 0, Fr(sum(t.count("r") == 1 for t in c), len(c))); E("14-0", 1, 1 - Fr(1, 10) - Fr(3, 10) - Fr(1, 5))
+    E("14-0", 2, dist([(10, Fr(1, 2)), (20, Fr(3, 10)), (50, Fr(1, 5))])[0]); m, v = dist([(1, Fr(2, 9)), (4, Fr(5, 9)), (7, Fr(2, 9))]); test(m == 4, "14-0 4"); E("14-0", 3, v, sp.sqrt(v))
+    q = [(1, Fr(1, 6)), (6, Fr(4, 6)), (11, Fr(1, 6))]; m, v = dist(q); r = dist([(2 * x - 3, p) for x, p in q]); test(m == 6 and r[0] == 2 * m - 3 and r[1] == 4 * v, "14-0 5の公式"); E("14-0", 4, 2 * 6 - 3, 4 * 5); E("14-0", 5, 13 - 9, 2)
+    m, v = dist([(5, Fr(1, 8)), (15, Fr(3, 4)), (25, Fr(1, 8))]); test(m == 15, "14-0 本番"); E("14-0", 6, sp.sqrt(v)); test(dist([(1, Fr(1, 4)), (2, Fr(1, 2)), (3, Fr(1, 4))]) == (2, Fr(1, 2)), "14-0 例題")
+    E("14-1", 0, 4, "1/6"); E("14-1", 1, dict(runs(5, Fr(1, 2)))[2]); E("14-1", 2, dict(runs(3, Fr(1, 3)))[2]); test(dict(runs(3, Fr(1, 2)))[1] == Fr(3, 8), "14-1 例題")
+    E("14-1", 3, binom(50, Fr(2, 5))[0]); m, v = binom(72, Fr(1, 3)); E("14-1", 4, v, sp.sqrt(v)); m, v = binom(450, Fr(1, 3)); E("14-1", 5, m, sp.sqrt(v)); m, v = binom(100, Fr(4, 5)); E("14-1", 6, m, sp.sqrt(v))
+    for a, w in ((1, .3413), (1.2, .3849), (1.5, .4332), (2, .4772), (1.96, .475), (2.58, .4951)): test(abs(phi(0, a) - w) < 6e-5, f"正規分布表 {a}: {phi(0, a)}")
+    E("14-2", 0, Fr(72 - 60, 8)); E("14-2", 1, Fr(22 - 30, 4)); near = lambda k, a, b: test(abs(phi(a, b) - float((D["14-2"]["set"])[k]["ans"])) < 1.2e-4, f"14-2 {k + 1}")
+    near(2, 1.2, 9); near(3, -1.5, 1.5); near(4, -1, 2); near(5, -1, 1.5); E("14-2", 2, "0.1151"); E("14-2", 3, "0.8664"); E("14-2", 4, "0.8185"); E("14-2", 5, -1, 1.5, "0.7745"); E("14-2", 6, -2, 2, "0.9544"); test(round(phi(-2, 2) * 100) == 95, "14-2 本番")
+    E("14-3", 1, 50, Fr(20, 8)); E("14-3", 2, 2, "0.0228"); test(abs(phi(2, 9) - .0228) < 1e-4, "14-3 3"); E("14-3", 3, Fr(196, 100) * 14 / 7); iv("14-3", 4, 120, 25, 100); test([n for n in range(1, 500) if abs(2 * 1.96 * 10 / math.sqrt(n) - 3.92) < 1e-9] == [100], "14-3 6"); E("14-3", 5, 100); iv("14-3", 6, 50, 10, 400)
+    test(last(D["14-4"]["set"][0], "write") == ["1/5"], "14-4 1"); m, v = binom(900, Fr(1, 2)); E("14-4", 1, m, sp.sqrt(v)); E("14-4", 2, (480 - m) / 15); test(.02 < .05 and 2.3 < 2.58, "14-4 4、5")
+    m, v = binom(720, Fr(1, 6)); test(v == 100, "14-4 6"); E("14-4", 5, m, 10, (138 - m) / 10); test(abs(138 - 120) / 10 < 1.96 < (480 - 450) / 15, "14-4 判断"); E("14-4", 6, Fr(60 - 50, 5)); m, v = binom(64, Fr(1, 2)); test((40 - m) / sp.sqrt(v) == 2, "14-4 例題")
 
 #NEXT
 print(f"確かめた数 {count}、合わないもの {len(bad)}、目で確かめる式 {len(skipped)}"); [print(" ", m) for m in bad[:40]]
