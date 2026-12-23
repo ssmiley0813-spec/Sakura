@@ -122,9 +122,9 @@
   const byAngle = (B, C) => { const p = rim(B), q = rim(180 - C, 1, [1, 0]); return { A: meet([0, 0], p, [1, 0], q), B: [0, 0], C: [1, 0] }; };
   const cut = (t, m, n) => ({ ...t, D: div(t.B, t.C, m, n) });
   // 5-1 の図。af:fb と bd:dc から、3つの点を決める(d1 が m:n の n より外なら延長)
-  const ceva = (a, b, c, d) => { const A = [4, 6.4], B = [0, 0], C = [10, 0], F = div(A, B, a, b), D = div(B, C, c, d), P = meet(A, D, C, F); return { A, B, C, D, E: meet(B, P, C, A), F, P }; };
+  const ceva = (a, b, c, d) => { const A = [4, 6.4], B = [0, 0], C = [10, 0], F = div(A, B, a, b), D = div(B, C, c, d), P = meet(A, D, C, F); return { A, B, C, D, E: meet(B, P, C, A), F, p: P }; };
   const mene = (a, b, bc, cd) => { const A = [3.4, 6], B = [0, 0], C = [7, 0], F = div(A, B, a, b), D = [7 * (bc + cd) / bc, 0]; return { A, B, C, D, E: meet(F, D, C, A), F }; };
-  const CEVA = ["△ABC", "AD", "BE", "CF", "•P"], LC = { F: [-11, 5], D: [0, -12], E: [11, 5], P: [-13, 0], A: [0, 11], B: [-11, -4], C: [11, -4] };
+  const CEVA = ["△ABC", "AD", "BE", "CF", "•p"], LC = { F: [-11, 5], D: [0, -12], E: [11, 5], A: [0, 11], B: [-11, -4], C: [11, -4] };
   const MENE = ["△ABC", "CD:d", "FD:o"], LM = { F: [-11, 5], D: [11, -4], E: [8, 10], A: [0, 11], B: [-11, -4], C: [0, -12] };
   // 5-2 の図。円の上の点は、角で決める
   const ring = o => ({ o: [0, 0], ...Object.fromEntries(Object.entries(o).map(([k, d]) => [k, rim(d)])) });
@@ -401,7 +401,7 @@
             { ask: "$x>0$ だよ。", fill: "PT = [6]", tip: "2乗して 36 になる数だよ。", go: 2 }],
           write: [{ ask: "PT の長さを入れよう。", fill: "PT = [6]", tip: "PT²=PA×PB だよ。", go: 2 }],
           why: "$PT²=PA×PB=3×12=36$。PT>0 なので PT=6。" },
-        { q: "円の2つの弦 AB、CD が点 P で交わっている。PA=3、PB=8、CD=10 で、PC<PD のとき、PC の長さを求めよ。", card: "power", fig: power(cross(3, 8, 4, 6, 62), ["AB", "CD", "•P", "=PA 3", "=PB 8"], ["=PC x -", "=PD 10-x -"], ["PC:o", "@x = 4"], { pad: 14, lab: { P: [11, -9] } }), talk: ["ao", "分かっているのは CD 全体の長さだけ？ PC を $x$ とおけば、式が作れそう！"],
+        { q: "円の2つの弦 AB、CD が点 P で交わっている。PA=3、PB=8、CD=10 で、PC<PD のとき、PC の長さを求めよ。", card: "power", fig: power(cross(3, 8, 4, 6, 62), ["AB", "CD", "•P", "=PA 3", "=PB 8"], ["=PC x -", "=PD 10-x -"], ["PC:o", "@x = 4"], { pad: 14, lab: { P: [-9, -10] } }), talk: ["ao", "分かっているのは CD 全体の長さだけ？ PC を $x$ とおけば、式が作れそう！"],
           steps: [
             { ask: "PC=$x$ とすると、PD は？", pick: ["$10-x$", "$10+x$", "$10x$"], say: ["PC と PD を合わせて 10 だよ。", "全体の 10 から、PC の分を引こう。"], line: "$3×8=x(10-x)$", go: 1 },
             { ask: "整理すると、どんな2次方程式になる？", pick: ["$x²-10x+24=0$", "$x²+10x+24=0$", "$x²-10x-24=0$"], say: ["$24=10x-x²$ を、左に集めよう。", "$24=10x-x²$ の 24 は、もとから左にあるよ。"], line: "$(x-4)(x-6)=0$" },

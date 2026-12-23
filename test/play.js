@@ -7,6 +7,7 @@ await p.addInitScript(m=>{if(!localStorage.getItem("orbit-math-state"))localStor
 await p.goto(process.env.SITE||"file://"+require("path").resolve(__dirname,"../index.html"));await p.waitForTimeout(300);
 const [ci,li]=KEY.split("-").map(Number);await p.evaluate(ci=>go("planet",{ci},true),ci);await p.waitForTimeout(700);
 await p.evaluate(([ci,li])=>{startMission(ci,li)},[ci,li]);await p.waitForTimeout(200);
+const cut=async t=>{const ks=(await p.$$eval('.keys [data-key]',b=>b.map(x=>x.dataset.key))).filter(k=>k.length>1&&k!='clear'),o=[];while(t){const k=ks.find(k=>t.startsWith(k))||t[0];o.push(k);t=t.slice(k.length)}return o}; // ⁿ⁻¹ のように長いキーもある
 let shots=0,n=0,over=[];const shot=async t=>{if(SHOT)await p.screenshot({path:`/tmp/${SHOT}-${MODE}-${KEY}-${String(shots++).padStart(2,"0")}${t}.png`})};
 const D=await p.evaluate(k=>DRILLS[k],KEY);const probs=[...D.set,D.real];let k=0;
 for(let g=0;g<200;g++){ if(!await p.$(".scene"))break;
@@ -15,9 +16,9 @@ for(let g=0;g<200;g++){ if(!await p.$(".scene"))break;
    const o=await p.evaluate(()=>{const s=document.querySelector(".scene"),x=document.querySelector(".scene-box");const bad=[...x.querySelectorAll("button,p:not(.scene-live),.work-ex,.work-line")].filter(e=>e.offsetParent&&(e.scrollWidth>e.clientWidth+2||e.getBoundingClientRect().right>innerWidth+1)).map(e=>e.textContent.slice(0,40));return{sh:s.scrollHeight-innerHeight,sw:s.scrollWidth-innerWidth,bad}});
    if(o.sh>4||o.sw>0||o.bad.length)over.push(`${k+1}-${si+1}:${JSON.stringify(o)}`);
    if(s.pick){await p.click('.work [data-pick="0"]')}
-   else if(s.fill){const A=[...s.fill.matchAll(/\[([^\]]*)\]/g)].map(m=>m[1]);for(const [i,a] of A.entries()){await p.click(`[data-slot="${i}"]`);for(const c of a)await p.click(`.keys [data-key="${c}"]`)}if(SHOT)await shot("f");await p.click("[data-go]")}
+   else if(s.fill){const A=[...s.fill.matchAll(/\[([^\]]*)\]/g)].map(m=>m[1]);for(const [i,a] of A.entries()){await p.click(`[data-slot="${i}"]`);for(const c of await cut(a))await p.click(`.keys [data-key="${c}"]`)}if(SHOT)await shot("f");await p.click("[data-go]")}
    else if(s.parts){const seq=await p.evaluate(s=>{let f=null;(function go(u,t){if(f)return;if(u.length&&Judge.check(s.kind,s.ans,(s.lead||"")+t).ok){f=u;return}if(u.length<7)for(let i=0;i<s.parts.length;i++)if(!u.includes(i)&&u.length<7)go([...u,i],t+s.parts[i])})([],"");return f},s);for(const i of seq)await p.click(`[data-part="${i}"]`);if(SHOT)await shot("p");await p.click(".work [data-go]")}
-   else{for(const c of s.ans){const e=await p.$(`.keys [data-key="${c}"]`);if(!e)throw Error("キーがない "+c+" "+s.ans);await e.click()}if(SHOT)await shot("w");await p.click("[data-go]")}
+   else{for(const c of await cut(s.ans)){const e=await p.$(`.keys [data-key="${c}"]`);if(!e)throw Error("キーがない "+c+" "+s.ans);await e.click()}if(SHOT)await shot("w");await p.click("[data-go]")}
    n++;}
   k++;await p.waitForFunction(()=>!document.querySelector(".work"),null,{timeout:9000});if(SHOT){await p.waitForTimeout(300);await shot("done")}continue}
  if(await p.$(".scene-choice [data-pick]")){const i=k==0&&MODE==1?0:Math.min(1,await p.locator(".scene-choice [data-pick]").count()-1);await p.click(`.scene-choice [data-pick="${i}"]`);continue}
