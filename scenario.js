@@ -1,12 +1,12 @@
 /* ORBIT の物語データ。セリフを直すときは、このファイルだけを編集します。
    1行の形: ["話す人", "セリフ", "表情(省略可)"]
    話す人: ao / mio / roku / sigma / n(ナレーション)   表情: normal / smile / shock / serious
-   icon は会話の横に出す顔(-face の絵)がある人、full は全身の立ち絵、marker は「いまここ」の目印に使う絵。
+   icon は会話の横に出す顔(-face の絵)がある人、full は全身の立ち絵がある人。
    問題: { ask: ["問題", ["選択肢", ...], 正解の番号], ok: [正解のセリフ], ng: [まちがえたときのセリフ。このあと同じ問題にもどる] }
    入力: { input: "name" }(名前) / { input: "body" }(見た目)。セリフの {name} は主人公の名前、{me} は一人称に置きかわる。ao は主人公。
    選択肢: { choice: [["ボタンの文字", [そのあとのセリフ]], ...] }                        */
 const CAST = {
-  ao:    { name: "アオ", role: "宇宙飛行士", color: "#8fd8ff", icon: true, full: true, marker: "ao-v3-smile", faces: { normal: "ao-suit-normal", smile: "ao-suit-smile", shock: "ao-suit-shock", serious: "ao-suit-serious" }, bio: "この物語の主人公。猪突猛進の宇宙飛行士。思いついたら、もう走り出している。壁にぶつかっても、すぐ立ち上がってまた走る。合言葉は「全速前進！」" },
+  ao:    { name: "アオ", role: "宇宙飛行士", color: "#8fd8ff", icon: true, full: true, faces: { normal: "ao-suit-normal", smile: "ao-suit-smile", shock: "ao-suit-shock", serious: "ao-suit-serious" }, bio: "この物語の主人公。猪突猛進の宇宙飛行士。思いついたら、もう走り出している。壁にぶつかっても、すぐ立ち上がってまた走る。合言葉は「全速前進！」" },
   mio:   { name: "ミオ", role: "機関士", color: "#ffb27d", icon: true, full: true, faces: { normal: "mio-suit-normal", smile: "mio-suit-smile", shock: "mio-suit-shock" }, bio: "頼れる姉御肌の機関士。つっ走る{name}の後ろには、いつも工具箱をさげたミオがいる。{name}の思いつきを、数学で「できる」に変えるのが得意。" },
   roku:  { name: "ロク", role: "整備ロボット", color: "#8ff0c4", icon: true, faces: { normal: "roku-suit-normal", shock: "roku-suit-shock" }, bio: "いつもごきげんで能天気な整備ロボット。どんなピンチでも「ダイジョーブ、なんとかなりマス」と、ふわふわ浮いている。それでも記録だけは、なぜか正確。" },
   sigma: { name: "Σ", role: "正体不明の声", color: "#c9b8ff", faces: { normal: "sigma-normal", closed: "sigma-closed" }, bio: "通信に割りこんでくる謎の声。敵か味方かは、まだわからない。" }
@@ -14,12 +14,12 @@ const CAST = {
 
 /* 主人公。名前と見た目はプロローグで選び、「記録」の画面でも変えられる */
 const BODIES = {
-  girl: { label: "女の子", me: "あたし", marker: "ao-v3-smile", faces: CAST.ao.faces },
-  boy:  { label: "男の子", me: "オレ", marker: "boy-suit-smile-face", faces: { normal: "boy-suit-normal", smile: "boy-suit-smile", shock: "boy-suit-shock", serious: "boy-suit-serious" } }
+  girl: { label: "女の子", me: "あたし", faces: CAST.ao.faces },
+  boy:  { label: "男の子", me: "オレ", faces: { normal: "boy-suit-normal", smile: "boy-suit-smile", shock: "boy-suit-shock", serious: "boy-suit-serious" } }
 };
 let playerMe = "あたし";
 const cleanName = s => Array.from(String(s || "").normalize("NFC").replace(/[\p{C}\s]+/gu, " ").trim()).slice(0, 8).join("").trim() || "アオ";
-function applyPlayer(p) { const b = BODIES[p && p.body] || BODIES.girl; playerMe = b.me; Object.assign(CAST.ao, { name: cleanName(p && p.name), faces: b.faces, marker: b.marker }); }
+function applyPlayer(p) { const b = BODIES[p && p.body] || BODIES.girl; playerMe = b.me; Object.assign(CAST.ao, { name: cleanName(p && p.name), faces: b.faces }); }
 const say = s => s.replace(/\{(name|me)\}/g, (_, k) => k === "name" ? CAST.ao.name : playerMe);
 
 const SCENES = {

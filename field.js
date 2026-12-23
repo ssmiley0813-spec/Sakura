@@ -51,9 +51,9 @@ const Field = (() => {
     box(x, y, 24, 2, "#a58a6c"); box(x - 8, y - 2, 8, 9, "#8d8799"); box(x + 9, y - 1, 6, 6, "#a4764b"); line("#e8b83a", x - 18, y + 3, x - 4, y + 9, 2); line("#2b2140", x - 14, y + 5, x - 10, y + 7, 2);
     R("#6b4a36", x + 3, y - 12, 2, 12); R("#f4ead8", x - 3, y - 18, 14, 8); R("#d8495a", x + 3, y - 17, 2, 4); R("#d8495a", x + 3, y - 12, 2, 1);
   }
-  function ship(x, y, on, t) {
-    const f = Math.floor(t * 9) % 3; if (on) { R("#6de2ff", x - 22 - f * 2, y - 8, 8 + f * 2, 5); R("#fff", x - 17, y - 7, 4, 3); }
-    R("#2b2140", x - 15, y - 13, 31, 14); R("#e8ecff", x - 14, y - 12, 27, 12); R("#aeb6de", x - 14, y - 4, 27, 4); R("#cfd5f3", x - 7, y - 17, 14, 5); R("#ff8a3d", x - 14, y - 8, 5, 5); R("#6de2ff", x + 6, y - 10, 8, 5); R("#e8ecff", x + 13, y - 9, 5, 7); R("#a58bff", x - 1, y - 21, 2, 4); R("#5a4bb0", x - 17, y - 10, 3, 8);
+  function ship(x, y, on, t) { // (x, y) は船の下の真ん中。絵は assets/ship-s.png(46×24)
+    const f = Math.floor(t * 9) % 3; if (on) { R("#6de2ff", x - 27 - f * 2, y - 10, 7 + f * 2, 3); R("#fff", x - 23, y - 9, 4, 1); }
+    c.drawImage(sprite("ship-s"), Math.round(x - 23), Math.round(y - 23));
   }
   function deco(kind, x, y, p) {
     if (kind === "pine") { R("#5a3d2e", x - 1, y - 3, 2, 4); roof(x, y - 3, 6, 7, "#3f7c66"); roof(x, y - 8, 5, 7, "#559a7c"); }
@@ -100,20 +100,22 @@ const Field = (() => {
     if (ci === 1) for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) { c.globalAlpha = .28 - n * .055; R("#eef6f4", (i * 71 + r * 37 + t * (3 + r)) % (W + 90) - 80, 34 + r * 34, 74, 13); } c.globalAlpha = 1;
     if (ci === 4) for (let i = 0; i < 7; i++) { c.globalAlpha = .55; R("#ffffff", (i * 53 + t * 60) % (W + 40) - 30, 20 + i * 23, 20, 1); } c.globalAlpha = 1;
   }
-  /* 施設ひとつの大きな絵(96×72) */
-  function facility(ctx, ci, li, t, built) { c = ctx; const p = PLANETS[ci].pal; R(p.sky[1], 0, 0, 96, 72); R(p.sky[2], 0, 24, 96, 20); R(p.ground, 0, 44, 96, 28); R(p.ground2, 0, 60, 96, 12); if (built) { SHAPES[PLANETS[ci].missions[li].shape](48, 54, p.a, p.b, t); person(20, 67, "ao", t, p); person(74, 67, "mio", t + .3, p); } else lot(48, 54, t, true); }
-  /* 準備の問題を解いている間の作業場(320×92)。正解するたびに施設が組み上がる。good / bad は、最後に正解・不正解した時刻 */
-  function work(ctx, ci, li, t, w) {
-    c = ctx; const p = PLANETS[ci].pal, g = t - w.good, b = t - w.bad, x = 160 + (b < .5 ? Math.sin(t * 70) * 3 : 0), y = 66;
-    [p.sky[1], p.sky[2]].forEach((s, i) => R(s, 0, i * 28, W, 28)); R(p.ground, 0, 50, W, 42); R(p.ground2, 0, 76, W, 16); for (const q of [24, 62, 262, 300]) deco(p.deco, q, 58 + q % 3 * 5, p);
-    const from = (w.solved - (g < .8 ? 1 : 0)) / 4, f = from + (w.solved / 4 - from) * Math.min(1, g / .8);
-    box(x, y, 28, 2, "#a58a6c"); c.save(); c.beginPath(); c.rect(0, y + 16 - 64 * f, W, 100); c.clip(); SHAPES[PLANETS[ci].missions[li].shape](x, y, p.a, p.b, t); c.restore();
-    for (const q of [-31, 30]) R("#e8b83a", x + q, y - 44, 2, 50); for (const q of [-40, -24, -8]) R("#e8b83a", x - 31, y + q, 63, 1);
-    const swing = Math.abs(Math.sin(t * (g < .8 ? 16 : 5))), run = g < .8 ? Math.sin(g / .8 * Math.PI) * 10 : 0;
-    person(112 + run, 82 - run, "ao", b < .8 ? 0 : t, p); line("#6b4a36", 118 + run, 72 - run - swing * 6, 124 + run, 75 - run - swing * 9, 2); R("#5b6387", 123 + run, 70 - run - swing * 9, 6, 5);
-    person(212, 82, "mio", g < 1 ? t * 1.6 : 0, p, true); person(236, 66 + Math.sin(t * 2.4) * 3 - (g < .8 ? Math.sin(g * 12) * 5 : 0), "roku", 0, p);
-    if (g < .9) for (let k = 0; k < 9; k++) { const a = k * .7, r = 8 + g * 46; R(k % 2 ? "#ffd36d" : "#ffffff", x + Math.cos(a) * r, y - 24 + Math.sin(a) * r * .7, 3, 3); }
-    if (b < 1.2) for (let k = 0; k < 6; k++) { c.globalAlpha = 1 - b / 1.2; R(k % 2 ? "#8d8799" : "#c9c2d6", x - 20 + k * 8, y - 14 - b * 26 - k % 3 * 6, 9, 8); c.globalAlpha = 1; }
+  /* 任務の会話の背景(320×180)。step は正解した数で、1つ正解するたびに施設が組み上がり、4つで完成する。s / bad は正解・不正解からの秒数 */
+  function job(ctx, ci, li, t, { step = 0, s = 9, bad = 9 } = {}) {
+    c = ctx; const p = PLANETS[ci].pal, from = (step - (s < .8 ? 1 : 0)) / 4, f = from + (step / 4 - from) * Math.min(1, s / .8);
+    p.sky.forEach((k, i) => R(k, 0, i * 28, W, 28)); for (let i = 0; i < 40; i++) { c.globalAlpha = .5; R("#ffffff", (i * 97 + 13) % W, (i * 53 + i % 7 * 19) % 104, i % 6 ? 1 : 2, i % 6 ? 1 : 2); } c.globalAlpha = 1;
+    for (let i = 0; i < 9; i++) R(shade(p.side, .8), i * 42 - 14, 100 - (i * 5 % 4) * 7, 46, 40);
+    R(p.ground, 0, 110, W, 70); R(shade(p.ground, 1.12), 0, 110, W, 3); R(p.ground2, 0, 150, W, 30); for (let i = 0; i < 24; i++) R(shade(p.ground, i % 2 ? .88 : 1.1), i * 53 % W, 118 + i * 17 % 56, 10, 2);
+    c.save(); c.translate(160 + (bad < .5 ? Math.round(Math.sin(t * 70) * 3) : 0), 134); c.scale(2, 2);
+    for (const [x, y] of [[-66, -4], [-48, 5], [50, 5], [68, -4]]) deco(p.deco, x, y, p);
+    if (!step) lot(0, 0, t); else {
+      box(0, 0, 28, 2, "#a58a6c"); c.save(); c.beginPath(); c.rect(-80, 18 - 68 * f, 160, 100); c.clip(); SHAPES[PLANETS[ci].missions[li].shape](0, 0, p.a, p.b, t); c.restore();
+      if (step < 4) { for (const q of [-31, 30]) R("#e8b83a", q, -44, 2, 50); for (const q of [-40, -24, -8]) R("#e8b83a", -31, q, 63, 1); }
+    }
+    if (s < .9 && step) for (let k = 0; k < 9; k++) { const a = k * .7, r = 8 + s * 46; R(k % 2 ? "#ffd36d" : "#ffffff", Math.cos(a) * r, -24 + Math.sin(a) * r * .7, 3, 3); }
+    if (bad < 1.2) for (let k = 0; k < 6; k++) { c.globalAlpha = 1 - bad / 1.2; R(k % 2 ? "#8d8799" : "#c9c2d6", -20 + k * 8, -14 - bad * 26 - k % 3 * 6, 9, 8); c.globalAlpha = 1; }
+    c.restore();
+    if (ci === 1) for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) { c.globalAlpha = Math.max(0, .24 - step * .06); R("#eef6f4", (i * 71 + r * 37 + t * (3 + r)) % (W + 90) - 80, 40 + r * 30, 74, 13); } c.globalAlpha = 1;
   }
   const globes = {};
   function globe(ci) { // 惑星の球
@@ -132,13 +134,12 @@ const Field = (() => {
     disc(14, 160, 9, "#8a5c6e"); disc(12, 157, 5, "#b18392"); for (let q = .25; q < .8; q += .14) R("#ffd36d", 14 + 32 * q, 160 - 42 * q, 2, 2); // はじまりの星プリマ
     PLANETS.forEach((_, k) => { const [x, y] = MAP[k]; drawGlobe(c, k, x, y, k === here ? 22 : 18); });
     const [hx, hy] = MAP[5]; R("#e8ecff", hx - 4, hy - 8, 9, 22); R("#ff7d8e", hx - 4, hy - 2, 9, 4); R("#ff7d8e", hx - 4, hy + 7, 9, 4); R(all ? "#ffe27a" : "#6a73ad", hx - 3, hy - 15, 7, 7); if (all) { c.globalAlpha = .4; R("#fff0b0", hx - 22, hy - 13, 45, 3); c.globalAlpha = 1; }
-    const [x, y] = MAP[here]; ship(x, y - (here < 5 ? 25 : 22) + Math.round(Math.sin(t * 2) * 2), true, t);
+    const [x, y] = MAP[here]; ship(x, y - (here < 5 ? 22 : 20) + Math.round(Math.sin(t * 2) * 2), true, t);
   }
   function arrive(ctx, ci, t) { // 惑星に近づく場面
     c = ctx; ["#0b0f2c", "#10173d", "#16204e", "#1b295c"].forEach((s, i) => R(s, 0, i * 45, W, 45)); for (let i = 0; i < 90; i++) R("#dfe6ff", ((i * 97 + 13 - t * (4 + i % 5 * 3)) % W + W) % W, (i * 53 + i % 7 * 19) % H, i % 7 ? 1 : 2, 1);
     drawGlobe(c, ci, 214, 84, Math.round(48 + Math.min(t, 5) * 3)); ship(Math.min(108, 34 + t * 18), 88 + Math.sin(t * 1.5) * 3, true, t);
   }
-  function shipIcon(ctx) { c = ctx; ship(23, 22, true, 0); } // ロードマップの「いまここ」(42×24)
   const draw = { use: ctx => { c = ctx; }, R, shade, disc, line, person, deco }; // home.js が使う、描画の道具
-  return { draw, planet, facility, work, shipIcon, starmap, arrive, globe, LOTS, lotXY, MAP, W, H };
+  return { draw, planet, job, starmap, arrive, globe, LOTS, lotXY, MAP, W, H };
 })();

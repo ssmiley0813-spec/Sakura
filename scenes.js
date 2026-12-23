@@ -1,27 +1,13 @@
 /* 会話シーンの再生と背景のドット絵。セリフは scenario.js、画面の本体は app.js にあります。 */
 const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
-const imgSrc = name => `assets/${name}.png?v=20261223m`;
+const imgSrc = name => `assets/${name}.png?v=20261223o`;
 const faceName = (who, face) => CAST[who].faces[face] || CAST[who].faces.normal;
 const faceSrc = (who, face) => imgSrc(faceName(who, face));                                 // 立ち絵
 const iconSrc = (who, face) => imgSrc(faceName(who, face) + (CAST[who].icon ? "-face" : "")); // 会話の横に出す顔
-const markerSrc = () => imgSrc(CAST.ao.marker);                                             // 「いまここ」の目印
+const sprites = {}; // キャンバスに描く小さな絵
+const sprite = name => { if (!sprites[name]) { sprites[name] = new Image(); sprites[name].src = imgSrc(name); } return sprites[name]; };
 function talkRow([who, text, face]) {
   return `<div class="talk-row"><img src="${iconSrc(who, face)}" alt=""><div style="--who:${CAST[who].color}"><b>${safe(CAST[who].name)}</b><p>${safe(say(text))}</p></div></div>`;
-}
-// 会話を1行ずつ、文字を送りながら出す。箱をタップすると、その行をすぐ全部出す
-// follow を付けると、新しい行が見える位置まで画面を送る
-async function typeTalks(box, lines, done = () => {}, follow = false) {
-  for (const line of lines) {
-    if (!box.isConnected) return;
-    box.insertAdjacentHTML("beforeend", talkRow(line));
-    const row = box.lastElementChild, p = row.querySelector("p"), full = p.textContent; row.classList.add("typed"); p.style.minHeight = p.offsetHeight + "px";
-    if (follow) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) continue;
-    p.innerHTML = `<span class="sr"></span><span aria-hidden="true"></span>`; p.firstChild.textContent = full; row.classList.add("talking");
-    await new Promise(next => { let n = 0; const all = () => { clearInterval(id); p.lastChild.textContent = full; next(); }, id = setInterval(() => { n += 2; if (n >= full.length || !p.isConnected) return all(); p.lastChild.textContent = full.slice(0, n); }, 45); box.addEventListener("click", all, { once: true }); });
-    row.classList.remove("talking"); await new Promise(next => setTimeout(next, 220));
-  }
-  if (box.isConnected) done();
 }
 
 const Scene = (() => {
@@ -35,15 +21,10 @@ const Scene = (() => {
   function text(col, s, x, y, size = 10) { c.fillStyle = col; c.font = `700 ${size}px "Noto Sans JP", sans-serif`; c.fillText(s, x, y); }
   function sky(t, cols = ["#070b24", "#0c1438", "#141d4f", "#22285f"]) { cols.forEach((k, i) => R(k, 0, i * 45, W, 45)); stars.forEach(([x, y, k]) => { if ((Math.floor(t * 1.5) + k) % 5) R(k === 1 ? "#8fd8ff" : "#dfe6ff", x, y, k === 2 ? 2 : 1, k === 2 ? 2 : 1); }); }
   function fog(t, a = 1, base = 95) { for (let r = 0; r < 5; r++) for (let i = 0; i < 9; i++) { const x = ((i * 46 + r * 21 + t * (4 + r * 2)) % (W + 80)) - 60; c.globalAlpha = a * (.16 + r * .05); R(r % 2 ? "#8c7bd8" : "#5f78c9", x, base + r * 15 + Math.sin(i * 2 + r) * 5, 62, 15); } c.globalAlpha = 1; }
-  function ship(x, y, on, t) {
+  function ship(x, y, on, t) { // 絵は assets/ship-m.png(94×48)
     y += Math.round(Math.sin(t * 1.3) * 2);
-    R("#0a0e2c", x + 8, y + 4, 78, 26); R("#0a0e2c", x + 20, y - 4, 44, 40); R("#0a0e2c", x - 2, y + 9, 100, 15);
-    R("#aeb6de", x + 10, y + 6, 74, 22); R("#e8ecff", x + 10, y + 6, 74, 8); R("#7780b4", x + 10, y + 23, 74, 5);
-    R("#cfd5f3", x + 22, y - 2, 40, 9); R("#7780b4", x + 22, y + 28, 40, 6); R("#e8ecff", x + 84, y + 11, 12, 11);
-    R(on ? "#6de2ff" : "#27345f", x + 66, y + 9, 14, 7);
-    for (let i = 0; i < 4; i++) R(on ? "#ffd36d" : "#27345f", x + 18 + i * 11, y + 15, 6, 5);
-    R("#a58bff", x + 32, y - 12, 4, 10); R("#6de2ff", x + 27, y - 16, 14, 4);
-    R("#5a4bb0", x, y + 10, 10, 13); if (on) { const f = Math.floor(t * 9) % 3; R("#6de2ff", x - 14 - f * 4, y + 13, 14 + f * 4, 7); R("#ffffff", x - 7, y + 15, 7, 3); }
+    if (on) { const f = Math.floor(t * 9) % 3; R("#6de2ff", x - 12 - f * 4, y + 15, 16 + f * 4, 5); R("#ffffff", x - 5, y + 16, 8, 2); }
+    c.globalAlpha = 1; c.drawImage(sprite("ship-m"), Math.round(x), Math.round(y - 12));
   }
   function room(wall, dark, line) { R(wall, 0, 0, W, H); for (let x = 0; x < W; x += 40) R(dark, x, 0, 2, 132); R(dark, 0, 40, W, 2); R(line, 0, 130, W, 3); R(dark, 0, 133, W, 47); for (let x = -20; x < W; x += 34) R(wall, x, 146, 20, 3); }
   function panel(x, y, w, h, col = "#0a1230") { R("#6a73ad", x - 3, y - 3, w + 6, h + 6); R(col, x, y, w, h); }
@@ -121,23 +102,38 @@ const Scene = (() => {
     clear: t => { sky(t, ["#1b2a6b", "#3f4f9f", "#8a72b8", "#f0a68c"]); lighthouse(216, 54, t); R("#2a2a5e", 190, 76, 56, 6); R("#3d3c78", 198, 82, 40, 5); ship(Math.min(92, 10 + (calm.matches ? 9 : t) * 11), 62, true, t); fog(t * 2, Math.max(0, 1.2 - (calm.matches ? 9 : t) * .22), 70); }
   };
 
-  PLANETS.forEach((_, ci) => { BG["arrive" + ci] = t => Field.arrive(c, ci, t); BG["land" + ci] = t => Field.planet(c, ci, t, doneFlags(ci)); });
+  PLANETS.forEach((p, ci) => { BG["arrive" + ci] = t => Field.arrive(c, ci, t); BG["land" + ci] = t => Field.planet(c, ci, t, doneFlags(ci)); p.missions.forEach((_, li) => { BG[`job${ci}-${li}`] = (t, fx) => Field.job(c, ci, li, t, fx); }); });
 
   let box = null;
+  /* id は SCENES の名前か、同じ形の場面そのもの(任務は app.js が組み立てる)。quit があると、途中でやめるボタンが出て、「とばす」は次の問題まで進む。
+     場面の中には、セリフと入力のほかに { head: 上の見出し }、{ fig: [章, 任務] または null }、{ mark: 目印, do: 処理 } を置ける */
   function play(id) {
     if (box) return Promise.resolve();
-    const def = SCENES[id];
+    const def = typeof id === "string" ? SCENES[id] : id;
     return new Promise(resolve => {
       const back = document.activeElement;
-      box = document.createElement("dialog"); box.className = "scene"; box.setAttribute("aria-label", def.title);
-      box.innerHTML = `<div class="scene-frame"><div class="scene-head"><span>${def.title}</span><button class="scene-skip" type="button">とばす</button></div><div class="scene-stage"><canvas width="${W}" height="${H}" aria-hidden="true"></canvas><img class="scene-actor left" alt="" hidden><img class="scene-actor right" alt="" hidden></div><div class="scene-box"><b class="scene-name"></b><p class="scene-text" aria-hidden="true"></p><p class="scene-live" aria-live="polite"></p><div class="scene-choice"></div><button class="scene-next" type="button">つぎへ ▼</button></div></div>`;
+      box = document.createElement("dialog"); box.className = def.quit ? "scene mission" : "scene"; box.setAttribute("aria-label", def.title);
+      box.innerHTML = `<div class="scene-frame"><div class="scene-head"><span>${def.title}</span>${def.quit ? `<button class="scene-quit" type="button">${def.quit}</button>` : ""}<button class="scene-skip" type="button">${def.quit ? "会話をとばす" : "とばす"}</button></div><div class="scene-stage"><canvas width="${W}" height="${H}" aria-hidden="true"></canvas><img class="scene-actor left" alt="" hidden><img class="scene-actor right" alt="" hidden><div class="scene-fig" hidden></div></div><div class="scene-box"><img class="scene-face" alt="" hidden><b class="scene-name"></b><p class="scene-text" aria-hidden="true"></p><p class="scene-live" aria-live="polite"></p><div class="scene-choice"></div><button class="scene-next" type="button">つぎへ ▼</button></div></div>`;
       document.body.append(box); box.showModal();
       const q = s => box.querySelector(s), ctx = q("canvas").getContext("2d"), next = q(".scene-next");
       let queue = def.steps.flatMap(s => s.lines.map((l, i) => i ? { l } : { l, bg: s.bg })), bg = def.steps[0].bg, t0 = performance.now(), timer = 0, full = "", raf = 0, last = -1; const fx = { step: 0, at: -9e9, bad: -9e9 };
       const frame = now => { raf = requestAnimationFrame(frame); if (now - last < (calm.matches ? 500 : 50)) return; last = now; c = ctx; BG[bg](calm.matches ? 1.5 : (now - t0) / 1000, { step: fx.step, s: calm.matches ? 9 : (now - fx.at) / 1000, bad: calm.matches ? 9 : (now - fx.bad) / 1000 }); };
       raf = requestAnimationFrame(frame);
       const end = how => { cancelAnimationFrame(raf); clearInterval(timer); box.close(); box.remove(); box = null; if (back && back.isConnected) back.focus({ preventScroll: true }); resolve(how); };
+      // 選択肢を出して、選ばれた番号を then に渡す
+      const choose = (labels, then, cls = "") => {
+        clearInterval(timer); timer = 0; next.hidden = true; const slot = q(".scene-choice"); slot.className = "scene-choice " + cls;
+        slot.innerHTML = labels.map((o, i) => `<button type="button" data-pick="${i}">${safe(say(o))}</button>`).join(""); slot.querySelector("button").focus({ preventScroll: true });
+        slot.onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; e.stopPropagation(); slot.innerHTML = ""; slot.onclick = null; next.hidden = false; next.focus({ preventScroll: true }); then(Number(b.dataset.pick)); show(); };
+      };
+      // 会話ではない項目(見出し、図、処理)を行う
+      const run = l => {
+        if (l.head) q(".scene-head span").textContent = l.head;
+        if (l.fig !== undefined) { const f = q(".scene-fig"); f.hidden = !l.fig; f.innerHTML = l.fig ? Fig.html(...l.fig) : ""; box.classList.toggle("has-fig", !!l.fig); }
+        if (l.do) l.do(fx);
+      };
       const show = () => {
+        while (queue.length && (queue[0].l.head || queue[0].l.fig !== undefined || queue[0].l.mark)) run(queue.shift().l);
         const item = queue.shift(); if (!item) return end();
         q(".scene-box").classList.remove("asking");
         if (item.bg && item.bg !== bg) { bg = item.bg; t0 = performance.now(); box.querySelectorAll(".scene-actor").forEach(a => a.hidden = true); }
@@ -153,27 +149,37 @@ const Scene = (() => {
           }
           return;
         }
-        if (item.l.ask) { // 会話の途中の問題。まちがえたら、会話のあとにもう一度きく
-          const [ask, opts, right] = item.l.ask; clearInterval(timer); timer = 0; next.hidden = true; q(".scene-box").classList.add("asking"); q(".scene-box").classList.remove("narration"); q(".scene-box").style.setProperty("--who", "#ffd36d");
-          box.querySelectorAll(".scene-actor").forEach(a => a.classList.add("on"));
-          q(".scene-name").textContent = "問題"; q(".scene-text").textContent = ask; q(".scene-live").textContent = "問題。" + ask;
-          q(".scene-choice").innerHTML = opts.map((o, i) => `<button type="button" data-pick="${i}">${o}</button>`).join(""); q(".scene-choice button").focus();
-          q(".scene-choice").onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; e.stopPropagation(); const ok = Number(b.dataset.pick) === right; if (ok) { fx.step++; fx.at = performance.now(); } else fx.bad = performance.now(); queue = (ok ? item.l.ok : [...item.l.ng, item.l]).map(l => ({ l })).concat(queue); q(".scene-choice").innerHTML = ""; next.hidden = false; next.focus(); show(); };
+        if (item.l.ask) { // 会話の途中の問題。まちがえたら、会話のあとにもう一度きく。ok と ng は、選んだ番号とまちがえた回数を受けとる関数でもよい
+          const [ask, opts, right] = item.l.ask, lines = (x, i) => typeof x === "function" ? x(i, item.l.miss) : x;
+          q(".scene-box").classList.add("asking"); q(".scene-box").classList.remove("narration"); q(".scene-box").style.setProperty("--who", "#ffd36d");
+          box.querySelectorAll(".scene-actor").forEach(a => a.classList.add("on")); q(".scene-face").hidden = true;
+          q(".scene-name").textContent = "問題"; q(".scene-text").style.minHeight = ""; q(".scene-text").textContent = ask; q(".scene-live").textContent = "問題。" + ask;
+          choose(opts, i => {
+            const ok = i === right; if (ok) { fx.step++; fx.at = performance.now(); } else { fx.bad = performance.now(); item.l.miss = (item.l.miss || 0) + 1; }
+            queue = (ok ? lines(item.l.ok, i) : [...lines(item.l.ng, i), item.l]).map(l => ({ l })).concat(queue); if (item.l.pick) item.l.pick(i, box);
+          }, opts.length > 3 ? (opts.some(o => [...o].length > 11) ? "four long" : "four") : "");
           return;
         }
-        if (item.l.choice) { next.hidden = true; q(".scene-choice").innerHTML = item.l.choice.map((o, i) => `<button type="button" data-pick="${i}">${o[0]}</button>`).join(""); q(".scene-choice button").focus(); q(".scene-choice").onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; e.stopPropagation(); queue = item.l.choice[b.dataset.pick][1].map(l => ({ l })).concat(queue); q(".scene-choice").innerHTML = ""; next.hidden = false; next.focus(); show(); }; return; }
+        if (item.l.choice) return choose(item.l.choice.map(o => o[0]), i => { const [, lines, mark] = item.l.choice[i]; if (mark) queue = queue.slice(queue.findIndex(x => x.l.mark === mark)); queue = lines.map(l => ({ l })).concat(queue); });
         const [who, raw, face] = item.l, cast = CAST[who], s = say(raw); full = s;
         q(".scene-name").textContent = cast ? cast.name : ""; q(".scene-box").classList.toggle("narration", !cast); q(".scene-box").style.setProperty("--who", cast ? cast.color : "#eaf3ff");
         box.querySelectorAll(".scene-actor").forEach(a => a.classList.remove("on"));
         if (cast) { const a = q(who === "ao" || who === "sigma" ? ".left" : ".right"); a.src = faceSrc(who, face); a.classList.toggle("full", !!cast.full); a.hidden = false; a.classList.add("on"); }
+        q(".scene-face").hidden = !cast; if (cast) q(".scene-face").src = iconSrc(who, face);
         q(".scene-live").textContent = (cast ? cast.name + "。" : "") + s;
-        const el = q(".scene-text"); clearInterval(timer); timer = 0;
+        const el = q(".scene-text"); clearInterval(timer); timer = 0; el.style.minHeight = ""; el.textContent = s; el.style.minHeight = el.offsetHeight + "px"; // 文字を送る間に箱の高さが変わらないようにする
         if (calm.matches) { el.textContent = s; return; }
         let n = 0; el.textContent = ""; timer = setInterval(() => { el.textContent = s.slice(0, ++n); if (n >= s.length) { clearInterval(timer); timer = 0; } }, 28);
       };
       const advance = () => { if (next.hidden) return; if (timer) { clearInterval(timer); timer = 0; q(".scene-text").textContent = full; } else show(); };
-      q(".scene-frame").addEventListener("click", e => { if (!e.target.closest(".scene-skip, .scene-choice")) advance(); });
-      const skip = () => { const k = queue.findIndex(i => i.l.input); if (q(".name-form") || q("[data-body]")) return; if (k < 0) return end("skip"); queue = queue.slice(Math.max(0, k - 1)); bg = "wake"; t0 = performance.now() - 5000; show(); }; // 名前と見た目の入力だけは飛ばさない
+      q(".scene-frame").addEventListener("click", e => { if (!e.target.closest(".scene-skip, .scene-quit, .scene-choice")) advance(); });
+      const skip = () => {
+        if (q(".name-form") || q("[data-body]") || (def.quit && q("[data-pick]"))) return;
+        const k = queue.findIndex(i => i.l.input || (def.quit && (i.l.ask || i.l.choice)));
+        if (def.quit) { queue = (k < 0 ? queue : queue.slice(0, k)).filter(i => !Array.isArray(i.l)).concat(k < 0 ? [] : queue.slice(k)); return show(); } // 任務では、次の問題まで進む
+        if (k < 0) return end("skip"); queue = queue.slice(Math.max(0, k - 1)); bg = "wake"; t0 = performance.now() - 5000; show(); // 名前と見た目の入力だけは飛ばさない
+      };
+      if (def.quit) q(".scene-quit").addEventListener("click", () => end("quit"));
       q(".scene-skip").addEventListener("click", skip); box.addEventListener("cancel", e => { e.preventDefault(); skip(); });
       show(); next.focus();
     });
@@ -183,3 +189,4 @@ const Scene = (() => {
 })();
 // 表情の切り替えで画像がちらつかないよう、先に読み込んでおく
 Object.entries(CAST).forEach(([id, p]) => Object.keys(p.faces).forEach(f => { new Image().src = faceSrc(id, f); }));
+["ship-s", "ship-m"].forEach(sprite);

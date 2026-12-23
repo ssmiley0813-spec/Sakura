@@ -45,7 +45,7 @@ const SHOPS = [
 const Home = (() => {
   const W = 272, H = 184, N = 7, WALL = 48, INK = "#2b2140", COIN_PER_XP = 10, SHARD = 100, REVIEW = 20, REVIEW_MAX = 3;
   const STARTER = [
-    { id: "bunk", kind: "floor", w: 2, name: "寝だな", text: "はじめから船にあるベッド。" },
+    { id: "bunk", kind: "floor", w: 2, name: "船のベッド", text: "はじめから船にあるベッド。" },
     { id: "toolbox", kind: "floor", name: "ミオの工具箱", text: "オレンジ色の、頼れる工具箱。" },
     { id: "table", kind: "floor", name: "丸テーブル", text: "作戦会議とおやつの場所。" }
   ];
@@ -70,12 +70,13 @@ const Home = (() => {
   const coins = () => Math.max(0, state.xp * COIN_PER_XP + shards() * SHARD + data().extra - data().own.reduce((n, id) => n + ITEMS[id].price, 0));
   const yen = n => `${n.toLocaleString("ja-JP")}コイン`;
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-  /* 任務を解いたときのコイン。初めてなら経験値の分、2回目からは1日3つの任務まで復習の分 */
+  /* 任務を解いたときのコイン。初めてなら経験値の分、2回目からは1日3つの任務まで復習の分。もらった額を言葉で返す */
   function reward(ci, li, first) {
     const h = data(), key = `${ci}-${li}`; if (h.rev?.day !== today()) h.rev = { day: today(), ids: [], fresh: [] };
-    if (first) { h.rev.fresh.push(key); const bonus = chapterDone(ci) ? SHARD : 0; save(); return showToast(`+${yen(10 * COIN_PER_XP + bonus)}！${bonus ? "（惑星ぜんぶ解決のお礼つき）" : ""} お店で使えます`); }
-    if (h.rev.ids.includes(key) || h.rev.fresh.includes(key) || h.rev.ids.length >= REVIEW_MAX) return;
-    h.rev.ids.push(key); h.extra += REVIEW; save(); showToast(`復習のお礼 +${yen(REVIEW)}（今日 ${h.rev.ids.length}/${REVIEW_MAX}）`);
+    if (first) h.rev.fresh.push(key);
+    else if (h.rev.ids.includes(key) || h.rev.fresh.includes(key) || h.rev.ids.length >= REVIEW_MAX) return "";
+    else { h.rev.ids.push(key); h.extra += REVIEW; }
+    save(); return yen(!first ? REVIEW : 10 * COIN_PER_XP) + (first && chapterDone(ci) ? `、惑星ぜんぶ解決のお礼 ${yen(SHARD)}` : "");
   }
 
   /* ===== 置ける場所 ===== */
@@ -140,7 +141,7 @@ const Home = (() => {
     table: (k, t) => { k.dot(.5, .5, 1, 5, "#6b5f8c"); k.px(.5, .5, 0, 4, 10, "#8a7fb0"); const [x, y] = k.p(.5, .5, 11); for (let d = -14; d <= 14; d++) { const q = Math.round(Math.sqrt(196 - d * d) / 2); R(INK, x + d, y - q - 1, 1, q * 2 + 5); R("#c9bfe0", x + d, y - q + 2, 1, q * 2 + 1); R("#f6f0ff", x + d, y - q, 1, q * 2); } R("#ff8a3d", x - 6, y - 5, 5, 5); R("#fff", x - 5, y - 5, 3, 1); R("#ffd36d", x + 2, y - 1, 6, 3); },
     teapot: (k, t) => { k.box(.12, .12, .88, .88, 0, 9, "#8a5535", "#d9a066"); const [x, y] = k.p(.5, .5, 9); R(INK, x - 7, y - 15, 14, 17); R("#e8743b", x - 6, y - 14, 12, 14); R("#ffb27d", x - 5, y - 13, 3, 11); R("#ffd36d", x - 6, y - 6, 12, 2); R(INK, x + 6, y - 9, 6, 3); R("#ffd36d", x - 2, y - 18, 4, 4); for (let n = 0; n < 3; n++) { const q = (t * .6 + n / 3) % 1; c.globalAlpha = .8 * (1 - q); R("#fff", x + 8 + wave(t, 2, n) * 2, y - 12 - q * 20, 4, 4); c.globalAlpha = 1; } },
     blockshelf: k => { k.box(.05, .1, .95, .55, 0, 32, "#a4663c"); k.face(.55, .12, 2, .88, 15, "#5a3426"); k.face(.55, .12, 18, .88, 30, "#5a3426"); k.face(.55, .16, 18, .5, 29, "#6db7ff"); k.face(.55, .56, 18, .66, 29, "#71d99a"); k.face(.55, .72, 18, .82, 29, "#71d99a"); [.16, .32, .48, .64].forEach(u => k.face(.55, u, 2, u + .12, 6, "#ffd36d")); k.face(.55, .16, 7, .3, 14, "#71d99a"); },
-    stove: (k, t) => { k.box(.62, .15, .82, .35, 18, 40, "#5a4a66"); k.box(.1, .1, .9, .9, 0, 20, "#7d4a3a", "#a8684a"); k.face(.9, .2, 4, .8, 16, INK); k.face(.9, .26, 5, .74, 14, "#ff7a2b"); const f = Math.floor(t * 7) % 3; k.face(.9, .34, 5, .64, 8 + f, "#ffd36d"); k.face(.9, .44, 5, .55, 7 + f, "#fff6d6"); const [x, y] = k.p(.5, 1, 6); glow(x, y, 13 + f, "#ff9b4a", .16); },
+    stove: (k, t) => { k.box(.62, .15, .82, .35, 18, 40, "#5a4a66"); k.box(.1, .1, .9, .9, 0, 20, "#7d4a3a", "#a8684a"); k.face(.9, .2, 4, .8, 16, INK); k.face(.9, .26, 5, .74, 14, "#ff7a2b"); const f = Math.floor(t * 7) % 3; k.face(.9, .34, 5, .64, 8 + f, "#ffd36d"); k.face(.9, .44, 5, .55, 7 + f, "#fff6d6"); const [x, y] = k.p(.5, 1, 6); glow(x, y, 9 + f, "#ffb050", .2); },
     robot: (k, t) => { const y0 = Math.abs(wave(t, 3)) * 2; k.box(.2, .25, .8, .75, 1, 6, "#4a4468"); k.box(.22, .27, .78, .73, 6 + y0, 18 + y0, "#ffd36d"); k.face(.73, .32, 10 + y0, .68, 16 + y0, "#14234a"); const on = Math.floor(t * 1.5) % 5 ? 3 : 1; [.4, .56].forEach(u => k.face(.73, u, 12 + y0, u + .06, 12 + on + y0, "#5ff2ff")); k.px(.5, .5, 18 + y0, 2, 6, INK); k.dot(.5, .5, 25 + y0, 2, "#ff7d5e"); },
     mistlamp: (k, t) => { k.box(.3, .3, .7, .7, 0, 3, "#46605a"); k.px(.5, .5, 3, 3, 24, "#46605a"); const [x, y] = k.p(.5, .5, 32); glow(x, y, 15 + Math.round(wave(t, 1.6)), "#fff3b0", .2); disc(Math.round(x), Math.round(y), 7, INK); disc(Math.round(x), Math.round(y), 6, "#fff0b0"); R("#fff", x - 3, y - 4, 3, 3); },
     pine: k => { pot(k, "#6f63c9"); const [x, y] = k.p(.5, .5, 8); R("#5a3d2e", x - 1, y - 5, 3, 6); [[11, 4], [9, 11], [6, 18]].forEach(([w, z], n) => { for (let q = 0; q < 9; q++) { const s = Math.round(w * (1 - q / 9)); R(n % 2 ? "#3f7c66" : "#4b8d74", x - s, y - z - q, s * 2 + 1, 1); R("#2f6350", x + 1, y - z - q, s, 1); } }); R("#ffe27a", x - 1, y - 30, 3, 3); },
@@ -184,7 +185,7 @@ const Home = (() => {
     const [col, mark] = (tileOf[id] || tileOf[""])(i, j); poly(col, [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]); const [x, y] = P(i + .5, j + .5);
     if (id === "sand") { if ((i * 5 + j * 3) % 4 === 0) R(mark, x - 5, y, 5, 1); if ((i * 7 + j * 5) % 11 === 0) { R("#ff8fa8", x + 3, y + 1, 3, 2); R("#fff", x + 4, y, 1, 1); } }
     else if (id === "crystaltile") { line(mark, ...P(i + .2, j + .25), ...P(i + .2, j + .75), 1); if ((Math.floor(t * 2) + i * 3 + j) % 7 === 0) R("#fff", x, y, 2, 1); }
-    else { line(mark, ...P(i, j), ...P(i + 1, j), 1); line(mark, ...P(i, j), ...P(i, j + 1), 1); R(mark, x - 14, y, 2, 1); R(mark, x + 12, y, 2, 1); }
+    else { R(mark, x - 9, y, 2, 1); R(mark, x + 8, y, 2, 1); R(shade(col, 1.08), x - 3, y - 3, 6, 1); }
   }
   const drawItem = (id, i, j, turn, t) => (ITEMS[id].kind === "rug" ? RUG : ART)[id](kit(i, j, turn), t);
 
