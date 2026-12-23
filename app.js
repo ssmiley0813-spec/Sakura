@@ -1,10 +1,6 @@
 /* 画面の本体。画面は1つずつ切り替わります: title(タイトル) → home(船内) → map(星図) → planet(惑星) 。任務は、会話の画面(Scene)で進みます。
-   ほかに shop(お店) lab(ラボ) quest(探究) log(記録)。船内とお店は home.js、会話シーンは scenes.js、惑星の絵は field.js、惑星と任務の中身は planets.js。 */
-const STORAGE_KEY = "orbit-math-state";
-const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || { done: [], xp: 0, log: [] };
-if (state.story !== 3) { // 導入が変わった版。古い導入だけ見ていない扱いにする(修了、XP、ほかの場面は残す)
-  state.scenes = state.story === 2 ? (state.scenes || []).filter(id => id !== "prologue" && id !== "tutorial") : []; state.story = 3;
-}
+   ほかに shop(お店) lab(ラボ) quest(探究) log(記録) save(セーブデータ)。船内とお店は home.js、会話シーンは scenes.js、惑星の絵は field.js、惑星と任務の中身は planets.js。 */
+const state = Save.first(); // いま遊んでいるセーブデータ。切り替えると中身が入れ替わる(save.js)
 applyPlayer(state.player);
 function setPlayer(p) { state.player = { body: "girl", ...state.player, ...p }; state.player.name = cleanName(state.player.name); applyPlayer(state.player); save(); }
 const bodyButtons = () => Object.entries(BODIES).map(([id, b]) => `<button type="button" class="body-pick ${state.player?.body === id ? "active" : ""}" data-body="${id}" aria-pressed="${state.player?.body === id}"><img src="${imgSrc(b.faces.normal)}" alt=""><span>${b.label}</span></button>`).join("");
@@ -27,8 +23,8 @@ const shards = () => chapters.filter((_, ci) => chapterDone(ci)).length;
 const seen = id => state.scenes.includes(id);
 const esc = text => text.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[m]));
 const RANKS = [[0, "見習い隊員"], [50, "探査員"], [100, "上級探査員"], [160, "副隊長"], [220, "伝説の航海士"]];
-const rank = () => RANKS.filter(([xp]) => state.xp >= xp).pop()[1];
-function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { showToast("この端末では学習記録を保存できません"); } }
+const rank = (xp = state.xp) => RANKS.filter(([need]) => xp >= need).pop()[1];
+function save() { if (!Save.write()) showToast("この端末では学習記録を保存できません"); }
 function showToast(text) { toast.textContent = text; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 2800); }
 
 function sceneOpen(id) { if (["prologue", "tutorial", "depart"].includes(id)) return true; if (id === "ending") return allDone(); const ci = Number(id.slice(-1)); return id.startsWith("open") ? seen(id) || doneCount(ci) > 0 : chapterDone(ci); }
@@ -83,7 +79,7 @@ function roadTemplate() {
 const NAV = [["home", "船内"], ["map", "星図"], ["planet", "惑星"], ["lab", "ラボ"], ["quest", "探究"], ["log", "記録"]];
 function renderFrame() {
   app.dataset.screen = screen; Sound.screen(screen, params.ci);
-  const names = { title: "", home: "船内", shop: "お店", map: "星図", planet: `惑星${PLANETS[here()].name}`, lab: "ラボ", quest: "探究", log: "記録" };
+  const names = { title: "", home: "船内", shop: "お店", map: "星図", planet: `惑星${PLANETS[here()].name}`, lab: "ラボ", quest: "探究", log: "記録", save: "セーブデータ" };
   document.querySelector("#screenName").textContent = names[screen];
   document.querySelector("#rankLabel").textContent = rank();
   document.querySelector("#xpLabel").textContent = `${state.xp} XP`;
@@ -94,8 +90,7 @@ function renderFrame() {
 
 /* ===== 各画面 ===== */
 function titleTemplate() {
-  const fresh = !state.done.length && !state.player;
-  return `<div class="title-screen">${Sound.buttons()}<canvas width="320" height="180" data-anim="title" aria-hidden="true"></canvas><div class="title-copy"><h1>ORBIT MATH I</h1><p>5つの惑星をめぐる、数学Iの宇宙探索</p><button class="btn big" id="startGame">${fresh ? "探索をはじめる" : "つづきから"}</button>${fresh ? "" : `<p class="title-save">${state.player ? esc(CAST.ao.name) + "　" : ""}惑星${PLANETS[here()].name}　解決 ${state.done.length}/${totalLessons()}　${rank()}</p>`}</div></div>`;
+  return `<div class="title-screen">${Sound.buttons()}<canvas width="320" height="180" data-anim="title" aria-hidden="true"></canvas><div class="title-copy"><h1>ORBIT MATH I</h1><p>5つの惑星をめぐる、数学Iの宇宙探索</p>${Save.title()}</div></div>`;
 }
 function mapTemplate() {
   const ci = params.pick ?? here(), p = PLANETS[ci], next = nextPlanet(), st = chapterDone(ci) ? "解決ずみ" : ci === next ? "次の目的地" : doneCount(ci) ? "探索中" : "未探索";
@@ -132,11 +127,11 @@ function logTemplate() {
   ${Sound.panel()}
   <section class="win"><h2 class="win-head">航海日誌<span class="tag">${ids.filter(sceneOpen).length}/${ids.length}話</span></h2><div class="win-body scene-grid">${ids.map(id => sceneOpen(id) ? `<button class="scene-card" data-scene="${id}"><canvas width="320" height="180" data-still="${id}" aria-hidden="true"></canvas><span>${SCENES[id].title}</span></button>` : `<div class="scene-card locked"><div class="scene-lock">？</div><span>物語を進めるとひらく</span></div>`).join("")}</div></section>
   <section class="win"><h2 class="win-head">ORBIT の乗員</h2><div class="win-body crew-grid">${Object.entries(CAST).map(([id, p]) => { const core = id === "sigma" && met; return `<article class="crew ${id === "sigma" && !met ? "unknown" : ""}"><img class="${p.full ? "full" : ""}" src="${faceSrc(id)}" alt=""><div><h3>${esc(p.name)}<small>${core ? "航法コア" : p.role}</small></h3><p>${core ? "ORBIT そのもの。衝突を防ぐために船を止め、理由を確かめられる人を412日間待っていた。" : esc(say(p.bio))}</p></div></article>`; }).join("")}</div></section>
-  <button class="btn sub" id="resetProgress">学習記録をリセット</button></div>`;
+  ${Save.panel()}</div>`;
 }
 
 function render() {
-  view.innerHTML = { title: titleTemplate, home: Home.homeTemplate, shop: Home.shopTemplate, map: mapTemplate, planet: planetTemplate, lab: labTemplate, quest: questTemplate, log: logTemplate }[screen]();
+  view.innerHTML = { title: titleTemplate, home: Home.homeTemplate, shop: Home.shopTemplate, map: mapTemplate, planet: planetTemplate, lab: labTemplate, quest: questTemplate, log: logTemplate, save: Save.template }[screen]();
   renderFrame();
   document.querySelectorAll("canvas[data-globe]").forEach(x => x.getContext("2d").drawImage(Field.globe(Number(x.dataset.globe)), 0, 0));
   view.querySelectorAll("canvas[data-still]").forEach(x => Scene.still(x, x.dataset.still));
@@ -200,12 +195,10 @@ requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (docu
 /* 操作はすべてここで受ける */
 app.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || busy) return; const d = b.dataset;
-  if (Home.click(d)) return;
+  if (Save.click(d) || Home.click(d)) return;
   if (d.coach !== undefined) return coach(Number(d.coach));
   if (d.body) { view.querySelectorAll("[data-body]").forEach(x => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", x === b); }); return; }
   if (b.id === "saveProfile") { setPlayer({ name: view.querySelector("#playerName").value, body: view.querySelector(".body-pick.active")?.dataset.body || "girl" }); render(); return showToast(`${CAST.ao.name}の設定を保存しました`); }
-  if (b.id === "startGame") return start();
-  if (b.id === "resetProgress") { if (confirm("学習記録をリセットしますか？ コインと船内の品物も消えます。")) { localStorage.removeItem(STORAGE_KEY); location.reload(); } return; }
   if (d.nav) return go(d.nav, d.nav === "planet" ? { ci: here() } : d.nav === "map" ? { pick: nextPlanet() } : {});
   if (d.road !== undefined) return go("map", { pick: Number(d.road) });
   if (d.pick !== undefined) { params.pick = Number(d.pick); render(); view.querySelector(`[data-pick="${d.pick}"]`).focus({ preventScroll: true }); return; }

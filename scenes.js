@@ -1,6 +1,6 @@
 /* 会話シーンの再生と背景のドット絵。セリフは scenario.js、画面の本体は app.js にあります。 */
 const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
-const imgSrc = name => `assets/${name}.png?v=20261223p`;
+const imgSrc = name => `assets/${name}.png?v=20261223q`;
 const faceName = (who, face) => CAST[who].faces[face] || CAST[who].faces.normal;
 const faceSrc = (who, face) => imgSrc(faceName(who, face));                                 // 立ち絵
 const iconSrc = (who, face) => imgSrc(faceName(who, face) + (CAST[who].icon ? "-face" : "")); // 会話の横に出す顔
