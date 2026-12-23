@@ -22,6 +22,8 @@
 - course-b.js(数学B): 数学Aと同じ書き方
 - home.js: 船内ホーム、お店、品物(SHOPS)、コインの計算 / home.css: その見た目
 - math.js / math.css: 数式の表示。問題、選択肢、セリフの中の `$...$` が、教科書と同じ形の分数、ルート、指数になる。書き方は math.js の先頭
+- formulas.js / formulas.css: 「公式ヒント」のボタンと画面、公式集。カードの書き方は formulas.js の先頭。まちがえたときのミオのひとこと(talks.js の HINT)とは別のもの
+- formulas-1.js(中学の復習と数学Ⅰ) / formulas-a.js / formulas-2.js / formulas-b.js: 公式カードの中身と、任務ごとのカードの一覧 / formula-figs.js: カードの図 / test/formulas.test.js: 式と例の検算(node test/formulas.test.js)
 - lessons.js: 5章・25ステージと、準備の1問目
 - quiz.js: 準備の2・3問目
 - planets.js: 惑星、25の任務の依頼、その数学が必要な理由、本番の問題

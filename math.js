@@ -72,10 +72,12 @@ const MathText = (() => {
   }
   const show = row => row.map((n, k) => one(n, row[k - 1])).join("");
   // 長い式は、= や ⇔ などの前で折り返せるようにする
-  function lines(row) {
+  function lines(row, tail) {
+    if (row.length < 9 && !row.some(n => ["frac", "sum", "int", "paren"].includes(n.t))) return `<span class="m-part">${show(row)}${tail}</span>`; // 短い式は折り返さない
     const parts = [[]]; let depth = 0;
-    row.forEach((n, k) => { if (n.t === "ch") { if ("([{".includes(n.v)) depth++; if (")]}".includes(n.v)) depth--; } if (k && !depth && n.t === "ch" && "=≦≧<>≒→⇔⇒".includes(n.v)) parts.push([]); parts.at(-1).push([n, row[k - 1]]); if (!depth && n.t === "ch" && n.v === "、") parts.push([]); });
-    return parts.filter(p => p.length).map(p => `<span class="m-part">${p.map(([n, prev]) => one(n, prev)).join("")}</span>`).join("<wbr>");
+    row.forEach((n, k) => { if (n.t === "ch") { if ("([{".includes(n.v)) depth++; if (")]}".includes(n.v)) depth--; } if (k && !depth && n.t === "ch" && ("=≦≧<>≒→⇔⇒".includes(n.v) || (n.v === "+" && parts.at(-1).length > 9 && row.length > 28))) parts.push([]); // とても長い式だけ、+ の前でも折り返せる
+       parts.at(-1).push([n, row[k - 1]]); if (!depth && n.t === "ch" && n.v === "、") parts.push([]); });
+    return parts.filter(p => p.length).map((p, k, all) => `<span class="m-part">${p.map(([n, prev]) => one(n, prev)).join("")}${k === all.length - 1 ? tail : ""}</span>`).join("<wbr>");
   }
 
   /* ===== 読み上げ ===== */
@@ -103,8 +105,9 @@ const MathText = (() => {
   }
 
   const split = text => text.split("$"); // 奇数番目が数式
-  const formula = src => { const row = parse(src); return `<span class="math" role="img" aria-label="${esc(tell(row))}">${lines(row)}</span>`; };
-  const html = text => split(text).map((s, k) => k % 2 ? formula(s) : esc(s)).join("");
+  const formula = (src, tail) => { const row = parse(src); if (tail) tail = `<span class="m-tail">${tail}</span>`; return `<span class="math" role="img" aria-label="${esc(tell(row))}">${lines(row, tail)}</span>`; };
+  const STOP = /^[、。」)]+/; // 式のすぐ後の 、や 。が、次の行の頭に来ないように、式の最後につなげる
+  const html = text => split(text).map((s, k, all) => k % 2 ? formula(s, STOP.exec(all[k + 1] || "")?.[0] || "") : esc(k ? s.replace(STOP, "") : s)).join("");
   const read = text => split(text).map((s, k) => k % 2 ? tell(parse(s)) : s).join("");
   return { html, read, parse };
 })();
