@@ -111,7 +111,7 @@ const Sound = (() => {
     }, 120);
   }
   const planetTune = ci => TUNES[`planet${ci}`] ? `planet${ci}` : `planet${(Number(ci) || 0) % 5}`; // 曲のない惑星が増えても、今ある曲をじゅんばんに使う
-  function screen(name, ci) { base = name === "planet" ? [planetTune(ci)] : [{ title: "title", home: "home", map: "map", shop: "shop" }[name] || "home", name === "lab" || name === "quest"]; sync(); }
+  function screen(name, ci) { base = name === "planet" ? [planetTune(ci)] : [{ title: "title", home: "home", map: "map", shop: "shop" }[name] || "home", name === "lab" || name === "quest" || name === "book"]; sync(); }
   // 会話の背景から曲を選ぶ。job は任務(問題を解くところ)。null で画面の曲にもどす
   function scene(bg) {
     if (!bg) over = null; else {

@@ -73,6 +73,7 @@ const MathText = (() => {
   const show = row => row.map((n, k) => one(n, row[k - 1])).join("");
   // 長い式は、= や ⇔ などの前で折り返せるようにする
   function lines(row) {
+    if (row.length < 9 && !row.some(n => ["frac", "sum", "int", "paren"].includes(n.t))) return `<span class="m-part">${show(row)}</span>`; // 短い式は折り返さない
     const parts = [[]]; let depth = 0;
     row.forEach((n, k) => { if (n.t === "ch") { if ("([{".includes(n.v)) depth++; if (")]}".includes(n.v)) depth--; } if (k && !depth && n.t === "ch" && "=≦≧<>≒→⇔⇒".includes(n.v)) parts.push([]); parts.at(-1).push([n, row[k - 1]]); if (!depth && n.t === "ch" && n.v === "、") parts.push([]); });
     return parts.filter(p => p.length).map(p => `<span class="m-part">${p.map(([n, prev]) => one(n, prev)).join("")}</span>`).join("<wbr>");

@@ -114,14 +114,14 @@ const Scene = (() => {
 
   let box = null;
   /* id は SCENES の名前か、同じ形の場面そのもの(任務は app.js が組み立てる)。quit があると、途中でやめるボタンが出て、「とばす」は次の問題まで進む。
-     場面の中には、セリフと入力のほかに { head: 上の見出し }、{ fig: [章, 任務] または null }、{ mark: 目印, do: 処理 } を置ける */
+     場面の中には、セリフと入力のほかに { head: 上の見出し }、{ fig: [章, 任務] または null }、{ mark: 目印, do: 処理 }、{ card: 公式ヒントで先に開くカード } を置ける。hint: "章-任務" があると、「公式ヒント」のボタンが出る */
   function play(id) {
     if (box) return Promise.resolve();
     const def = typeof id === "string" ? SCENES[id] : id;
     return new Promise(resolve => {
       const back = document.activeElement;
       box = document.createElement("dialog"); box.className = def.quit ? "scene mission" : "scene"; box.setAttribute("aria-label", def.title);
-      box.innerHTML = `<div class="scene-frame"><div class="scene-head"><span>${def.title}</span>${def.quit ? `<button class="scene-quit" type="button">${def.quit}</button>` : ""}${Sound.buttons()}<button class="scene-skip" type="button">${def.quit ? "会話をとばす" : "とばす"}</button></div><div class="scene-stage"><canvas width="${W}" height="${H}" aria-hidden="true"></canvas><img class="scene-actor left" alt="" hidden><img class="scene-actor right" alt="" hidden><div class="scene-fig" hidden></div></div><div class="scene-box"><img class="scene-face" alt="" hidden><b class="scene-name"></b><p class="scene-text" aria-hidden="true"></p><p class="scene-live" aria-live="polite"></p><div class="scene-choice"></div><button class="scene-next" type="button">つぎへ ▼</button></div></div>`;
+      box.innerHTML = `<div class="scene-frame"><div class="scene-head"><span>${def.title}</span>${def.quit ? `<button class="scene-quit" type="button">${def.quit}</button>` : ""}${def.hint ? Formula.button(def.hint).replace("hint-btn", "hint-btn scene-hint") : ""}${Sound.buttons()}<button class="scene-skip" type="button">${def.quit ? "会話をとばす" : "とばす"}</button></div><div class="scene-stage"><canvas width="${W}" height="${H}" aria-hidden="true"></canvas><img class="scene-actor left" alt="" hidden><img class="scene-actor right" alt="" hidden><div class="scene-fig" hidden></div></div><div class="scene-box"><img class="scene-face" alt="" hidden><b class="scene-name"></b><p class="scene-text" aria-hidden="true"></p><p class="scene-live" aria-live="polite"></p><div class="scene-choice"></div><button class="scene-next" type="button">つぎへ ▼</button></div></div>`;
       document.body.append(box); box.showModal();
       const q = s => box.querySelector(s), ctx = q("canvas").getContext("2d"), next = q(".scene-next");
       let queue = def.steps.flatMap(s => s.lines.map((l, i) => i ? { l } : { l, bg: s.bg })), bg = def.steps[0].bg, t0 = performance.now(), timer = 0, full = "", raf = 0, last = -1; const fx = { step: 0, at: -9e9, bad: -9e9 };
@@ -140,9 +140,10 @@ const Scene = (() => {
         if (l.head) q(".scene-head span").textContent = l.head;
         if (l.fig !== undefined) { const f = q(".scene-fig"); f.hidden = !l.fig; f.innerHTML = l.fig ? Fig.html(...l.fig) : ""; box.classList.toggle("has-fig", !!l.fig); }
         if (l.do) l.do(fx);
+        if (l.card !== undefined && q(".scene-hint")) q(".scene-hint").dataset.card = l.card; // 公式ヒントで、先に開くカード(formulas.js)
       };
       const show = () => {
-        while (queue.length && (queue[0].l.head || queue[0].l.fig !== undefined || queue[0].l.mark)) run(queue.shift().l);
+        while (queue.length && (queue[0].l.head || queue[0].l.fig !== undefined || queue[0].l.mark || queue[0].l.card !== undefined)) run(queue.shift().l);
         const item = queue.shift(); if (!item) return end();
         q(".scene-box").classList.remove("asking");
         if (item.bg && item.bg !== bg) { bg = item.bg; Sound.scene(bg); t0 = performance.now(); box.querySelectorAll(".scene-actor").forEach(a => a.hidden = true); }
@@ -181,7 +182,7 @@ const Scene = (() => {
         let n = 0; el.textContent = ""; timer = setInterval(() => { el.innerHTML = cut.slice(0, ++n).join(""); if (n >= cut.length) { clearInterval(timer); timer = 0; } }, 28);
       };
       const advance = () => { if (next.hidden) return; Sound.se("next"); if (timer) { clearInterval(timer); timer = 0; q(".scene-text").innerHTML = full; } else show(); };
-      q(".scene-frame").addEventListener("click", e => { if (!e.target.closest(".scene-skip, .scene-quit, .scene-choice")) advance(); });
+      q(".scene-frame").addEventListener("click", e => { if (!e.target.closest(".scene-skip, .scene-quit, .scene-choice, .hint-btn")) advance(); });
       const skip = () => {
         if (q(".name-form") || q("[data-body]") || (def.quit && q("[data-pick]"))) return;
         const k = queue.findIndex(i => i.l.input || (def.quit && (i.l.ask || i.l.choice)));

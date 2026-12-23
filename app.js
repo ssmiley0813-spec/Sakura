@@ -77,14 +77,14 @@ function roadTemplate() {
 const NAV = [["home", "船内"], ["map", "星図"], ["planet", "惑星"], ["lab", "ラボ"], ["quest", DB.tab], ["log", "記録"]];
 function renderFrame() {
   app.dataset.screen = screen; Sound.screen(screen, params.ci);
-  const names = { title: "", course: "科目", home: "船内", shop: "お店", map: "星図", planet: `惑星${PLANETS[here()].name}`, lab: "ラボ", quest: DB.name, log: "記録", save: "セーブデータ" };
+  const names = { title: "", course: "科目", home: "船内", shop: "お店", map: "星図", planet: `惑星${PLANETS[here()].name}`, lab: "ラボ", quest: DB.name, book: "公式集", log: "記録", save: "セーブデータ" };
   document.querySelector("#screenName").textContent = names[screen];
   document.querySelector("#rankLabel").textContent = rank();
   document.querySelector("#xpLabel").textContent = `${state.xp} XP`;
   document.querySelector("#coinLabel").textContent = Home.yen(Home.coins());
   document.querySelector("#roadmap").innerHTML = screen === "title" || screen === "course" ? "" : roadTemplate();
   if (screen === "quest") Columns.visit();
-  document.querySelector("#tabs").innerHTML = NAV.map(([id, n]) => `<button data-nav="${id}" ${id === (screen === "shop" ? "planet" : screen) ? 'class="active" aria-current="page"' : ""}>${n}${id === "quest" && Columns.fresh() ? "<em>NEW</em>" : ""}</button>`).join("");
+  document.querySelector("#tabs").innerHTML = NAV.map(([id, n]) => `<button data-nav="${id}" ${id === (screen === "shop" ? "planet" : screen === "book" ? "quest" : screen) ? 'class="active" aria-current="page"' : ""}>${n}${id === "quest" && Columns.fresh() ? "<em>NEW</em>" : ""}</button>`).join("");
 }
 
 /* ===== 各画面 ===== */
@@ -103,7 +103,7 @@ function mapTemplate() {
 function planetTemplate() {
   const ci = params.ci, p = PLANETS[ci], next = nextIn(ci);
   return `<h1 class="sr">惑星${p.name}</h1><div class="split"><div class="stage"><canvas width="320" height="180" data-anim="planet" aria-hidden="true"></canvas>${p.missions.map((m, li) => { const [x, y] = Field.lotXY(Field.LOTS[li]); return `<button class="lot-pin ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" style="left:${x / 3.2}%;top:${(y - 2) / 1.8}%" data-mission="${li}" aria-label="任務${li + 1} ${m.place}"><span>${isDone(ci, li) ? "✓" : li + 1}</span></button>`; }).join("")}</div>
-  <section class="win"><h2 class="win-head">${p.name}の任務<span class="tag">${doneCount(ci)}/${p.missions.length} 解決</span></h2><ol class="missions">${p.missions.map((m, li) => `<li><button class="mission-row ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" data-mission="${li}"><i>${isDone(ci, li) ? "✓" : li + 1}</i><span><b>${m.place}</b><small>${chapters[ci].lessons[li][0]}${levelTag(m)}</small></span>${li === next ? `<img class="route-me" src="${imgSrc("ship-s")}" alt="">` : ""}<em>${isDone(ci, li) ? "解決" : li === next ? (chapterDone(ci) ? "新しい依頼" : "次はここ！") : "依頼あり"}</em></button></li>`).join("")}</ol>${levelGuide(p.missions)}${chapterDone(ci) ? `<div class="win-body"><button class="btn wide" data-nav="map">星図にもどって次の星へ</button></div>` : ""}<div class="win-body shop-link"><button class="btn sub wide" data-shop="${Home.shopOf(ci)}">${ci < 5 ? `お店「${SHOPS[ci].name}」をのぞく` : "通信販売で買い物をする"}<small>${Home.yen(Home.coins())}</small></button></div></section></div>`;
+  <section class="win"><h2 class="win-head">${p.name}の任務<span class="tag">${doneCount(ci)}/${p.missions.length} 解決</span></h2><ol class="missions">${p.missions.map((m, li) => `<li><button class="mission-row ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" data-mission="${li}"><i>${isDone(ci, li) ? "✓" : li + 1}</i><span><b>${m.place}</b><small>${chapters[ci].lessons[li][0]}${levelTag(m)}</small></span>${li === next ? `<img class="route-me" src="${imgSrc("ship-s")}" alt="">` : ""}<em>${isDone(ci, li) ? "解決" : li === next ? (chapterDone(ci) ? "新しい依頼" : "次はここ！") : "依頼あり"}</em></button></li>`).join("")}</ol>${levelGuide(p.missions)}${chapterDone(ci) ? `<div class="win-body"><button class="btn wide" data-nav="map">星図にもどって次の星へ</button></div>` : ""}<div class="win-body book-link"><button class="btn sub wide" data-nav="book">${course().name}の公式集を見る</button></div><div class="win-body shop-link"><button class="btn sub wide" data-shop="${Home.shopOf(ci)}">${ci < 5 ? `お店「${SHOPS[ci].name}」をのぞく` : "通信販売で買い物をする"}<small>${Home.yen(Home.coins())}</small></button></div></section></div>`;
 }
 
 function logTemplate() {
@@ -118,7 +118,7 @@ function logTemplate() {
 }
 
 function render() {
-  view.innerHTML = { title: titleTemplate, course: courseTemplate, home: Home.homeTemplate, shop: Home.shopTemplate, map: mapTemplate, planet: planetTemplate, lab: () => Labs.template(params), quest: Columns.template, log: logTemplate, save: Save.template }[screen]();
+  view.innerHTML = { title: titleTemplate, course: courseTemplate, home: Home.homeTemplate, shop: Home.shopTemplate, map: mapTemplate, planet: planetTemplate, lab: () => Labs.template(params), quest: Columns.template, book: () => Formula.book(params), log: logTemplate, save: Save.template }[screen]();
   renderFrame();
   document.querySelectorAll("canvas[data-globe]").forEach(x => x.getContext("2d").drawImage(Field.globe(Number(x.dataset.globe)), 0, 0));
   document.querySelectorAll("canvas[data-goal]").forEach(x => x.getContext("2d").drawImage(Goals.icon(Number(x.dataset.goal), allDone()), 0, 0));
@@ -141,7 +141,7 @@ function missionScene(ci, li, onSolve) {
       ng: (i, miss) => [answer(choices[order[i]], false), ...ng(order[i], miss), ...(miss > 1 ? [["mio", `いっしょに確かめよう。正解は「${choices[right]}」。${why}`], ["mio", "わかったら、もう一度選んでみて。"]] : [])] };
   };
   const prep = stageQuestions(ci, li, l.slice(2)).flatMap((x, n) => [
-    { head: `準備 ${n + 1}/3｜${l[0]}` }, QTALK[key][n],
+    { head: `準備 ${n + 1}/3｜${l[0]}`, card: Formula.first(key, n) }, QTALK[key][n],
     quiz(x, { ok: (_, why) => [why], ng: (_, miss) => miss > 1 ? [any(TALK.wrong)] : [any(TALK.wrong), ["mio", HINT[key][n]]] })
   ]);
   const say = Fig.all[key].say, real = quiz(m.real, {
@@ -149,10 +149,10 @@ function missionScene(ci, li, onSolve) {
     ok: (i, why) => { onSolve(); return [["n", say[i]], any(TALK.correct), why, { head: `解決｜${m.place}`, fig: null, do: () => Sound.se("solve") }, m.after]; },
     ng: i => [["n", say[i]], any(TALK.wrong), { fig: [ci, li] }]
   });
-  return { title: `依頼${li + 1}｜${m.place}`, quit: "惑星にもどる", steps: [{ bg: `job${key}`, lines: [
+  return { title: `依頼${li + 1}｜${m.place}`, quit: "惑星にもどる", hint: key, steps: [{ bg: `job${key}`, lines: [
     ...(isDone(ci, li) ? [["mio", `「${m.place}」は、もう解決ずみだよ。復習する？`, "smile"], { choice: [["はじめから解く", []], ["本番だけ解く", [], "real"]] }] : []),
     ...m.talk, ["n", m.why], ...prep,
-    { mark: "real", do: fx => { fx.step = 3; } }, { head: `本番${stars(m)}｜${m.place}`, fig: [ci, li] }, QTALK[key][3], real
+    { mark: "real", do: fx => { fx.step = 3; } }, { head: `本番${stars(m)}｜${m.place}`, fig: [ci, li], card: Formula.first(key, 3) }, QTALK[key][3], real
   ] }] };
 }
 async function startMission(ci, li) {
@@ -199,6 +199,7 @@ app.addEventListener("click", e => {
   if (d.pick !== undefined) { params.pick = Number(d.pick); render(); view.querySelector(`[data-pick="${d.pick}"]`).focus({ preventScroll: true }); return; }
   if (d.land !== undefined) return land(Number(d.land));
   if (d.mission !== undefined) return startMission(params.ci, Number(d.mission));
+  if (d.book) { params = { k: d.book === "j" ? "j" : Number(d.book) }; render(); view.querySelector(`[data-book="${d.book}"]`).focus({ preventScroll: true }); return; }
   if (d.scene) return playScene(d.scene).then(render);
   if (b.classList.contains("brand")) return go("title");
 });

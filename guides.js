@@ -30,6 +30,9 @@ const GUIDES = {
   planet: { title: "任務と★", on: "planet", also: ["star"], open: () => go("planet", { ci: here() }, true), steps: [
     [".mission-row.next, .mission-row", ["ao", "困ってる人がいるみたい。「次はここ！」の任務をタップして、話を聞きに行こう！", "smile"]],
     [".lv-guide", ["mio", "★は難しさの目安だよ。★1つから慣らして、力がついたら★3つに挑戦しよう。"]] ] },
+  formula: { title: "公式ヒントと公式集", on: "planet", open: () => go("planet", { ci: here() }, true), steps: [
+    [".mission-row.next, .mission-row", ["mio", "公式を忘れても大丈夫。問題の画面の上にある「公式ヒント」を押すと、使う公式と例が見られるよ。何度見ても、XPは減らないからね。"]],
+    [".book-link", ["mio", "ぜんぶの公式をまとめて見返したいときは、この「公式集」を開いてね。「データ」の画面からも開けるよ。"]] ] },
   star: { title: "★の見方", on: "planet", open: () => go("planet", { ci: here() }, true), steps: [
     [".lv-guide", ["mio", "任務に、難しさの目安の★がついたよ。★1つから慣らして、力がついたら★3つに挑戦しよう。"]] ] },
   coin: { title: "コインとお店", on: "planet", when: () => state.done.length, open: () => go("planet", { ci: here() }, true), steps: [

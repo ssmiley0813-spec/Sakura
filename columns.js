@@ -196,7 +196,7 @@ const Columns = (() => {
     if (params.col && COLUMNS[params.col]) return open(params.col) ? page(params.col) : lockedPage(params.col);
     const ks = keys(), n = ks.filter(open).length, cis = [...new Set(ks.map(k => at(k)[0]))], subs = SUBJECTS.filter(([, a, b]) => cis.some(ci => ci >= a && ci <= b));
     const opt = (v, t, now) => `<option value="${v}" ${v === now ? "selected" : ""}>${t}</option>`;
-    return `<div class="page db"><h1>${DB.name}</h1><section class="win"><div class="win-body"><div class="talks">${talkRow(hello(n, ks.length))}</div><div class="gauge"><span style="width:${n / ks.length * 100}%"></span><b>登録 ${n}/${ks.length}件</b></div>
+    return `<div class="page db"><h1>${DB.name}</h1><section class="win"><div class="win-body"><div class="talks">${talkRow(hello(n, ks.length))}</div><div class="gauge"><span style="width:${n / ks.length * 100}%"></span><b>登録 ${n}/${ks.length}件</b></div><button class="btn sub wide" data-nav="book">公式や定理をしらべる「公式集」</button>
     <div class="db-find" role="search"><label>ことばでさがす<input type="search" data-find="text" value="${esc(find.text)}" placeholder="例: 郵便、ルート、ゲーム"></label>
     <label>科目と惑星<select data-find="place">${opt("", "すべて", find.place)}${subs.map(([name, a, b]) => `<optgroup label="${name}">${opt(`s${name}`, `${name} すべて`, find.place)}${cis.filter(ci => ci >= a && ci <= b).map(ci => opt(String(ci), `${PLANETS[ci].name}（${PLANETS[ci].unit}）`, find.place)).join("")}</optgroup>`).join("")}</select></label>
     <label>分野<select data-find="field">${opt("", "すべて", find.field)}${[...new Set(ks.map(k => COLUMNS[k].field))].map(f => opt(f, f, find.field)).join("")}</select></label></div></div></section><div id="dbList" class="db-list" aria-live="polite">${list()}</div></div>`;
