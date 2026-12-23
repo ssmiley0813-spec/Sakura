@@ -94,31 +94,37 @@ const quizBank = {
 
 function stageQuestions(ci, li, first) { return [first, ...(quizBank[`${ci}-${li}`] || [])]; }
 
-// questions をすべて正解すると onPass を呼ぶ。間違えた問題は解説を見せ、最後にもう一度出す。
-function mountQuiz(root, questions, onPass, { label = "問題", passed = "全問正解！", onAnswer = () => {}, onAsk = () => {} } = {}) {
+// questions をすべて正解すると onPass を呼ぶ。間違えた問題は最後にもう一度出す。
+// 仲間のひとこと → 問題 → 主人公が答える → 仲間の反応 → ミオの解説、と会話で進む。lead は、問題の番号からひとことを返す。
+function mountQuiz(root, questions, onPass, { label = "問題", passed = "全問正解！", lead, onAnswer = () => {}, onAsk = () => {} } = {}) {
   const queue = questions.map((_, i) => i);
   const missed = new Set();
+  const any = list => list[Math.floor(Math.random() * list.length)];
   let solved = 0;
 
   function ask() {
     const index = queue.shift();
-    const [text, choices, answer, explanation] = questions[index];
+    const [text, choices] = questions[index];
     const order = choices.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
     root.innerHTML = `<div class="quiz-head"><h3>${missed.has(index) ? "もう一度チャレンジ" : label}</h3><span>正解 ${solved} / ${questions.length}</span></div>
-      <p class="quiz-question" tabindex="-1">${esc(text)}</p>
-      <div class="answer-grid">${order.map(i => `<button class="answer" data-answer="${i}">${esc(choices[i])}</button>`).join("")}</div>
+      <div class="talks quiz-lead" aria-live="polite"></div>
+      <div class="quiz-body waiting"><p class="quiz-question" tabindex="-1">${esc(text)}</p>
+      <div class="answer-grid">${order.map(i => `<button class="answer" data-answer="${i}">${esc(choices[i])}</button>`).join("")}</div></div>
+      <div class="talks quiz-talk" aria-live="polite"></div>
       <p class="quiz-feedback" role="status"></p>
-      <section class="quiz-explanation is-hidden"><b>解答・解説</b><p><strong>正解：${esc(choices[answer])}</strong></p><p>${esc(explanation)}</p></section>
       <button class="btn quiz-next is-hidden">次の問題へ</button>`;
-    root.querySelectorAll(".answer").forEach(button => button.addEventListener("click", () => grade(button, index, answer)));
+    const body = root.querySelector(".quiz-body");
+    typeTalks(root.querySelector(".quiz-lead"), [missed.has(index) ? any(TALK.retry) : lead(index)], () => body.classList.remove("waiting"));
+    root.querySelectorAll(".answer").forEach(button => button.addEventListener("click", () => grade(button, index)));
   }
 
-  function grade(button, index, answer) {
-    const correct = Number(button.dataset.answer) === answer;
+  function grade(button, index) {
+    const [, choices, answer, explanation] = questions[index];
+    const picked = Number(button.dataset.answer), correct = picked === answer;
     root.querySelectorAll(".answer").forEach(b => { b.disabled = true; });
     button.classList.add(correct ? "correct" : "wrong");
     if (correct) {
@@ -129,18 +135,22 @@ function mountQuiz(root, questions, onPass, { label = "問題", passed = "全問
       queue.push(index);
     }
     root.querySelector(".quiz-head span").textContent = `正解 ${solved} / ${questions.length}`;
-    root.querySelector(".quiz-explanation").classList.remove("is-hidden");
-    onAnswer(correct, Number(button.dataset.answer), solved);
-    const feedback = root.querySelector(".quiz-feedback");
+    onAnswer(correct, picked, solved);
+    const talk = root.querySelector(".quiz-talk"), feedback = root.querySelector(".quiz-feedback"), next = root.querySelector(".quiz-next");
     if (!queue.length) {
       feedback.textContent = passed;
       onPass();
-      return;
+    } else {
+      feedback.textContent = correct ? "" : "この問題は、あとでもう一度出ます。";
+      next.classList.remove("is-hidden");
+      next.addEventListener("click", () => { ask(); onAsk(); root.querySelector(".quiz-question").focus({ preventScroll: true }); });
     }
-    feedback.textContent = correct ? "正解！ 根拠も確認しておこう。" : "解説を読んでおこう。この問題は、あとでもう一度出ます。";
-    const next = root.querySelector(".quiz-next");
-    next.classList.remove("is-hidden");
-    next.addEventListener("click", () => { ask(); onAsk(); root.querySelector(".quiz-question").focus(); });
+    typeTalks(talk, [
+      ["ao", any(TALK.answer).replace("{ans}", () => choices[picked]), correct ? "smile" : "serious"],
+      any(correct ? TALK.correct : TALK.wrong),
+      ["mio", `正解は「${choices[answer]}」。${explanation}`]
+    ]);
+    requestAnimationFrame(() => talk.scrollIntoView({ block: "center", behavior: "smooth" }));
   }
 
   ask();

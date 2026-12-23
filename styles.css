@@ -143,4 +143,16 @@ html:has(.scene[open]) { overflow: hidden; }
 .coach { position: fixed; z-index: 15; left: 50%; bottom: 82px; width: min(560px, calc(100vw - 20px)); transform: translateX(-50%); padding: 12px; border: 3px solid var(--line); border-radius: 8px; background: var(--paper); box-shadow: 0 8px 30px #0009; } .coach .row { margin-top: 10px; justify-content: flex-end; }
 .coached { outline: 5px solid var(--gold); outline-offset: 3px; animation: glow .7s steps(4) infinite alternate; } @keyframes glow { to { outline-color: #ff8a3d; } }
 @media (prefers-reduced-motion: reduce) { .fig *, .quiz-question, .answer, .quiz-reaction img, .coached { animation: none !important; } }
-.scene-box:has(.scene-next[hidden]) { padding-bottom: 16px; } .scene-box:has(.scene-next[hidden]) .scene-text { min-height: 1.7em; }
+.scene-box.asking, .scene-box:has(.scene-next[hidden]) { padding-bottom: 16px; } .scene-box.asking .scene-text { min-height: 1.7em; }
+
+/* 会話しながら解く */
+.quiz-lead { margin-top: 8px; } .quiz-body { margin-top: 10px; transition: opacity .25s; } .quiz-body.waiting { opacity: .25; } .quiz-talk { margin-top: 14px; } .quiz-talk:empty { display: none; } .quiz-feedback:empty { display: none; }
+.talk-row.typed { animation: talk-in .25s ease-out; } .talk-row.talking img { animation: speak .3s steps(3) infinite alternate; } @keyframes talk-in { from { opacity: 0; transform: translateY(10px); } } @keyframes speak { to { transform: translateY(-4px); } }
+.talk-row > div { min-width: 0; overflow-wrap: anywhere; } .talk-row p { position: relative; }
+/* 名前と見た目 */
+.name-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; width: 100%; } .name-form label { flex: 1 1 220px; font-size: 13px; } .name-form input { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border: 2px solid var(--cyan); border-radius: 8px; background: #fff; color: #33284a; font-size: 18px; } .scene-choice .name-form button { flex: 0 1 200px; }
+.scene-choice .body-pick { display: flex; align-items: center; gap: 14px; padding: 6px 14px; font-size: 18px; } .scene-choice .body-pick img { width: 84px; height: 96px; object-fit: cover; object-position: top; }
+.profile { display: grid; gap: 12px; justify-items: start; } .profile label { font-weight: 700; font-size: 14px; } .profile input { display: block; margin-top: 4px; width: min(320px, 100%); padding: 10px; border: 3px solid var(--line); border-radius: 8px; background: #fff; font-size: 17px; }
+.bodies { display: flex; gap: 12px; } .bodies .body-pick { padding: 8px 14px; border: 3px solid var(--line); border-radius: 8px; background: #fff; font-weight: 700; } .bodies .body-pick img { display: block; height: 190px; image-rendering: pixelated; } .bodies .active { background: var(--gold); }
+.scene-name { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .talk-row, .talk-row img { animation: none !important; } }

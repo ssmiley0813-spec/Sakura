@@ -1,11 +1,25 @@
 /* 会話シーンの再生と背景のドット絵。セリフは scenario.js、画面の本体は app.js にあります。 */
-const imgSrc = name => `assets/${name}.png?v=20261223j`;
+const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
+const imgSrc = name => `assets/${name}.png?v=20261223m`;
 const faceName = (who, face) => CAST[who].faces[face] || CAST[who].faces.normal;
 const faceSrc = (who, face) => imgSrc(faceName(who, face));                                 // 立ち絵
 const iconSrc = (who, face) => imgSrc(faceName(who, face) + (CAST[who].icon ? "-face" : "")); // 会話の横に出す顔
 const markerSrc = () => imgSrc(CAST.ao.marker);                                             // 「いまここ」の目印
 function talkRow([who, text, face]) {
-  return `<div class="talk-row"><img src="${iconSrc(who, face)}" alt=""><div style="--who:${CAST[who].color}"><b>${CAST[who].name}</b><p>${text}</p></div></div>`;
+  return `<div class="talk-row"><img src="${iconSrc(who, face)}" alt=""><div style="--who:${CAST[who].color}"><b>${safe(CAST[who].name)}</b><p>${safe(say(text))}</p></div></div>`;
+}
+// 会話を1行ずつ、文字を送りながら出す。箱をタップすると、その行をすぐ全部出す
+async function typeTalks(box, lines, done = () => {}) {
+  for (const line of lines) {
+    if (!box.isConnected) return;
+    box.insertAdjacentHTML("beforeend", talkRow(line));
+    const row = box.lastElementChild, p = row.querySelector("p"), full = p.textContent; row.classList.add("typed");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) continue;
+    p.innerHTML = `<span class="sr"></span><span aria-hidden="true"></span>`; p.firstChild.textContent = full; row.classList.add("talking");
+    await new Promise(next => { let n = 0; const all = () => { clearInterval(id); p.lastChild.textContent = full; next(); }, id = setInterval(() => { n += 2; if (n >= full.length || !p.isConnected) return all(); p.lastChild.textContent = full.slice(0, n); }, 45); box.addEventListener("click", all, { once: true }); });
+    row.classList.remove("talking"); await new Promise(next => setTimeout(next, 220));
+  }
+  if (box.isConnected) done();
 }
 
 const Scene = (() => {
@@ -76,19 +90,28 @@ const Scene = (() => {
   function cabin(t, { step = 0, s = 9, bad = 9 } = {}) {
     const grow = n => step === n + 1 ? Math.min(1, s / 1.2) : step > n ? 1 : 0, j = bad < .5 ? Math.sin(t * 70) * 3 : 0;
     room("#24306a", "#161f4c", "#6a78c4");
-    panel(118, 10, 84, 30); c.save(); c.beginPath(); c.rect(118, 10, 84, 30); c.clip(); sky(t); for (let i = 0; i < 12; i++) R("#dfe6ff", 118 + ((i * 29 - t * 40) % 84 + 84) % 84, 12 + i * 7 % 27, step ? 5 : 2, 1); c.restore();
+    panel(118, 10, 84, 30); c.save(); c.beginPath(); c.rect(118, 10, 84, 30); c.clip(); sky(t); for (let i = 0; i < 12; i++) R("#dfe6ff", 118 + ((i * 29 - (step > 3 ? t * 60 : 0)) % 84 + 84) % 84, 12 + i * 7 % 27, step > 3 ? 7 : 1, 1); c.restore();
     // 電池だな: 赤3個、青5個
     const e = grow(0); panel(84 + (step === 0 ? j : 0), 54, 44, 58); for (let i = 0; i < 8; i++) { const on = e * 8 > i, x = 90 + i % 4 * 9, y = 66 + Math.floor(i / 4) * 24; R("#1b2554", x, y, 7, 14); if (on) { const fall = Math.max(0, 1 - (e * 8 - i)) * 26; R(i < 3 ? "#ff7d6e" : "#6db7ff", x, y - fall, 7, 14); R("#fff", x + 2, y - 2 - fall, 3, 2); } } R(e === 1 ? "#71edb5" : "#ff5d6c", 102, 57, 8, 4);
     // 空気タンク: 6 → 10
     const a = 6 + 4 * grow(1); R("#0a0e2c", 142 + (step === 1 ? j : 0), 52, 34, 62); R("#dfe6ff", 144, 54, 30, 58); R("#1b2554", 147, 57, 24, 52); R(a >= 10 ? "#71edb5" : "#ffd36d", 147, 109 - a * 5.2, 24, a * 5.2); for (let i = 1; i < 10; i++) R("#0a0e2c", 147, 109 - i * 5.2, i % 5 ? 6 : 12, 1); if (a < 10 && a > 6) for (let i = 0; i < 4; i++) R("#fff", 150 + i * 5, 104 - (t * 40 + i * 13) % 40, 2, 2);
-    // 操縦室のとびら
-    const d = grow(2) * 17; R("#0a0e2c", 190, 50, 44, 66); R("#ffe9a8", 193, 53, 38, 62); R("#8f9bd6", 193 + (step === 2 ? j : 0), 53, 19 - d, 62); R("#7a86c4", 212 + d, 53, 19 - d, 62); if (d < 2) { R("#0a0e2c", 200, 72, 24, 16); text("#ffd36d", "□+2", 201, 84, 10); }
+    // かべの穴に、板3枚(ねじ4本ずつ)
+    const d = grow(2) * 12; for (let i = 0; i < 3; i++) { const y = 52 + i * 22, x = 190 + (step === 2 ? j : 0), on = d > i * 4; R("#0a0e2c", x, y, 46, 20); if (!on) { R("#141b44", x + 8, y + 3, 28, 13); R("#dfe6ff", x + 14 + (t * 9 + i * 7) % 16, y + 8, 5, 1); } else { R("#aeb6de", x + 1, y + 1, 44, 18); for (let n = 0; n < 4; n++) if (d > i * 4 + n) R("#ffb11f", x + 4 + n % 2 * 34, y + 3 + Math.floor(n / 2) * 11, 4, 4); } }
+    // エンジン3つに、燃料5個ずつ
+    const e2 = grow(3) * 15; for (let i = 0; i < 3; i++) { const x = 116 + i * 32 + (step === 3 ? j : 0); R("#0a0e2c", x, 122, 28, 30); R("#46539b", x + 2, 124, 24, 26); for (let n = 0; n < 5; n++) R(e2 > n * 3 + i ? "#ffd36d" : "#1b2554", x + 5, 144 - n * 5, 18, 4); if (step > 3) R(Math.floor(t * 9) % 2 ? "#6de2ff" : "#ffffff", x + 10, 153, 8, 6 + Math.floor(t * 12 + i) % 3 * 3); }
     if (!step) { c.globalAlpha = .5; R("#050818", 0, 0, W, H); c.globalAlpha = .18 + Math.sin(t * 6) * .14; R("#ff3040", 0, 0, W, H); c.globalAlpha = 1; } else if (step === 1 && s < .5) { c.globalAlpha = 1 - s * 2; R("#ffffff", 0, 0, W, H); c.globalAlpha = 1; }
-    if (step < 2) for (let i = 0; i < 5; i++) R(["#ffd36d", "#ff9bab", "#8fe8ff"][i % 3], (i * 67 + t * 9) % W, 122 + i * 9 + Math.sin(t + i * 2) * 7, 6, 5);
-    if (s < 1 && step) for (let i = 0; i < 9; i++) R(i % 2 ? "#ffd36d" : "#fff", [0, 106, 159, 212][step] + Math.cos(i * .7) * s * 48, 80 + Math.sin(i * .7) * s * 36, 3, 3);
+    if (step < 2) for (let i = 0; i < 4; i++) R(["#ffd36d", "#ff9bab", "#8fe8ff"][i % 3], (i * 67 + t * 9) % W, 158 + i * 5, 6, 5);
+    if (s < 1 && step) for (let i = 0; i < 9; i++) R(i % 2 ? "#ffd36d" : "#fff", [0, 106, 159, 212, 160][step] + Math.cos(i * .7) * s * 48, (step > 3 ? 135 : 80) + Math.sin(i * .7) * s * 36, 3, 3);
+  }
+  function crash(t) { // はじまりの星プリマ。船が地面にめりこんでいる
+    sky(t, ["#1a1540", "#2b2058", "#4a2f6e", "#7d4a78"]); R("#ffe9c2", 262, 18, 16, 16); R("#1a1540", 257, 16, 14, 14);
+    for (let i = 0; i < 9; i++) R("#3b2a58", i * 40 - 12, 108 - (i * 7 % 4) * 9, 44, 60);
+    ship(112, 92, false, 0); const f = calm.matches ? 1 : t; for (let i = 0; i < 6; i++) { const k = (f * .35 + i / 6) % 1; c.globalAlpha = .6 * (1 - k); R("#cfc4dc", 122 + i % 3 * 4 + k * 26, 88 - k * 70, 8 + k * 14, 7 + k * 10); } c.globalAlpha = 1;
+    R("#8a5c6e", 0, 126, W, 54); R("#9d6c7c", 0, 126, W, 4); R("#744a60", 100, 124, 112, 9); for (let i = 0; i < 26; i++) R(i % 3 ? "#744a60" : "#b18392", (i * 53) % W, 136 + i * 17 % 40, 9, 3); for (const [x, y] of [[60, 126], [236, 128], [90, 150]]) R("#46539b", x, y, 12, 8);
   }
   const BG = {
-    cabin,
+    cabin, crash,
+    wake: t => { crash(t); const open = calm.matches ? 1 : Math.min(1, Math.max(.06 + Math.abs(Math.sin(t * 2)) * .16, (t - 2) / 1.5)), h = 90 * (1 - open); R("#050716", 0, 0, W, h); R("#050716", 0, H - h, W, h); },
     drift: t => { sky(t); fog(t, .6, 40); ship(112, 66, false, t); fog(t * 1.4, 1.2, 82); },
     bridge: t => bridge(t, false), bridgeOn: t => bridge(t, true), engine: t => engine(t, false), engineOn: t => engine(t, true), tower: t => tower(t, false), towerOn: t => tower(t, true),
     signal: t => { bridge(t, false); c.globalAlpha = .35 + Math.sin(t * 6) * .15; R("#7d4bd8", 0, 0, W, H); c.globalAlpha = .4; for (let y = Math.floor(t * 20) % 7; y < H; y += 7) R("#0b0a26", 0, y, W, 2); c.globalAlpha = 1; dots("#e9e2ff", x => [x, 58 + Math.sin(x * .13 + t * 7) * 14 * Math.sin(x * .02)], 60, 260, 2, 2); },
@@ -114,9 +137,22 @@ const Scene = (() => {
       const end = how => { cancelAnimationFrame(raf); clearInterval(timer); box.close(); box.remove(); box = null; if (back && back.isConnected) back.focus({ preventScroll: true }); resolve(how); };
       const show = () => {
         const item = queue.shift(); if (!item) return end();
+        q(".scene-box").classList.remove("asking");
         if (item.bg && item.bg !== bg) { bg = item.bg; t0 = performance.now(); box.querySelectorAll(".scene-actor").forEach(a => a.hidden = true); }
+        if (item.l.input) {
+          clearInterval(timer); timer = 0; next.hidden = true; q(".scene-box").classList.add("asking"); const slot = q(".scene-choice"), isName = item.l.input === "name";
+          const pick = v => { setPlayer(isName ? { name: v } : { body: v }); slot.innerHTML = ""; slot.onclick = null; next.hidden = false; next.focus(); show(); };
+          if (isName) {
+            slot.innerHTML = `<form class="name-form"><label>主人公の名前（8文字まで）<input name="n" maxlength="16" autocomplete="off" placeholder="アオ"></label><button>この名前にする</button></form>`;
+            const f = slot.firstChild; if (state.player) f.n.value = CAST.ao.name; f.n.focus(); f.addEventListener("submit", e => { e.preventDefault(); pick(f.n.value); });
+          } else {
+            slot.innerHTML = bodyButtons(); slot.querySelector("button").focus();
+            slot.onclick = e => { const b = e.target.closest("[data-body]"); if (b) { e.stopPropagation(); pick(b.dataset.body); } };
+          }
+          return;
+        }
         if (item.l.ask) { // 会話の途中の問題。まちがえたら、会話のあとにもう一度きく
-          const [ask, opts, right] = item.l.ask; clearInterval(timer); timer = 0; next.hidden = true; q(".scene-box").classList.remove("narration"); q(".scene-box").style.setProperty("--who", "#ffd36d");
+          const [ask, opts, right] = item.l.ask; clearInterval(timer); timer = 0; next.hidden = true; q(".scene-box").classList.add("asking"); q(".scene-box").classList.remove("narration"); q(".scene-box").style.setProperty("--who", "#ffd36d");
           box.querySelectorAll(".scene-actor").forEach(a => a.classList.add("on"));
           q(".scene-name").textContent = "問題"; q(".scene-text").textContent = ask; q(".scene-live").textContent = "問題。" + ask;
           q(".scene-choice").innerHTML = opts.map((o, i) => `<button type="button" data-pick="${i}">${o}</button>`).join(""); q(".scene-choice button").focus();
@@ -124,7 +160,7 @@ const Scene = (() => {
           return;
         }
         if (item.l.choice) { next.hidden = true; q(".scene-choice").innerHTML = item.l.choice.map((o, i) => `<button type="button" data-pick="${i}">${o[0]}</button>`).join(""); q(".scene-choice button").focus(); q(".scene-choice").onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; e.stopPropagation(); queue = item.l.choice[b.dataset.pick][1].map(l => ({ l })).concat(queue); q(".scene-choice").innerHTML = ""; next.hidden = false; next.focus(); show(); }; return; }
-        const [who, s, face] = item.l, cast = CAST[who]; full = s;
+        const [who, raw, face] = item.l, cast = CAST[who], s = say(raw); full = s;
         q(".scene-name").textContent = cast ? cast.name : ""; q(".scene-box").classList.toggle("narration", !cast); q(".scene-box").style.setProperty("--who", cast ? cast.color : "#eaf3ff");
         box.querySelectorAll(".scene-actor").forEach(a => a.classList.remove("on"));
         if (cast) { const a = q(who === "ao" || who === "sigma" ? ".left" : ".right"); a.src = faceSrc(who, face); a.classList.toggle("full", !!cast.full); a.hidden = false; a.classList.add("on"); }
@@ -135,7 +171,8 @@ const Scene = (() => {
       };
       const advance = () => { if (next.hidden) return; if (timer) { clearInterval(timer); timer = 0; q(".scene-text").textContent = full; } else show(); };
       q(".scene-frame").addEventListener("click", e => { if (!e.target.closest(".scene-skip, .scene-choice")) advance(); });
-      q(".scene-skip").addEventListener("click", () => end("skip")); box.addEventListener("cancel", e => { e.preventDefault(); end("skip"); });
+      const skip = () => { const k = queue.findIndex(i => i.l.input); if (q(".name-form") || q("[data-body]")) return; if (k < 0) return end("skip"); queue = queue.slice(k); bg = "wake"; t0 = performance.now() - 5000; show(); }; // 名前と見た目の入力だけは飛ばさない
+      q(".scene-skip").addEventListener("click", skip); box.addEventListener("cancel", e => { e.preventDefault(); skip(); });
       show(); next.focus();
     });
   }

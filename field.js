@@ -129,6 +129,7 @@ const Field = (() => {
     for (let i = 0; i < 110; i++) if ((Math.floor(t * 1.5) + i) % 6) R(i % 5 ? "#c9d6ff" : "#8fd8ff", (i * 97 + 13) % W, (i * 53 + i % 7 * 19) % H, i % 9 ? 1 : 2, i % 9 ? 1 : 2);
     c.globalAlpha = .2; disc(60, 40, 34, "#4a3f9c"); disc(250, 150, 40, "#2f5fa0"); c.globalAlpha = 1;
     for (let k = 0; k < 5; k++) { const [x1, y1] = MAP[k], [x2, y2] = MAP[k + 1], ok = progress[k] >= 1; for (let q = 0; q <= 1; q += .055) R(ok ? "#ffd36d" : "#5a68a8", x1 + (x2 - x1) * q, y1 + (y2 - y1) * q + Math.sin(q * Math.PI) * (k % 2 ? 9 : -9), ok ? 3 : 2, ok ? 3 : 2); }
+    disc(14, 160, 9, "#8a5c6e"); disc(12, 157, 5, "#b18392"); for (let q = .25; q < .8; q += .14) R("#ffd36d", 14 + 32 * q, 160 - 42 * q, 2, 2); // はじまりの星プリマ
     PLANETS.forEach((_, k) => { const [x, y] = MAP[k]; drawGlobe(c, k, x, y, k === here ? 22 : 18); });
     const [hx, hy] = MAP[5]; R("#e8ecff", hx - 4, hy - 8, 9, 22); R("#ff7d8e", hx - 4, hy - 2, 9, 4); R("#ff7d8e", hx - 4, hy + 7, 9, 4); R(all ? "#ffe27a" : "#6a73ad", hx - 3, hy - 15, 7, 7); if (all) { c.globalAlpha = .4; R("#fff0b0", hx - 22, hy - 13, 45, 3); c.globalAlpha = 1; }
     const [x, y] = MAP[here]; ship(x, y - (here < 5 ? 25 : 22) + Math.round(Math.sin(t * 2) * 2), true, t);
