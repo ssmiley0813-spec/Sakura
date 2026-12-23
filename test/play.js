@@ -17,7 +17,7 @@ for(let g=0;g<200;g++){ if(!await p.$(".scene"))break;
    if(o.sh>4||o.sw>0||o.bad.length)over.push(`${k+1}-${si+1}:${JSON.stringify(o)}`);
    if(s.pick){await p.click('.work [data-pick="0"]')}
    else if(s.fill){const A=[...s.fill.matchAll(/\[([^\]]*)\]/g)].map(m=>m[1]);for(const [i,a] of A.entries()){await p.click(`[data-slot="${i}"]`);for(const c of await cut(a))await p.click(`.keys [data-key="${c}"]`)}if(SHOT)await shot("f");await p.click("[data-go]")}
-   else if(s.parts){const seq=await p.evaluate(s=>{let f=null;(function go(u,t){if(f)return;if(u.length&&Judge.check(s.kind,s.ans,Judge.joined(s,u)).ok){f=u;return}if(u.length<7)for(let i=0;i<s.parts.length;i++)if(!u.includes(i)&&u.length<7)go([...u,i],t+s.parts[i])})([],"");return f},s);for(const i of seq)await p.click(`[data-part="${i}"]`);if(SHOT)await shot("p");await p.click(".work [data-go]")}
+   else if(s.parts){const seq=await p.evaluate(s=>{let f=null;(function go(u,t){if(f)return;if(u.length&&(s.list||!/^\+?\d+$/.test(Judge.joined(s,u))||Judge.joined(s,u)===s.ans)&&Judge.check(s.kind,s.ans,Judge.joined(s,u)).ok){f=u;return}if(u.length<7)for(let i=0;i<s.parts.length;i++)if(!u.includes(i)&&u.length<7)go([...u,i],t+s.parts[i])})([],"");return f},s);for(const i of seq)await p.click(`[data-part="${i}"]`);if(SHOT)await shot("p");await p.click(".work [data-go]")}
    else{for(const c of await cut(s.ans)){const e=await p.$(`.keys [data-key="${c}"]`);if(!e)throw Error("キーがない "+c+" "+s.ans);await e.click()}if(SHOT)await shot("w");await p.click("[data-go]")}
    n++;}
   k++;await p.waitForFunction(()=>!document.querySelector(".work"),null,{timeout:9000});if(SHOT){await p.waitForTimeout(300);await shot("done")}continue}
