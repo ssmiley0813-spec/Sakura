@@ -95,7 +95,7 @@ const quizBank = {
 function stageQuestions(ci, li, first) { return [first, ...(quizBank[`${ci}-${li}`] || [])]; }
 
 // questions をすべて正解すると onPass を呼ぶ。間違えた問題は解説を見せ、最後にもう一度出す。
-function mountQuiz(root, questions, onPass, { label = "問題", passed = "全問正解！" } = {}) {
+function mountQuiz(root, questions, onPass, { label = "問題", passed = "全問正解！", onAnswer = () => {}, onAsk = () => {} } = {}) {
   const queue = questions.map((_, i) => i);
   const missed = new Set();
   let solved = 0;
@@ -130,6 +130,7 @@ function mountQuiz(root, questions, onPass, { label = "問題", passed = "全問
     }
     root.querySelector(".quiz-head span").textContent = `正解 ${solved} / ${questions.length}`;
     root.querySelector(".quiz-explanation").classList.remove("is-hidden");
+    onAnswer(correct, Number(button.dataset.answer), solved);
     const feedback = root.querySelector(".quiz-feedback");
     if (!queue.length) {
       feedback.textContent = passed;
@@ -139,7 +140,7 @@ function mountQuiz(root, questions, onPass, { label = "問題", passed = "全問
     feedback.textContent = correct ? "正解！ 根拠も確認しておこう。" : "解説を読んでおこう。この問題は、あとでもう一度出ます。";
     const next = root.querySelector(".quiz-next");
     next.classList.remove("is-hidden");
-    next.addEventListener("click", () => { ask(); root.querySelector(".quiz-question").focus(); });
+    next.addEventListener("click", () => { ask(); onAsk(); root.querySelector(".quiz-question").focus(); });
   }
 
   ask();

@@ -1,5 +1,5 @@
 /* 会話シーンの再生と背景のドット絵。セリフは scenario.js、画面の本体は app.js にあります。 */
-const imgSrc = name => `assets/${name}.png?v=20261223i`;
+const imgSrc = name => `assets/${name}.png?v=20261223j`;
 const faceName = (who, face) => CAST[who].faces[face] || CAST[who].faces.normal;
 const faceSrc = (who, face) => imgSrc(faceName(who, face));                                 // 立ち絵
 const iconSrc = (who, face) => imgSrc(faceName(who, face) + (CAST[who].icon ? "-face" : "")); // 会話の横に出す顔
@@ -72,7 +72,23 @@ const Scene = (() => {
     else [8, 15, 27, 22, 12, 6].forEach((v, i) => { const h = v * 2.5 * (calm.matches ? 1 : Math.min(1, t / 1.2)); R(i === 2 ? "#ffd36d" : "#6de2ff", 88 + i * 24, 106 - h, 22, h); });
   }
   function core(t) { R("#0b0a26", 0, 0, W, H); for (let k = 6; k > 0; k--) { const r = k * 22 + Math.sin(t * 1.5 + k) * 3; c.globalAlpha = .1; R("#a58bff", 160 - r, 78 - r * .7, r * 2, r * 1.4); } c.globalAlpha = 1; for (let k = 0; k < 5; k++) { const a = t * .5 + k * Math.PI * .4, x = 160 + Math.cos(a) * 96, y = 78 + Math.sin(a) * 42; seg("#4e429a", 160, 78, x, y, 1, 5); R("#0b0a26", x - 6, y - 6, 14, 14); R(["#ffd36d", "#71edb5", "#6de2ff", "#ff9bab", "#c9b8ff"][k], x - 4, y - 4, 10, 10); } }
+  /* チュートリアルの船内。step は直した数、s は直してからの秒数、bad はまちがえてからの秒数 */
+  function cabin(t, { step = 0, s = 9, bad = 9 } = {}) {
+    const grow = n => step === n + 1 ? Math.min(1, s / 1.2) : step > n ? 1 : 0, j = bad < .5 ? Math.sin(t * 70) * 3 : 0;
+    room("#24306a", "#161f4c", "#6a78c4");
+    panel(118, 10, 84, 30); c.save(); c.beginPath(); c.rect(118, 10, 84, 30); c.clip(); sky(t); for (let i = 0; i < 12; i++) R("#dfe6ff", 118 + ((i * 29 - t * 40) % 84 + 84) % 84, 12 + i * 7 % 27, step ? 5 : 2, 1); c.restore();
+    // 電池だな: 赤3個、青5個
+    const e = grow(0); panel(84 + (step === 0 ? j : 0), 54, 44, 58); for (let i = 0; i < 8; i++) { const on = e * 8 > i, x = 90 + i % 4 * 9, y = 66 + Math.floor(i / 4) * 24; R("#1b2554", x, y, 7, 14); if (on) { const fall = Math.max(0, 1 - (e * 8 - i)) * 26; R(i < 3 ? "#ff7d6e" : "#6db7ff", x, y - fall, 7, 14); R("#fff", x + 2, y - 2 - fall, 3, 2); } } R(e === 1 ? "#71edb5" : "#ff5d6c", 102, 57, 8, 4);
+    // 空気タンク: 6 → 10
+    const a = 6 + 4 * grow(1); R("#0a0e2c", 142 + (step === 1 ? j : 0), 52, 34, 62); R("#dfe6ff", 144, 54, 30, 58); R("#1b2554", 147, 57, 24, 52); R(a >= 10 ? "#71edb5" : "#ffd36d", 147, 109 - a * 5.2, 24, a * 5.2); for (let i = 1; i < 10; i++) R("#0a0e2c", 147, 109 - i * 5.2, i % 5 ? 6 : 12, 1); if (a < 10 && a > 6) for (let i = 0; i < 4; i++) R("#fff", 150 + i * 5, 104 - (t * 40 + i * 13) % 40, 2, 2);
+    // 操縦室のとびら
+    const d = grow(2) * 17; R("#0a0e2c", 190, 50, 44, 66); R("#ffe9a8", 193, 53, 38, 62); R("#8f9bd6", 193 + (step === 2 ? j : 0), 53, 19 - d, 62); R("#7a86c4", 212 + d, 53, 19 - d, 62); if (d < 2) { R("#0a0e2c", 200, 72, 24, 16); text("#ffd36d", "□+2", 201, 84, 10); }
+    if (!step) { c.globalAlpha = .5; R("#050818", 0, 0, W, H); c.globalAlpha = .18 + Math.sin(t * 6) * .14; R("#ff3040", 0, 0, W, H); c.globalAlpha = 1; } else if (step === 1 && s < .5) { c.globalAlpha = 1 - s * 2; R("#ffffff", 0, 0, W, H); c.globalAlpha = 1; }
+    if (step < 2) for (let i = 0; i < 5; i++) R(["#ffd36d", "#ff9bab", "#8fe8ff"][i % 3], (i * 67 + t * 9) % W, 122 + i * 9 + Math.sin(t + i * 2) * 7, 6, 5);
+    if (s < 1 && step) for (let i = 0; i < 9; i++) R(i % 2 ? "#ffd36d" : "#fff", [0, 106, 159, 212][step] + Math.cos(i * .7) * s * 48, 80 + Math.sin(i * .7) * s * 36, 3, 3);
+  }
   const BG = {
+    cabin,
     drift: t => { sky(t); fog(t, .6, 40); ship(112, 66, false, t); fog(t * 1.4, 1.2, 82); },
     bridge: t => bridge(t, false), bridgeOn: t => bridge(t, true), engine: t => engine(t, false), engineOn: t => engine(t, true), tower: t => tower(t, false), towerOn: t => tower(t, true),
     signal: t => { bridge(t, false); c.globalAlpha = .35 + Math.sin(t * 6) * .15; R("#7d4bd8", 0, 0, W, H); c.globalAlpha = .4; for (let y = Math.floor(t * 20) % 7; y < H; y += 7) R("#0b0a26", 0, y, W, 2); c.globalAlpha = 1; dots("#e9e2ff", x => [x, 58 + Math.sin(x * .13 + t * 7) * 14 * Math.sin(x * .02)], 60, 260, 2, 2); },
@@ -92,13 +108,21 @@ const Scene = (() => {
       box.innerHTML = `<div class="scene-frame"><div class="scene-head"><span>${def.title}</span><button class="scene-skip" type="button">とばす</button></div><div class="scene-stage"><canvas width="${W}" height="${H}" aria-hidden="true"></canvas><img class="scene-actor left" alt="" hidden><img class="scene-actor right" alt="" hidden></div><div class="scene-box"><b class="scene-name"></b><p class="scene-text" aria-hidden="true"></p><p class="scene-live" aria-live="polite"></p><div class="scene-choice"></div><button class="scene-next" type="button">つぎへ ▼</button></div></div>`;
       document.body.append(box); box.showModal();
       const q = s => box.querySelector(s), ctx = q("canvas").getContext("2d"), next = q(".scene-next");
-      let queue = def.steps.flatMap(s => s.lines.map((l, i) => i ? { l } : { l, bg: s.bg })), bg = def.steps[0].bg, t0 = performance.now(), timer = 0, full = "", raf = 0, last = -1;
-      const frame = now => { raf = requestAnimationFrame(frame); if (now - last < (calm.matches ? 500 : 50)) return; last = now; c = ctx; BG[bg](calm.matches ? 1.5 : (now - t0) / 1000); };
+      let queue = def.steps.flatMap(s => s.lines.map((l, i) => i ? { l } : { l, bg: s.bg })), bg = def.steps[0].bg, t0 = performance.now(), timer = 0, full = "", raf = 0, last = -1; const fx = { step: 0, at: -9e9, bad: -9e9 };
+      const frame = now => { raf = requestAnimationFrame(frame); if (now - last < (calm.matches ? 500 : 50)) return; last = now; c = ctx; BG[bg](calm.matches ? 1.5 : (now - t0) / 1000, { step: fx.step, s: calm.matches ? 9 : (now - fx.at) / 1000, bad: calm.matches ? 9 : (now - fx.bad) / 1000 }); };
       raf = requestAnimationFrame(frame);
-      const end = () => { cancelAnimationFrame(raf); clearInterval(timer); box.close(); box.remove(); box = null; if (back && back.isConnected) back.focus({ preventScroll: true }); resolve(); };
+      const end = how => { cancelAnimationFrame(raf); clearInterval(timer); box.close(); box.remove(); box = null; if (back && back.isConnected) back.focus({ preventScroll: true }); resolve(how); };
       const show = () => {
         const item = queue.shift(); if (!item) return end();
         if (item.bg && item.bg !== bg) { bg = item.bg; t0 = performance.now(); box.querySelectorAll(".scene-actor").forEach(a => a.hidden = true); }
+        if (item.l.ask) { // 会話の途中の問題。まちがえたら、会話のあとにもう一度きく
+          const [ask, opts, right] = item.l.ask; clearInterval(timer); timer = 0; next.hidden = true; q(".scene-box").classList.remove("narration"); q(".scene-box").style.setProperty("--who", "#ffd36d");
+          box.querySelectorAll(".scene-actor").forEach(a => a.classList.add("on"));
+          q(".scene-name").textContent = "問題"; q(".scene-text").textContent = ask; q(".scene-live").textContent = "問題。" + ask;
+          q(".scene-choice").innerHTML = opts.map((o, i) => `<button type="button" data-pick="${i}">${o}</button>`).join(""); q(".scene-choice button").focus();
+          q(".scene-choice").onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; e.stopPropagation(); const ok = Number(b.dataset.pick) === right; if (ok) { fx.step++; fx.at = performance.now(); } else fx.bad = performance.now(); queue = (ok ? item.l.ok : [...item.l.ng, item.l]).map(l => ({ l })).concat(queue); q(".scene-choice").innerHTML = ""; next.hidden = false; next.focus(); show(); };
+          return;
+        }
         if (item.l.choice) { next.hidden = true; q(".scene-choice").innerHTML = item.l.choice.map((o, i) => `<button type="button" data-pick="${i}">${o[0]}</button>`).join(""); q(".scene-choice button").focus(); q(".scene-choice").onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; e.stopPropagation(); queue = item.l.choice[b.dataset.pick][1].map(l => ({ l })).concat(queue); q(".scene-choice").innerHTML = ""; next.hidden = false; next.focus(); show(); }; return; }
         const [who, s, face] = item.l, cast = CAST[who]; full = s;
         q(".scene-name").textContent = cast ? cast.name : ""; q(".scene-box").classList.toggle("narration", !cast); q(".scene-box").style.setProperty("--who", cast ? cast.color : "#eaf3ff");
@@ -111,7 +135,7 @@ const Scene = (() => {
       };
       const advance = () => { if (next.hidden) return; if (timer) { clearInterval(timer); timer = 0; q(".scene-text").textContent = full; } else show(); };
       q(".scene-frame").addEventListener("click", e => { if (!e.target.closest(".scene-skip, .scene-choice")) advance(); });
-      q(".scene-skip").addEventListener("click", end); box.addEventListener("cancel", e => { e.preventDefault(); end(); });
+      q(".scene-skip").addEventListener("click", () => end("skip")); box.addEventListener("cancel", e => { e.preventDefault(); end("skip"); });
       show(); next.focus();
     });
   }

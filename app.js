@@ -26,18 +26,37 @@ const rank = () => RANKS.filter(([xp]) => state.xp >= xp).pop()[1];
 function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { showToast("この端末では学習記録を保存できません"); } }
 function showToast(text) { toast.textContent = text; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 2800); }
 
-function sceneOpen(id) { if (id === "prologue") return true; if (id === "ending") return allDone(); const ci = Number(id.slice(-1)); return id.startsWith("open") ? seen(id) || doneCount(ci) > 0 : chapterDone(ci); }
-async function playScene(id) { await Scene.play(id); if (!seen(id)) { state.scenes.push(id); save(); } }
+function sceneOpen(id) { if (id === "prologue" || id === "tutorial") return true; if (id === "ending") return allDone(); const ci = Number(id.slice(-1)); return id.startsWith("open") ? seen(id) || doneCount(ci) > 0 : chapterDone(ci); }
+async function playScene(id) { const how = await Scene.play(id); if (!seen(id)) { state.scenes.push(id); save(); } return how; }
 
 /* 画面の切り替え。いったん暗くして、次の画面だけを出す */
 async function go(name, p = {}) {
-  if (busy) return; busy = true;
+  if (busy) return; busy = true; coach(99);
   wipe.classList.add("on"); await wait(260);
   screen = name; params = p; render(); view.scrollTop = 0; window.scrollTo(0, 0);
   wipe.classList.remove("on"); await wait(200); busy = false;
   const head = view.querySelector("h1"); if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
 }
-async function start() { if (!seen("prologue")) { await playScene("prologue"); } await go("map", { pick: here() }); }
+async function start() {
+  if (!seen("prologue")) await playScene("prologue");
+  let guide = false;
+  if (!seen("tutorial") && !state.done.length) guide = await playScene("tutorial") !== "skip";
+  await go("map", { pick: here() });
+  if (guide) coach();
+}
+/* 星図での操作の案内。実際のボタンを光らせて、順に説明する */
+const COACH = [
+  ["#roadmap", ["mio", "上にあるのが旅のロードマップ。宇宙船のしるしと「いまここ」で、いる場所がわかるよ。"]],
+  [".stage", ["roku", "惑星をタップすると、困りごとが見られマス〜。ダイジョーブ、どの星から行っても怒られマセン。"]],
+  ["[data-land]", ["ao", "行き先が決まったら、このボタンで着陸！ まずはフォルミナへ、全速前進ー！", "smile"]]
+];
+function coach(i = 0) {
+  document.querySelectorAll(".coached").forEach(x => x.classList.remove("coached")); document.querySelector(".coach")?.remove();
+  if (i >= COACH.length || screen !== "map") return;
+  const [target, line] = COACH[i], el = document.createElement("div"); el.className = "coach";
+  el.innerHTML = `${talkRow(line)}<div class="row"><button class="btn sub" data-coach="99">案内をとじる</button><button class="btn" data-coach="${i + 1}">${i + 1 < COACH.length ? "つぎへ" : "わかった！"}</button></div>`;
+  app.append(el); const t = document.querySelector(target); t.classList.add("coached"); t.scrollIntoView({ block: "center" }); el.querySelector(".btn:last-child").focus({ preventScroll: true });
+}
 async function land(ci) { state.here = ci; save(); await go("planet", { ci }); if (!seen(`open${ci}`)) { await playScene(`open${ci}`); render(); } }
 
 /* ===== いまの位置(どの画面でも上に出るロードマップ) ===== */
@@ -67,7 +86,7 @@ function titleTemplate() {
 function mapTemplate() {
   const ci = params.pick ?? here(), p = PLANETS[ci], next = nextPlanet(), st = chapterDone(ci) ? "解決ずみ" : ci === next ? "次の目的地" : doneCount(ci) ? "探索中" : "未探索";
   const pos = Field.MAP;
-  return `<h1 class="sr">星図</h1><div class="split"><div class="stage"><canvas width="320" height="180" data-anim="map" aria-hidden="true"></canvas>${PLANETS.map((q, k) => `<button class="map-pin ${k === ci ? "active" : ""}" style="left:${pos[k][0] / 3.2}%;top:${pos[k][1] / 1.8}%" data-pick="${k}" aria-label="惑星${q.name}を調べる">${k === here() ? `<img class="here-me" src="${markerSrc()}" alt="いまここ">` : ""}<span>${k + 1} ${q.name}</span></button>`).join("")}</div>
+  return `<h1 class="sr">星図</h1><div class="split"><div class="stage"><canvas width="320" height="180" data-anim="map" aria-hidden="true"></canvas>${PLANETS.map((q, k) => `<button class="map-pin ${k === ci ? "active" : ""}" style="left:${pos[k][0] / 3.2}%;top:${pos[k][1] / 1.8}%" data-pick="${k}" aria-label="惑星${q.name}を調べる${k === here() ? "（いまここ）" : ""}"><span>${k + 1} ${q.name}</span></button>`).join("")}</div>
   <section class="win"><h2 class="win-head">${ci + 1}. 惑星${p.name}<span class="tag">${st}</span></h2><div class="win-body"><p class="unit-name">数学I「${p.unit}」<small>${p.catch}</small></p><h3>困りごと</h3><p>${p.trouble}</p><h3>「${p.unit}」が必要な理由</h3><p>${p.why}</p><div class="gauge"><span style="width:${doneCount(ci) / p.missions.length * 100}%"></span><b>解決 ${doneCount(ci)}/${p.missions.length}</b></div>${ci > next && !doneCount(ci) ? `<p class="note">物語の順番では、次は惑星${PLANETS[next].name}です。先にこの単元を学ぶこともできます。</p>` : ""}<button class="btn wide" data-land="${ci}">この惑星に着陸する</button></div></section></div>${allDone() ? `<button class="btn wide ending-btn" data-scene="ending">帰還の場面を見る</button>` : ""}`;
 }
 function planetTemplate() {
@@ -83,7 +102,7 @@ function missionTemplate() {
   const pic = built => `<canvas class="fac" width="96" height="72" data-anim="${built ? "built" : "broken"}" aria-hidden="true"></canvas>`;
   if (step === 0) return `${head}<section class="win mission"><h1 class="win-head">依頼${li + 1}　${m.place}</h1><div class="win-body brief">${pic(isDone(ci, li))}<div class="talks">${m.talk.map(talkRow).join("")}</div><div class="why"><h2>なぜ「${l[0]}」が必要？</h2><p>${m.why}</p></div><div class="row"><button class="btn" data-step="1">準備をはじめる（3問）</button>${isDone(ci, li) ? '<button class="btn sub" data-step="2">本番だけ解く</button>' : ""}</div></div></section>`;
   if (step === 3) return `${head}<section class="win mission clear"><h1 class="win-head">${m.place}、解決！</h1><div class="win-body">${pic(true)}<p class="reward">${params.first ? "+10 XP" : "復習完了"}<small>使った数学：${l[0]}</small></p><div class="talks">${talkRow(m.after)}</div><button class="btn wide" id="missionEnd">${params.first && chapterDone(ci) ? "星図のかけらを受けとる" : nextIn(ci) < 0 ? "惑星にもどる" : "惑星にもどって次の任務へ"}</button></div></section>`;
-  return `${head}<section class="win mission"><h1 class="win-head">${step === 1 ? `準備　${l[0]}` : `本番　${m.place}`}</h1><div class="win-body"><p class="goal-line">${step === 1 ? `めあて：${l[1]}` : `準備で確かめた「${l[0]}」を使って、困りごとを解決しよう。`}</p>${step === 2 && m.fig ? Fig[m.fig]() : ""}<div class="mini-quiz"></div><button class="btn wide" id="stepNext" hidden>${step === 1 ? "本番へ進む" : "解決した様子を見る"}</button></div></section>`;
+  return `${head}<section class="win mission"><h1 class="win-head">${step === 1 ? `準備　${l[0]}` : `本番　${m.place}`}</h1><div class="win-body"><p class="goal-line">${step === 1 ? `めあて：${l[1]}` : `準備で確かめた「${l[0]}」を使って、困りごとを解決しよう。`}</p>${step === 1 ? `<canvas class="work" width="320" height="92" data-anim="work" aria-hidden="true"></canvas>` : Fig.html(ci, li)}<div class="mini-quiz"></div><button class="btn wide" id="stepNext" hidden>${step === 1 ? "本番へ進む" : "解決した様子を見る"}</button></div></section>`;
 }
 function labTemplate() {
   const tab = (id, n, d) => `<button class="${activeLab === id ? "active" : ""}" data-lab="${id}"><b>${n}</b><small>${d}</small></button>`;
@@ -119,11 +138,13 @@ function render() {
   if (screen === "lab") renderLabArea();
   if (screen === "mission" && (params.step === 1 || params.step === 2)) startQuiz();
 }
+let work = { solved: 0, good: -9, bad: -9 };
 function startQuiz() {
+  work = { solved: 0, good: -9, bad: -9 };
   const { ci, li, step } = params, l = chapters[ci].lessons[li], next = view.querySelector("#stepNext");
   const pass = () => { if (step === 2) complete(ci, li); next.hidden = false; };
-  if (step === 1) mountQuiz(view.querySelector(".mini-quiz"), stageQuestions(ci, li, l.slice(2)), pass, { label: "準備の問題", passed: "準備完了！ 本番に進めます。" });
-  else mountQuiz(view.querySelector(".mini-quiz"), [PLANETS[ci].missions[li].real], pass, { label: "本番の問題", passed: "正解！ 困りごとが解決しました。" });
+  if (step === 1) mountQuiz(view.querySelector(".mini-quiz"), stageQuestions(ci, li, l.slice(2)), pass, { label: "準備の問題", passed: "準備完了！ 本番に進めます。", onAnswer: (ok, _, solved) => { const t = (performance.now() - t0) / 1000; if (ok) work = { ...work, solved, good: t }; else work = { ...work, bad: t }; } });
+  else mountQuiz(view.querySelector(".mini-quiz"), [PLANETS[ci].missions[li].real], pass, { label: "本番の問題", passed: "正解！ 困りごとが解決しました。", onAnswer: (ok, i) => Fig.play(view, ci, li, i), onAsk: () => { view.querySelector(".figbox").outerHTML = Fig.html(ci, li); } });
 }
 function complete(ci, li) {
   if (isDone(ci, li)) { params.first = params.first || false; return; }
@@ -144,14 +165,16 @@ function paint(now) {
     const g = x.getContext("2d"), kind = x.dataset.anim;
     if (kind === "map" || kind === "title") Field.starmap(g, t, here(), chapters.map((_, ci) => doneCount(ci) / chapters[ci].lessons.length), allDone());
     else if (kind === "planet") Field.planet(g, params.ci, t, doneFlags(params.ci));
+    else if (kind === "work") Field.work(g, params.ci, params.li, t, work);
     else Field.facility(g, params.ci, params.li, t, kind === "built");
   });
 }
-requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (document.hidden || now - last < (calm.matches ? 1000 : 66) || document.querySelector(".scene")) return; last = now; paint(now); });
+requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (document.hidden || now - last < (calm.matches ? 1000 : 50) || document.querySelector(".scene")) return; last = now; paint(now); });
 
 /* 操作はすべてここで受ける */
 app.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || busy) return; const d = b.dataset;
+  if (d.coach !== undefined) return coach(Number(d.coach));
   if (d.answer !== undefined) return react(b);
   if (b.id === "startGame") return start();
   if (b.id === "stepNext") return go("mission", { ...params, step: params.step + 1 });

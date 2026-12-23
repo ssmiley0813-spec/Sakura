@@ -102,6 +102,19 @@ const Field = (() => {
   }
   /* 施設ひとつの大きな絵(96×72) */
   function facility(ctx, ci, li, t, built) { c = ctx; const p = PLANETS[ci].pal; R(p.sky[1], 0, 0, 96, 72); R(p.sky[2], 0, 24, 96, 20); R(p.ground, 0, 44, 96, 28); R(p.ground2, 0, 60, 96, 12); if (built) { SHAPES[PLANETS[ci].missions[li].shape](48, 54, p.a, p.b, t); person(20, 67, "ao", t, p); person(74, 67, "mio", t + .3, p); } else lot(48, 54, t, true); }
+  /* 準備の問題を解いている間の作業場(320×92)。正解するたびに施設が組み上がる。good / bad は、最後に正解・不正解した時刻 */
+  function work(ctx, ci, li, t, w) {
+    c = ctx; const p = PLANETS[ci].pal, g = t - w.good, b = t - w.bad, x = 160 + (b < .5 ? Math.sin(t * 70) * 3 : 0), y = 66;
+    [p.sky[1], p.sky[2]].forEach((s, i) => R(s, 0, i * 28, W, 28)); R(p.ground, 0, 50, W, 42); R(p.ground2, 0, 76, W, 16); for (const q of [24, 62, 262, 300]) deco(p.deco, q, 58 + q % 3 * 5, p);
+    const from = (w.solved - (g < .8 ? 1 : 0)) / 4, f = from + (w.solved / 4 - from) * Math.min(1, g / .8);
+    box(x, y, 28, 2, "#a58a6c"); c.save(); c.beginPath(); c.rect(0, y + 16 - 64 * f, W, 100); c.clip(); SHAPES[PLANETS[ci].missions[li].shape](x, y, p.a, p.b, t); c.restore();
+    for (const q of [-31, 30]) R("#e8b83a", x + q, y - 44, 2, 50); for (const q of [-40, -24, -8]) R("#e8b83a", x - 31, y + q, 63, 1);
+    const swing = Math.abs(Math.sin(t * (g < .8 ? 16 : 5))), run = g < .8 ? Math.sin(g / .8 * Math.PI) * 10 : 0;
+    person(112 + run, 82 - run, "ao", b < .8 ? 0 : t, p); line("#6b4a36", 118 + run, 72 - run - swing * 6, 124 + run, 75 - run - swing * 9, 2); R("#5b6387", 123 + run, 70 - run - swing * 9, 6, 5);
+    person(212, 82, "mio", g < 1 ? t * 1.6 : 0, p, true); person(236, 66 + Math.sin(t * 2.4) * 3 - (g < .8 ? Math.sin(g * 12) * 5 : 0), "roku", 0, p);
+    if (g < .9) for (let k = 0; k < 9; k++) { const a = k * .7, r = 8 + g * 46; R(k % 2 ? "#ffd36d" : "#ffffff", x + Math.cos(a) * r, y - 24 + Math.sin(a) * r * .7, 3, 3); }
+    if (b < 1.2) for (let k = 0; k < 6; k++) { c.globalAlpha = 1 - b / 1.2; R(k % 2 ? "#8d8799" : "#c9c2d6", x - 20 + k * 8, y - 14 - b * 26 - k % 3 * 6, 9, 8); c.globalAlpha = 1; }
+  }
   const globes = {};
   function globe(ci) { // 惑星の球
     if (globes[ci]) return globes[ci]; const k = document.createElement("canvas"), r = 40, d = PLANETS[ci].pal.disc, g = k.getContext("2d"); k.width = k.height = 81;
@@ -125,5 +138,5 @@ const Field = (() => {
     drawGlobe(c, ci, 214, 84, Math.round(48 + Math.min(t, 5) * 3)); ship(Math.min(108, 34 + t * 18), 88 + Math.sin(t * 1.5) * 3, true, t);
   }
   function shipIcon(ctx) { c = ctx; ship(23, 22, true, 0); } // ロードマップの「いまここ」(42×24)
-  return { planet, facility, shipIcon, starmap, arrive, globe, LOTS, lotXY, MAP, W, H };
+  return { planet, facility, work, shipIcon, starmap, arrive, globe, LOTS, lotXY, MAP, W, H };
 })();
