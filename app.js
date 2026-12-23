@@ -74,7 +74,7 @@ function homeTemplate() {
     <h1>数式を手がかりに、<br>失われた航路を取り戻そう。</h1>
     <p class="lede">観測船 ORBIT は、未知の「変数の霧」に迷い込んだ。アオ、ミオ、ロクと5つの数学エリアを復旧し、帰還座標を見つけよう。</p>
     <section class="section home-grid grid">
-      <article class="hero panel"><img class="guide-sprite hero-guide" src="assets/ao-v2-normal.png" alt="ナビゲーター・アオのドット絵"><img class="guide-sprite hero-roku" src="assets/roku-normal.png" alt="整備ロボット・ロクのドット絵"><img class="guide-sprite hero-mio" src="assets/mio-v2-normal.png" alt="機関士・ミオのドット絵"><div class="hero-copy"><p class="eyebrow">TRANSMISSION 00 / NAVIGATION LOST</p><h2>${title}</h2><p>${detail}</p><div class="guide-line"><b>${CAST[hint[0]].name}</b>「${hint[1]}」</div><button class="primary hero-action" data-next>ミッションを開く　→</button></div></article>
+      <article class="hero panel"><img class="guide-sprite hero-guide" src="assets/ao-v3-normal.png" alt="ナビゲーター・アオのドット絵"><img class="guide-sprite hero-roku" src="assets/roku-normal.png" alt="整備ロボット・ロクのドット絵"><img class="guide-sprite hero-mio" src="assets/mio-v2-normal.png" alt="機関士・ミオのドット絵"><div class="hero-copy"><p class="eyebrow">TRANSMISSION 00 / NAVIGATION LOST</p><h2>${title}</h2><p>${detail}</p><div class="guide-line"><b>${CAST[hint[0]].name}</b>「${hint[1]}」</div><button class="primary hero-action" data-next>ミッションを開く　→</button></div></article>
       <button class="card" data-view="lab"><span class="card-icon">⌁</span><h2>ラボ</h2><p>グラフやデータを動かし、規則を確かめる実験室。</p></button>
       <button class="card" data-view="quest"><span class="card-icon">✦</span><h2>探究</h2><p>問いを立て、数学の言葉で説明するプロジェクト。</p></button>
     </section>
@@ -95,7 +95,7 @@ function logTemplate() {
 function storyTemplate() {
   const restored = chapters.filter((c, ci) => c.lessons.every((_, li) => isDone(ci,li))).length;
   return `<p class="eyebrow">MAIN STORY / MATH EXPLORER</p><h1>ORBIT航行記録</h1><p class="lede">光っているステージから始めよう。数学の知識は、失われた航路ログを1つずつ復元する鍵になる。</p>
-  <section class="story-brief panel"><img class="guide-sprite brief-guide" src="assets/ao-v2-smile.png" alt="ナビゲーター・アオのドット絵"><div><p class="eyebrow">MISSION BRIEF</p><h2>変数の霧を越えて</h2><p>航法コアは5つの数学エリアに分断された。全章を修了すると、ORBITの帰還ルートが完成する。</p><div class="progress-wrap"><div class="progress-label"><span>復旧したエリア</span><span>${restored} / 5</span></div><div class="progress"><span style="width:${percent(restored,5)}%"></span></div></div></div></section>
+  <section class="story-brief panel"><img class="guide-sprite brief-guide" src="assets/ao-v3-smile.png" alt="ナビゲーター・アオのドット絵"><div><p class="eyebrow">MISSION BRIEF</p><h2>変数の霧を越えて</h2><p>航法コアは5つの数学エリアに分断された。全章を修了すると、ORBITの帰還ルートが完成する。</p><div class="progress-wrap"><div class="progress-label"><span>復旧したエリア</span><span>${restored} / 5</span></div><div class="progress"><span style="width:${percent(restored,5)}%"></span></div></div></div></section>
   <div class="course-pills"><button class="chip active">数学I</button><button class="chip" data-view="lab">ラボで試す</button><button class="chip" data-view="quest">探究する</button></div>
   <section class="chapter-list">${chapters.map((chapter, ci) => chapterTemplate(chapter, ci)).join("")}</section>${logTemplate()}`;
 }

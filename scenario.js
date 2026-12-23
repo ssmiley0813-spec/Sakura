@@ -3,7 +3,7 @@
    話す人: ao / mio / roku / sigma / n(ナレーション)   表情: normal / smile / shock / serious
    選択肢: { choice: [["ボタンの文字", [そのあとのセリフ]], ...] }                        */
 const CAST = {
-  ao:    { name: "アオ", role: "ナビゲーター", color: "#8fd8ff", faces: { normal: "ao-v2-normal", smile: "ao-v2-smile", shock: "ao-v2-shock", serious: "ao-v2-serious" }, bio: "元気いっぱいのおてんば。考えるより先に体が動き、ナビゲーターなのにすぐ工具を持ち出す。早とちりもするけれど、立ち直りは船でいちばん早い。" },
+  ao:    { name: "アオ", role: "ナビゲーター", color: "#8fd8ff", faces: { normal: "ao-v3-normal", smile: "ao-v3-smile", shock: "ao-v3-shock", serious: "ao-v3-serious" }, bio: "元気いっぱいのおてんば。考えるより先に体が動き、ナビゲーターなのにすぐ工具を持ち出す。早とちりもするけれど、立ち直りは船でいちばん早い。" },
   mio:   { name: "ミオ", role: "機関士", color: "#ffb27d", faces: { normal: "mio-v2-normal", smile: "mio-v2-smile", shock: "mio-v2-shock" }, bio: "しっかり者で、みんなの姉御。アオの早とちりを止めて、「どうしてそうなるか」を順に教えてくれる。" },
   roku:  { name: "ロク", role: "整備ロボット", color: "#8ff0c4", faces: { normal: "roku-normal", smile: "roku-smile", shock: "roku-shock" }, bio: "船の記録係。何でも数えていて、回数をまちがえると必ず訂正する。" },
   sigma: { name: "Σ", role: "正体不明の声", color: "#c9b8ff", faces: { normal: "sigma-normal", closed: "sigma-closed" }, bio: "通信に割りこんでくる謎の声。敵か味方かは、まだわからない。" }
