@@ -1,6 +1,6 @@
 /* 会話シーンの再生と背景のドット絵。セリフは scenario.js、画面の本体は app.js にあります。 */
 const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
-const imgSrc = name => `assets/${name}.png?v=20261223o`;
+const imgSrc = name => `assets/${name}.png?v=20261223p`;
 const faceName = (who, face) => CAST[who].faces[face] || CAST[who].faces.normal;
 const faceSrc = (who, face) => imgSrc(faceName(who, face));                                 // 立ち絵
 const iconSrc = (who, face) => imgSrc(faceName(who, face) + (CAST[who].icon ? "-face" : "")); // 会話の横に出す顔
@@ -113,13 +113,14 @@ const Scene = (() => {
     return new Promise(resolve => {
       const back = document.activeElement;
       box = document.createElement("dialog"); box.className = def.quit ? "scene mission" : "scene"; box.setAttribute("aria-label", def.title);
-      box.innerHTML = `<div class="scene-frame"><div class="scene-head"><span>${def.title}</span>${def.quit ? `<button class="scene-quit" type="button">${def.quit}</button>` : ""}<button class="scene-skip" type="button">${def.quit ? "会話をとばす" : "とばす"}</button></div><div class="scene-stage"><canvas width="${W}" height="${H}" aria-hidden="true"></canvas><img class="scene-actor left" alt="" hidden><img class="scene-actor right" alt="" hidden><div class="scene-fig" hidden></div></div><div class="scene-box"><img class="scene-face" alt="" hidden><b class="scene-name"></b><p class="scene-text" aria-hidden="true"></p><p class="scene-live" aria-live="polite"></p><div class="scene-choice"></div><button class="scene-next" type="button">つぎへ ▼</button></div></div>`;
+      box.innerHTML = `<div class="scene-frame"><div class="scene-head"><span>${def.title}</span>${def.quit ? `<button class="scene-quit" type="button">${def.quit}</button>` : ""}${Sound.buttons()}<button class="scene-skip" type="button">${def.quit ? "会話をとばす" : "とばす"}</button></div><div class="scene-stage"><canvas width="${W}" height="${H}" aria-hidden="true"></canvas><img class="scene-actor left" alt="" hidden><img class="scene-actor right" alt="" hidden><div class="scene-fig" hidden></div></div><div class="scene-box"><img class="scene-face" alt="" hidden><b class="scene-name"></b><p class="scene-text" aria-hidden="true"></p><p class="scene-live" aria-live="polite"></p><div class="scene-choice"></div><button class="scene-next" type="button">つぎへ ▼</button></div></div>`;
       document.body.append(box); box.showModal();
       const q = s => box.querySelector(s), ctx = q("canvas").getContext("2d"), next = q(".scene-next");
       let queue = def.steps.flatMap(s => s.lines.map((l, i) => i ? { l } : { l, bg: s.bg })), bg = def.steps[0].bg, t0 = performance.now(), timer = 0, full = "", raf = 0, last = -1; const fx = { step: 0, at: -9e9, bad: -9e9 };
+      Sound.scene(bg);
       const frame = now => { raf = requestAnimationFrame(frame); if (now - last < (calm.matches ? 500 : 50)) return; last = now; c = ctx; BG[bg](calm.matches ? 1.5 : (now - t0) / 1000, { step: fx.step, s: calm.matches ? 9 : (now - fx.at) / 1000, bad: calm.matches ? 9 : (now - fx.bad) / 1000 }); };
       raf = requestAnimationFrame(frame);
-      const end = how => { cancelAnimationFrame(raf); clearInterval(timer); box.close(); box.remove(); box = null; if (back && back.isConnected) back.focus({ preventScroll: true }); resolve(how); };
+      const end = how => { cancelAnimationFrame(raf); clearInterval(timer); box.close(); box.remove(); box = null; Sound.scene(null); if (back && back.isConnected) back.focus({ preventScroll: true }); resolve(how); };
       // 選択肢を出して、選ばれた番号を then に渡す
       const choose = (labels, then, cls = "") => {
         clearInterval(timer); timer = 0; next.hidden = true; const slot = q(".scene-choice"); slot.className = "scene-choice " + cls;
@@ -136,7 +137,7 @@ const Scene = (() => {
         while (queue.length && (queue[0].l.head || queue[0].l.fig !== undefined || queue[0].l.mark)) run(queue.shift().l);
         const item = queue.shift(); if (!item) return end();
         q(".scene-box").classList.remove("asking");
-        if (item.bg && item.bg !== bg) { bg = item.bg; t0 = performance.now(); box.querySelectorAll(".scene-actor").forEach(a => a.hidden = true); }
+        if (item.bg && item.bg !== bg) { bg = item.bg; Sound.scene(bg); t0 = performance.now(); box.querySelectorAll(".scene-actor").forEach(a => a.hidden = true); }
         if (item.l.input) {
           clearInterval(timer); timer = 0; next.hidden = true; q(".scene-box").classList.add("asking"); const slot = q(".scene-choice"), isName = item.l.input === "name";
           const pick = v => { setPlayer(isName ? { name: v } : { body: v }); slot.innerHTML = ""; slot.onclick = null; next.hidden = false; next.focus(); show(); };
@@ -155,7 +156,7 @@ const Scene = (() => {
           box.querySelectorAll(".scene-actor").forEach(a => a.classList.add("on")); q(".scene-face").hidden = true;
           q(".scene-name").textContent = "問題"; q(".scene-text").style.minHeight = ""; q(".scene-text").textContent = ask; q(".scene-live").textContent = "問題。" + ask;
           choose(opts, i => {
-            const ok = i === right; if (ok) { fx.step++; fx.at = performance.now(); } else { fx.bad = performance.now(); item.l.miss = (item.l.miss || 0) + 1; }
+            const ok = i === right; Sound.se(ok ? "ok" : "ng"); if (ok) { fx.step++; fx.at = performance.now(); } else { fx.bad = performance.now(); item.l.miss = (item.l.miss || 0) + 1; }
             queue = (ok ? lines(item.l.ok, i) : [...lines(item.l.ng, i), item.l]).map(l => ({ l })).concat(queue); if (item.l.pick) item.l.pick(i, box);
           }, opts.length > 3 ? (opts.some(o => [...o].length > 11) ? "four long" : "four") : "");
           return;
@@ -171,13 +172,13 @@ const Scene = (() => {
         if (calm.matches) { el.textContent = s; return; }
         let n = 0; el.textContent = ""; timer = setInterval(() => { el.textContent = s.slice(0, ++n); if (n >= s.length) { clearInterval(timer); timer = 0; } }, 28);
       };
-      const advance = () => { if (next.hidden) return; if (timer) { clearInterval(timer); timer = 0; q(".scene-text").textContent = full; } else show(); };
+      const advance = () => { if (next.hidden) return; Sound.se("next"); if (timer) { clearInterval(timer); timer = 0; q(".scene-text").textContent = full; } else show(); };
       q(".scene-frame").addEventListener("click", e => { if (!e.target.closest(".scene-skip, .scene-quit, .scene-choice")) advance(); });
       const skip = () => {
         if (q(".name-form") || q("[data-body]") || (def.quit && q("[data-pick]"))) return;
         const k = queue.findIndex(i => i.l.input || (def.quit && (i.l.ask || i.l.choice)));
         if (def.quit) { queue = (k < 0 ? queue : queue.slice(0, k)).filter(i => !Array.isArray(i.l)).concat(k < 0 ? [] : queue.slice(k)); return show(); } // 任務では、次の問題まで進む
-        if (k < 0) return end("skip"); queue = queue.slice(Math.max(0, k - 1)); bg = "wake"; t0 = performance.now() - 5000; show(); // 名前と見た目の入力だけは飛ばさない
+        if (k < 0) return end("skip"); queue = queue.slice(Math.max(0, k - 1)); bg = "wake"; Sound.scene(bg); t0 = performance.now() - 5000; show(); // 名前と見た目の入力だけは飛ばさない
       };
       if (def.quit) q(".scene-quit").addEventListener("click", () => end("quit"));
       q(".scene-skip").addEventListener("click", skip); box.addEventListener("cancel", e => { e.preventDefault(); skip(); });

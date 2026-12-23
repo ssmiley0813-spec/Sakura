@@ -82,7 +82,7 @@ function roadTemplate() {
 }
 const NAV = [["home", "船内"], ["map", "星図"], ["planet", "惑星"], ["lab", "ラボ"], ["quest", "探究"], ["log", "記録"]];
 function renderFrame() {
-  app.dataset.screen = screen;
+  app.dataset.screen = screen; Sound.screen(screen, params.ci);
   const names = { title: "", home: "船内", shop: "お店", map: "星図", planet: `惑星${PLANETS[here()].name}`, lab: "ラボ", quest: "探究", log: "記録" };
   document.querySelector("#screenName").textContent = names[screen];
   document.querySelector("#rankLabel").textContent = rank();
@@ -95,7 +95,7 @@ function renderFrame() {
 /* ===== 各画面 ===== */
 function titleTemplate() {
   const fresh = !state.done.length && !state.player;
-  return `<div class="title-screen"><canvas width="320" height="180" data-anim="title" aria-hidden="true"></canvas><div class="title-copy"><h1>ORBIT MATH I</h1><p>5つの惑星をめぐる、数学Iの宇宙探索</p><button class="btn big" id="startGame">${fresh ? "探索をはじめる" : "つづきから"}</button>${fresh ? "" : `<p class="title-save">${state.player ? esc(CAST.ao.name) + "　" : ""}惑星${PLANETS[here()].name}　解決 ${state.done.length}/${totalLessons()}　${rank()}</p>`}</div></div>`;
+  return `<div class="title-screen">${Sound.buttons()}<canvas width="320" height="180" data-anim="title" aria-hidden="true"></canvas><div class="title-copy"><h1>ORBIT MATH I</h1><p>5つの惑星をめぐる、数学Iの宇宙探索</p><button class="btn big" id="startGame">${fresh ? "探索をはじめる" : "つづきから"}</button>${fresh ? "" : `<p class="title-save">${state.player ? esc(CAST.ao.name) + "　" : ""}惑星${PLANETS[here()].name}　解決 ${state.done.length}/${totalLessons()}　${rank()}</p>`}</div></div>`;
 }
 function mapTemplate() {
   const ci = params.pick ?? here(), p = PLANETS[ci], next = nextPlanet(), st = chapterDone(ci) ? "解決ずみ" : ci === next ? "次の目的地" : doneCount(ci) ? "探索中" : "未探索";
@@ -129,6 +129,7 @@ function logTemplate() {
   const ids = Object.keys(SCENES), met = seen("close4");
   return `<div class="page"><h1>記録</h1><section class="win"><h2 class="win-head">探索の成果<span class="tag">${rank()}</span></h2><div class="win-body"><p class="big-number">${state.xp}<small> XP　解決 ${state.done.length}/${totalLessons()}　かけら ${shards()}/5</small></p><ul class="unit-list">${PLANETS.map((p, ci) => `<li><span>${p.unit}</span><div class="gauge"><span style="width:${doneCount(ci) / p.missions.length * 100}%"></span><b>${doneCount(ci)}/${p.missions.length}</b></div></li>`).join("")}</ul></div></section>
   <section class="win"><h2 class="win-head">主人公の設定</h2><div class="win-body profile"><label>名前（8文字まで）<input id="playerName" maxlength="16" autocomplete="off" value="${state.player ? esc(CAST.ao.name) : ""}" placeholder="アオ"></label><div class="bodies">${bodyButtons()}</div><button class="btn" id="saveProfile">この設定にする</button><p>名前は、この端末のブラウザの中だけに保存されます。</p></div></section>
+  ${Sound.panel()}
   <section class="win"><h2 class="win-head">航海日誌<span class="tag">${ids.filter(sceneOpen).length}/${ids.length}話</span></h2><div class="win-body scene-grid">${ids.map(id => sceneOpen(id) ? `<button class="scene-card" data-scene="${id}"><canvas width="320" height="180" data-still="${id}" aria-hidden="true"></canvas><span>${SCENES[id].title}</span></button>` : `<div class="scene-card locked"><div class="scene-lock">？</div><span>物語を進めるとひらく</span></div>`).join("")}</div></section>
   <section class="win"><h2 class="win-head">ORBIT の乗員</h2><div class="win-body crew-grid">${Object.entries(CAST).map(([id, p]) => { const core = id === "sigma" && met; return `<article class="crew ${id === "sigma" && !met ? "unknown" : ""}"><img class="${p.full ? "full" : ""}" src="${faceSrc(id)}" alt=""><div><h3>${esc(p.name)}<small>${core ? "航法コア" : p.role}</small></h3><p>${core ? "ORBIT そのもの。衝突を防ぐために船を止め、理由を確かめられる人を412日間待っていた。" : esc(say(p.bio))}</p></div></article>`; }).join("")}</div></section>
   <button class="btn sub" id="resetProgress">学習記録をリセット</button></div>`;
@@ -162,7 +163,7 @@ function missionScene(ci, li, onSolve) {
   ]);
   const say = Fig.all[key].say, real = quiz(m.real, {
     pick: (i, root) => Fig.play(root, ci, li, i),
-    ok: (i, why) => { const first = onSolve(), coin = Home.reward(ci, li, first); return [["n", say[i]], any(TALK.correct), why, { head: `解決｜${m.place}`, fig: null }, m.after, ["n", first ? `「${m.place}」の任務を解決した！ 10 XP と、${coin}を手に入れた。` : `「${m.place}」の復習が完了した！${coin && ` 復習のお礼に、${coin}をもらった。`}`]]; },
+    ok: (i, why) => { const first = onSolve(), coin = Home.reward(ci, li, first); return [["n", say[i]], any(TALK.correct), why, { head: `解決｜${m.place}`, fig: null, do: () => Sound.se("solve") }, m.after, ["n", first ? `「${m.place}」の任務を解決した！ 10 XP と、${coin}を手に入れた。` : `「${m.place}」の復習が完了した！${coin && ` 復習のお礼に、${coin}をもらった。`}`]]; },
     ng: i => [["n", say[i]], any(TALK.wrong), { fig: [ci, li] }]
   });
   return { title: `依頼${li + 1}｜${m.place}`, quit: "惑星にもどる", steps: [{ bg: `job${key}`, lines: [
@@ -174,7 +175,7 @@ function missionScene(ci, li, onSolve) {
 async function startMission(ci, li) {
   let first = false;
   const how = await Scene.play(missionScene(ci, li, () => first = complete(ci, li)));
-  if (first && chapterDone(ci)) { await playScene(`close${ci}`); if (allDone()) await playScene("ending"); return go("map", { pick: nextPlanet() }); }
+  if (first && chapterDone(ci)) { Sound.se("clear"); await playScene(`close${ci}`); if (allDone()) await playScene("ending"); return go("map", { pick: nextPlanet() }); }
   render(); if (how !== "quit") view.querySelector(".mission-row.next")?.focus({ preventScroll: true });
 }
 // 解決を記録する。はじめて解決したときだけ XP を足して true を返す
@@ -215,4 +216,5 @@ app.addEventListener("click", e => {
   if (d.quest !== undefined) return showToast("探究カードをノートに写して、予想から書き始めよう。");
   if (b.classList.contains("brand")) return go("title");
 });
+document.querySelector("#sound").innerHTML = Sound.buttons();
 render();
