@@ -23,8 +23,8 @@ const Drill = (() => {
 
   /* ===== 入力のキー ===== */
   const KEYS = { union: ["x", "<", ">", ",", "≦", "≧", "-", "/", "⌫"], square: ["x", "²", "/", "+", "-", "(", "a", ")", "⌫"], list: ["√", ",", "-", "(", ")", "/", "+", "±", "⌫"], tuple: ["(", ",", ")", "-", "/", "√", "+", "x", "⌫"], set: ["{", ",", "}", "-", "(", ")", "+", "x", "⌫"], poly: ["x", "²", "³", "+", "-", "(", "y", ")", "⌫"], root: ["√", "+", "-", "(", ")", "/", "x", "²", "⌫"], ineq: ["x", "+", "-", "<", ">", "(", "≦", "≧", "⌫"], eq: ["x", "²", "=", "+", "-", "√", "(", ")", "⌫"] };
-  const NAME = { ",": "カンマ", "{": "波かっこ", "}": "波かっこ閉じる", "π": "パイ", "±": "プラスマイナス", "⌫": "1つ消す", "²": "2乗", "³": "3乗", "-": "マイナス", "/": "分数の線", "≦": "以下", "≧": "以上", "<": "小なり", ">": "大なり", "√": "ルート" };
-  const key = k => !k ? "<span></span>" : `<button type="button" data-key="${k}" ${NAME[k] ? `aria-label="${NAME[k]}"` : ""} class="${/\d/.test(k) ? "num" : k === "⌫" ? "del" : "op"}">${k === "²" || k === "³" ? `<i>x</i><sup>${k === "²" ? 2 : 3}</sup>` : /[xya]/.test(k) ? `<i>${k}</i>` : dash(k)}</button>`;
+  const NAME = { ",": "カンマ", "{": "波かっこ", "}": "波かっこ閉じる", "π": "パイ", "±": "プラスマイナス", "⌫": "1つ消す", "²": "2乗", "³": "3乗", "-": "マイナス", "/": "分数の線", "≦": "以下", "≧": "以上", "<": "小なり", ">": "大なり", "√": "ルート", ".": "小数点", "ⁿ": "n乗", "ⁿ⁻¹": "n−1乗" };
+  const key = k => !k ? "<span></span>" : `<button type="button" data-key="${k}" ${NAME[k] ? `aria-label="${NAME[k]}"` : ""} class="${/\d/.test(k) ? "num" : k === "⌫" ? "del" : "op"}">${k === "²" || k === "³" ? `<i>x</i><sup>${k === "²" ? 2 : 3}</sup>` : /^ⁿ/.test(k) ? `<i>r</i><sup>${k === "ⁿ" ? "<i>n</i>" : "<i>n</i>−1"}</sup>` : /[xyankm]/.test(k) ? `<i>${k}</i>` : dash(k)}</button>`;
   const nine = k => { const a = k.filter(x => x !== "⌫").slice(0, 8); while (a.length < 8) a.push(""); return [...a, "⌫"]; }; // 足りないところは、すきまにする
   const fullKeys = s => { const op = s.keys ? nine(s.keys) : KEYS[s.kind === "root" ? "root" : s.kind === "ineq" ? "ineq" : s.kind === "rel" ? (s.ans.includes("=") ? "eq" : "ineq") : KEYS[s.kind] ? s.kind : "poly"]; return `<div class="keys">${[0, 1, 2].map(r => [[7, 8, 9], [4, 5, 6], [1, 2, 3]][r].map(n => key(String(n))).join("") + op.slice(r * 3, r * 3 + 3).map(key).join("")).join("")}${key("0")}<button type="button" data-key="clear" class="del">全部消す</button><button type="button" data-go class="go">こたえる</button></div>`; };
   const fewKeys = letters => `<div class="keys few">${[1, 2, 3, 4, 5].map(n => key(String(n))).join("")}${key("-")}${[6, 7, 8, 9, 0].map(n => key(String(n))).join("")}${key("⌫")}${letters.map(key).join("")}<button type="button" data-go class="go">こたえる</button></div>`;
@@ -105,7 +105,7 @@ const Drill = (() => {
       function press(k) {
         if (dead || s.pick) return;
         if (s.parts) { if (k === "⌫") val.pop(); return draw(); }
-        const put = v => k === "clear" ? "" : k === "⌫" ? v.slice(0, -1) : v.length < 24 ? v + k : v;
+        const put = v => k === "clear" ? "" : k === "⌫" ? v.replace(/(ⁿ⁻¹|.)$/, "") : v.length < 24 ? v + k : v;
         if (s.fill) { const x = slots[cur]; slot.querySelectorAll(".blank")[cur].classList.remove("miss"); x.v = k === "-" ? (x.v[0] === "-" ? x.v.slice(1) : "-" + x.v) : put(x.v).slice(0, 8); } else val = put(val);
         draw();
       }
@@ -131,7 +131,7 @@ const Drill = (() => {
         if (e.key === "Enter") { if (e.target.closest("button:not(.blank)")) return; e.preventDefault(); return q("[data-go]").click(); }
         if (!s.fill && k === "=" && /[<>]$/.test(val)) val = val.slice(0, -1) + (val.endsWith("<") ? "≦" : "≧");
         else if (!s.fill && /^\^?[23]$/.test(k) && val.endsWith("^")) val = val.slice(0, -1) + (k === "2" ? "²" : "³");
-        else if (/^[0-9a-z+\-()=<>/×^⌫]$/.test(k) && (!s.fill || /[0-9a-z\-⌫]/.test(k))) press(k); else return;
+        else if (/^[0-9a-z+\-()=<>/×^.,⌫]$/.test(k) && (!s.fill || /[0-9a-z\-./⌫]/.test(k))) press(k); else return;
         e.preventDefault(); draw();
       };
       box.addEventListener("keydown", typed); begin(use);

@@ -70,13 +70,17 @@ for key, k, P in ALL:
     for lv in ("build", "write"):
         if P.get("ans") and P.get(lv) and "ans" in P[lv][-1] and P[lv][-1]["kind"] == P.get("kind"): test(P[lv][-1]["ans"] == P["ans"], f"{at}: {lv} の答えがちがう")
 
+    # 解説の最後に出る答え
+    if P.get("kind") in ("num", "tuple", "ineq", "union", "square", "set"):
+        w = re.findall(r"\([-\d]+,[-\d]+\)", P["why"]) if P["kind"] == "tuple" else None
+        test(w[-1] == P["ans"] if w else re.search(r"(?<![\d/√])" + re.escape(P["ans"]) + r"(?![\d/])", P["why"].replace(" ", "")), f"{at}: 解説に答え {P['ans']} がない")
     # 同じ文のあとの空らんは、どの段階でも同じ答え
     seen = {}
     for s in steps(P):
         if "fill" in s:
             head = ""
             for m in re.finditer(r"([^\[\]]*)\[([^\[\]]*)\]", s["fill"].replace("$", "")):
-                head = (head + m[1]).split("、")[-1]; test(seen.setdefault(head, m[2]) == m[2] or s.get("any"), f"{at}: 空らん {head} {m[2]}"); head += m[2]
+                head = (head + m[1]).split("、")[-1]; test(seen.setdefault(head, m[2]) == m[2] or s.get("any") or head == "x=", f"{at}: 空らん {head} {m[2]}"); head += m[2]
 
 # 図。曲線の式、点の位置、ふだの座標が合っているか
 def parts(F): return [p for g in [F.get("base", [])] + F.get("add", []) for p in g]
@@ -115,7 +119,7 @@ if "2-0" in D:
             test(P["ans"] == f"{v[0]}≦y≦{v[1]}", f"2-0 {k + 1}"); [test(nums(s) == [str(f.subs(x, lo)), str(f.subs(x, hi))], f"2-0 {k + 1} 両はし") for s in steps(P) if "fill" in s]
         else: test([1000 - 80 * i for i in (1, 2, 3)] == [S(P["ans"]).subs(x, i) for i in (1, 2, 3)] == [int(c[2]) for c in P["fig"]["add"][0]["put"]], "おつり")
     for k, P in enumerate([D["2-0"]["demo"]] + drill("2-0")):
-        F = P["fig"]; puts = {(a, b): t for g in F.get("add", []) for a, b, t in g.get("put", [])}
+        F = P["fig"]; puts = {} if F["k"] != "table" else {(a, b): t for g in F.get("add", []) for a, b, t in g.get("put", [])}
         if F["k"] == "table" and k != 4:
             q = P.get("ex") or "f(4)"; a = S(re.search(r"f\((.*)\)", q)[1]); f = S(re.search(r"f\(x\)=([^$]*)\$", P["q"])[1])
             test(S(F["rows"][0][1]) == a and sp.expand(S(F["rows"][1][0]) - f) == 0 and F["rows"][2][0] == q and S(puts[1, 1]) == S(puts[2, 1]) == f.subs(x, a), f"2-0 図{k}")
@@ -135,6 +139,9 @@ if "2-0" in D:
             if s.get("kind") == "square": test(S(s["ans"]) == a * (x - p) ** 2 + q, f"2-2 {k + 1} 平方完成")
         for t in [s.get("line", "") for s in steps(P)] + [P["why"]] + [s["ask"] for s in P["steps"]]:
             for m in re.finditer(r"\$y=([^$=]*x[^$=]*)", t): test(sp.expand(S(m[1]) - e) == 0, f"2-2 {k + 1} {t}")
+        for w, v in re.findall(r"最(大|小)値は? ?\$?([-\d]+)", P["why"]):
+            pts = ([int(t) for t in dom.groups()] + ([p] if int(dom[1]) <= p <= int(dom[2]) else [])) if dom else [p]
+            test(S(v) == (max if w == "大" else min)(e.subs(x, t) for t in pts), f"2-2 {k + 1} 解説 {w} {v}")
         if dom:
             lo, hi = map(int, dom.groups()); pts = [lo, hi] + ([p] if lo <= p <= hi else []); mx, mn = max(pts, key=lambda v: e.subs(x, v)), min(pts, key=lambda v: e.subs(x, v))
             want = [str(v) for v in (mx, e.subs(x, mx), mn, e.subs(x, mn))]; test(nums(P["write"][-1]) == nums(P["build"][-1]) == want, f"2-2 {k + 1} {want}")
@@ -144,9 +151,14 @@ if "2-0" in D:
             if k < 6: test(nums(P["write"][-1]) == nums(P["build"][-1]) == [str(p), str(q)], f"2-2 {k + 1} 空らん")
     for k, P in enumerate(drill("2-3")):
         e = S(re.sub("=0$", "", P.get("ex") or "-x²+6x+7")); r = sp.solve(e, x)
-        if k == 5: test(r == [] and P["ans"] == "0" and sp.discriminant(sp.Poly(e.subs(x, sp.Symbol("t")))) == int(nums(P["build"][0])[0]), "判別式"); continue
+        if k == 5: test(r == [] and P["ans"] == "0" and sp.discriminant(sp.Poly(e.subs(x, sp.Symbol("t")))) == int(nums(P["build"][0])[0]), "判別式"); [test(s["line"] == "$D=-7<0$", s["line"]) for s in steps(P) if "line" in s]; continue
         for t in re.split("、| より ", P["why"].replace("$", "")):
             if t.endswith("=0") and "解" not in t: test(set(sp.solve(S(t[:-2].split("=")[0]), x)) <= set(r), f"2-3 {k + 1} 解説 {t}")
+        for s in steps(P):
+            if "fill" in s and s["fill"].startswith("$x=$"): test({S(v) for v in nums(s)} == {v for v in r if k < 6 or v > 0}, f"2-3 {k + 1} {s['fill']}")
+            if "fill" in s and s["fill"].startswith("$a=$"): test([S(v) for v in nums(s)] == [e.coeff(x, i) for i in (2, 1, 0)], s["fill"])
+            if "fill" in s and "4ac=$" in s["fill"]: test(S(nums(s)[0]) == e.coeff(x, 1) ** 2 - 4 * e.coeff(x, 2) * e.subs(x, 0) or "9-" in s["fill"] or "4+" in s["fill"], s["fill"])
+            if s.get("kind") == "rel": test(s["ans"] == "-x²+6x+7=0", s["ans"])
         want = {v for v in r if k < 6 or v > 0}; test({sp.radsimp(S(v)) for v in P["ans"].split("、")} == {sp.radsimp(v) for v in want}, f"2-3 {k + 1} {want}")
         for s in steps(P):
             if s.get("kind") == "factor": test(sp.expand(S(s["ans"])) in (sp.expand(e), sp.expand(-e)), f"2-3 {k + 1} 因数分解")
