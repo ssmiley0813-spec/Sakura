@@ -48,6 +48,11 @@ const Save = (() => {
     if (isObj(h.rev) && /^\d{4}-\d{1,2}-\d{1,2}$/.test(h.rev.day)) out.rev = { day: String(h.rev.day), ids: list(h.rev.ids).filter(isLesson), fresh: list(h.rev.fresh).filter(isLesson) };
     return out;
   }
+  // 見た案内(guides.js)。前からの記録では、もう知っている操作を説明ずみにして、新しい機能の案内だけを出す
+  function guidesOf(r, done) {
+    if (Array.isArray(r.guides)) return list(r.guides).filter(id => /^[a-z]{2,12}$/.test(id));
+    return [...(r.homeGuide === true ? ["home", "coin"] : []), ...(done.length ? ["map", "planet"] : [])];
+  }
   // 遊べる形にそろえる。outside は引き継ぎコードのとき。この端末の記録では、知らない項目も残す
   function tidy(r, outside) {
     if (!isObj(r) || !Array.isArray(r.done)) return null;
@@ -63,8 +68,7 @@ const Save = (() => {
     if (isObj(r.player)) s.player = { body: own(BODIES, r.player.body) ? r.player.body : "girl", name: cleanName(typeof r.player.name === "string" ? r.player.name.slice(0, 100) : "") }; else delete s.player;
     if (isObj(r.home)) s.home = tidyHome(r.home); else delete s.home;
     if (Number.isInteger(r.here) && r.here >= 0 && r.here < PLANETS.length) s.here = r.here; else delete s.here;
-    if (!Array.isArray(r.guide)) delete s.guide;
-    s.homeGuide = r.homeGuide === true;
+    s.guides = guidesOf(r, s.done); delete s.guide; delete s.homeGuide; // guide と homeGuide は、案内が船内と星図だけだったころの項目
     if (Array.isArray(r.labs)) s.labs = list(r.labs).filter(id => /^[a-z]{2,12}-[0-2]$/.test(id)); else delete s.labs; // ラボで見つけた発見(labs.js)
     s.savedAt = count(r.savedAt, 8e15);
     // コードで運ぶ項目(上のほかに、形を確かめて足すもの)。course=選んでいる科目 0〜3、at=科目ごとの現在地 { 科目: 惑星の番号 }
@@ -73,7 +77,7 @@ const Save = (() => {
     s.read = list(r.read).filter(isLesson); // データベースで読んだ項目(columns.js)
     return s;
   }
-  const fresh = () => ({ done: [], cleared: [], xp: 0, log: [], scenes: [], story: 3 });
+  const fresh = () => ({ done: [], cleared: [], xp: 0, log: [], scenes: [], guides: [], story: 3 });
   // 読めない記録は null。もとの文字は -broken に残して、あとで調べられるようにする
   function read(n) {
     const raw = store.get(keyOf(n)); if (raw === null) return null;
@@ -92,7 +96,7 @@ const Save = (() => {
   /* ===== 引き継ぎコード ===== */
   function sum(text) { let h = 0x811c9dc5; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0; return h.toString(36); }
   function encode(s) {
-    const { log, guide, ...rest } = s; let bin = ""; new TextEncoder().encode(JSON.stringify(rest)).forEach(b => bin += String.fromCharCode(b));
+    const { log, ...rest } = s; let bin = ""; new TextEncoder().encode(JSON.stringify(rest)).forEach(b => bin += String.fromCharCode(b));
     const body = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); return `ORBIT1.${body}.${sum(body)}`;
   }
   function decode(text) {

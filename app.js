@@ -41,55 +41,31 @@ function save() { if (!Save.write()) showToast("この端末では学習記録�
 function showToast(text) { toast.textContent = text; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 2800); }
 
 function sceneOpen(id) { const k = COURSES.findIndex(c => c.end === id), ci = Number(id.replace(/\D/g, "")); if (k >= 0) return allDone(k); return !/^(open|close)\d+$/.test(id) ? true : id.startsWith("open") ? seen(id) || doneCount(ci) > 0 : chapterDone(ci); }
-async function playScene(id) { const how = await Scene.play(id); if (!seen(id)) { state.scenes.push(id); save(); } return how; }
+async function playScene(id) { Guide.close(); const how = await Scene.play(id); if (!seen(id)) { state.scenes.push(id); save(); } return how; }
 
-/* 画面の切り替え。いったん暗くして、次の画面だけを出す */
-async function go(name, p = {}) {
-  if (busy) return; busy = true; coach(99);
+/* 画面の切り替え。いったん暗くして、次の画面だけを出す。quiet なら、初めての画面の案内(guides.js)を出さない */
+async function go(name, p = {}, quiet = false) {
+  if (busy) return; busy = true; Guide.close();
   wipe.classList.add("on"); await wait(260);
   Home.enter(name, p); screen = name; params = p; render(); view.scrollTop = 0; window.scrollTo(0, 0);
   wipe.classList.remove("on"); await wait(200); busy = false;
   const head = view.querySelector("h1"); if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
-  if (state.guide?.includes(name)) { state.guide = []; save(); coach(); }
+  if (!quiet) Guide.next();
 }
 async function start() {
   if (!state.player || !seen("prologue")) await playScene("prologue");
   if (!state.player) setPlayer({});
-  let guide = false;
-  if (!seen("tutorial")) guide = await playScene("tutorial") !== "skip" && !state.done.length;
-  if (guide) state.guide = ["map"]; // 初めての人には、船内のあと星図でも案内を出す
+  if (!seen("tutorial")) await playScene("tutorial");
   if (state.course === undefined) { if (!seen("depart")) { save(); return go("course"); } state.course = 0; }
-  await goHome();
+  await go("home");
 }
 // 科目を選ぶ。はじめて選んだ科目では、旅立ちの場面を見る
 async function pickCourse(k) {
   if (!COURSES[k].ready) return; state.course = k; save();
   if (!seen(COURSES[k].open)) await playScene(COURSES[k].open);
-  await (state.homeGuide ? go("map", { pick: here() }) : goHome());
+  await (state.guides.includes("home") ? go("map", { pick: here() }) : go("home"));
 }
-async function goHome() {
-  await go("home");
-  if (!state.homeGuide) { state.homeGuide = true; coach(); } save();
-}
-/* 操作の案内。実際のボタンを光らせて、順に説明する */
-const COACH = { home: [
-  [".ship", ["mio", "ここは ORBIT の船内、私たちのホームだよ。旅に出るときも、帰ってくるときも、ここからだ。", "smile"]],
-  ["#coinLabel", ["roku", "任務を解決すると、XPといっしょにコインがたまりマス〜。使っても、XPは減りマセン。"]],
-  ["[data-home=edit]", ["ao", "惑星のお店で買ったものは、ここから好きな場所に飾れるんだって！ {me}の船にするぞー！", "smile"]],
-  [".win [data-nav=map]", ["mio", "準備ができたら、ここから星図へ出発だ。"]]
-], map: [
-  ["#roadmap", ["mio", "上にあるのが旅のロードマップ。宇宙船のしるしと「いまここ」で、いる場所がわかるよ。"]],
-  [".stage", ["roku", "惑星をタップすると、困りごとが見られマス〜。ダイジョーブ、どの星から行っても怒られマセン。"]],
-  ["[data-land]", ["ao", "行き先が決まったら、このボタンで着陸！ 全速前進ー！", "smile"]]
-] };
-function coach(i = 0) {
-  document.querySelectorAll(".coached").forEach(x => x.classList.remove("coached")); document.querySelector(".coach")?.remove();
-  const list = COACH[screen]; if (!list || i >= list.length) return;
-  const [target, line] = list[i], el = document.createElement("div"); el.className = "coach";
-  el.innerHTML = `${talkRow(line)}<div class="row"><button class="btn sub" data-coach="99">案内をとじる</button><button class="btn" data-coach="${i + 1}">${i + 1 < list.length ? "つぎへ" : "わかった！"}</button></div>`;
-  app.append(el); const t = document.querySelector(target); t.classList.add("coached"); t.scrollIntoView({ block: "center" }); el.querySelector(".btn:last-child").focus({ preventScroll: true });
-}
-async function land(ci) { state.at = { ...state.at, [courseNo()]: ci }; if (ci < 5) state.here = ci; save(); await go("planet", { ci }); if (!seen(`open${ci}`)) { await playScene(`open${ci}`); render(); } }
+async function land(ci) { state.at = { ...state.at, [courseNo()]: ci }; if (ci < 5) state.here = ci; save(); const fresh = !seen(`open${ci}`); await go("planet", { ci }, fresh); if (fresh) { await playScene(`open${ci}`); render(); Guide.next(); } }
 
 /* ===== いまの位置(どの画面でも上に出るロードマップ) ===== */
 function roadTemplate() {
@@ -134,6 +110,7 @@ function logTemplate() {
   return `<div class="page"><h1>記録</h1><section class="win"><h2 class="win-head">探索の成果<span class="tag">${rank()}</span></h2><div class="win-body"><p class="big-number">${state.xp}<small> XP　${COURSES.filter(c => c.ready).length}科目で解決 ${state.done.length}</small></p>${COURSES.map((c, k) => c.ready ? `<h3>${c.name}　${c.token} ${foundIn(k)}/${c.size}</h3><ul class="unit-list">${planetsOf(k).map(ci => [PLANETS[ci], ci]).map(([p, ci]) => `<li><span>${p.unit}</span><div class="gauge"><span style="width:${doneCount(ci) / p.missions.length * 100}%"></span><b>${doneCount(ci)}/${p.missions.length}</b></div></li>`).join("")}</ul>` : "").join("")}</div></section>
   <section class="win"><h2 class="win-head">主人公の設定</h2><div class="win-body profile"><label>名前（8文字まで）<input id="playerName" maxlength="16" autocomplete="off" value="${state.player ? esc(CAST.ao.name) : ""}" placeholder="アオ"></label><div class="bodies">${bodyButtons()}</div><button class="btn" id="saveProfile">この設定にする</button><p>名前は、この端末のブラウザの中だけに保存されます。</p></div></section>
   ${Sound.panel()}
+  ${Guide.panel()}
   <section class="win"><h2 class="win-head">航海日誌（${course().name}）<span class="tag">${ids.filter(sceneOpen).length}/${ids.length}話</span></h2><div class="win-body scene-grid">${ids.map(id => sceneOpen(id) ? `<button class="scene-card" data-scene="${id}"><canvas width="320" height="180" data-still="${id}" aria-hidden="true"></canvas><span>${SCENES[id].title}</span></button>` : `<div class="scene-card locked"><div class="scene-lock">？</div><span>物語を進めるとひらく</span></div>`).join("")}</div></section>
   <section class="win"><h2 class="win-head">ORBIT の乗員</h2><div class="win-body crew-grid">${Object.entries(CAST).map(([id, p]) => { const core = id === "sigma" && met; return `<article class="crew ${id === "sigma" && !met ? "unknown" : ""}"><img class="${p.full ? "full" : ""}" src="${faceSrc(id)}" alt=""><div><h3>${esc(p.name)}<small>${core ? "航法コア" : p.role}</small></h3><p>${core ? "ORBIT そのもの。衝突を防ぐために船を止め、理由を確かめられる人を412日間待っていた。" : esc(say(p.bio))}</p></div></article>`; }).join("")}</div></section>
   ${Save.panel()}</div>`;
@@ -147,6 +124,7 @@ function render() {
   view.querySelectorAll("canvas[data-still]").forEach(x => Scene.still(x, x.dataset.still));
   t0 = performance.now(); paint(t0);
   if (screen === "lab") Labs.mount(view); else if (screen === "planet") Labs.link(view, params.ci);
+  Guide.refresh();
 }
 /* ===== 任務 =====
    チュートリアルと同じ会話の画面で、依頼 → 準備3問 → 本番 → 解決と進む。セリフは planets.js と talks.js、本番の図は figures.js */
@@ -178,10 +156,11 @@ function missionScene(ci, li, onSolve) {
   ] }] };
 }
 async function startMission(ci, li) {
-  let first = false;
+  let first = false; Guide.close();
   const how = await Scene.play(missionScene(ci, li, () => first = complete(ci, li)));
   if (first && clearedNow === ci) { Sound.se("clear"); await playScene(`close${ci}`); if (allDone()) { await playScene(course().end); return go("home", { room: Home.roomFor(courseNo()) }); } return go("map", { pick: nextPlanet() }); }
   render(); if (how !== "quit") view.querySelector(".mission-row.next")?.focus({ preventScroll: true });
+  if (first) Guide.next();
 }
 // 解決を記録する。はじめて解決したときだけ XP を足して true を返す
 function complete(ci, li) {
@@ -207,8 +186,9 @@ requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (docu
 /* 操作はすべてここで受ける */
 app.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || busy) return; const d = b.dataset;
+  if (Guide.click(d)) return;
+  if (d.home === "edit") { Home.click(d); return Guide.next(); }
   if (Save.click(d) || Home.click(d) || Columns.click(d) || Labs.click(d)) return;
-  if (d.coach !== undefined) return coach(Number(d.coach));
   if (d.body) { view.querySelectorAll("[data-body]").forEach(x => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", x === b); }); return; }
   if (b.id === "saveProfile") { setPlayer({ name: view.querySelector("#playerName").value, body: view.querySelector(".body-pick.active")?.dataset.body || "girl" }); render(); return showToast(`${CAST.ao.name}の設定を保存しました`); }
   if (d.course !== undefined) return pickCourse(Number(d.course));
