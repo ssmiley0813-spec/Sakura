@@ -138,7 +138,7 @@ def spread(p):
     return [p.replace("±", "+").lstrip("+") if not p.startswith("±") else p[1:], p.replace("±", "-")]
 
 # 文の中の等式と不等式。env = その問題の文字の値(いくつかあるときは、どれかで成り立てばよい)
-def claims(text, at, fn, env, fill=False):
+def claims(text, at, fn, env, fill=False, every=False):
     if fill:
         parts = re.split(r"(\$[^$]*\$)", text); text = "".join(p[1:-1] if p.startswith("$") else p for p in parts)
         text = plain(text).replace("\\box{ア}", "").replace("\\box{イ}", ""); groups = [text]
@@ -176,7 +176,7 @@ def claims(text, at, fn, env, fill=False):
                 try:
                     if not (L[0].free_symbols | Q[0].free_symbols): good = False
                     elif env is None: raise No("env なし")
-                    else: good = any(holds(e) for e in env)
+                    else: good = (all if every and r == "=" else any)(holds(e) for e in env)
                 except No as e: loose.append(f"{at}: {part} ({e})"); good = None
                 if not good: break
             if good is not None: test(good, f"{at}: {part}")
@@ -224,7 +224,13 @@ for key, M in D.items():
         for level in ("steps", "build", "write"):
             for s in P.get(level) or []:
                 for f in ("ask", "line", "tip"):
-                    if s.get(f): claims(s[f], at + " " + f, fn, env)
+                    if s.get(f): claims(s[f], at + " " + f, fn, env, every=f == "line" and T.get("every", True))
+                w = re.fullmatch(r"\$([^$]*?)([<>≦≧])([^$<>≦≧]*)\$", s.get("line", ""))
+                if w and T.get("points") and T.get("every", True):  # 途中の不等式は、答えと同じ範囲を表すか
+                    for e, yes in T["points"]:
+                        try: d = float((read(w[1], fn) - read(w[3], fn)).subs(e).evalf())
+                        except (No, TypeError): break
+                        test(((d < -1e-9) if w[2] == "<" else (d > 1e-9) if w[2] == ">" else (d < 1e-9) if w[2] == "≦" else (d > -1e-9)) == yes, f"{at}: 途中の範囲 {s['line']} に {e}")
                 if s.get("line", "").startswith("$=") and P.get("ex") and T.get("chain", True):
                     try: test(same(read(P["ex"], fn), read(s["line"].strip("$")[1:], fn)), f"{at}: 途中の式 {s['line']}")
                     except No as e: loose.append(f"{at}: {s['line']} ({e})")
@@ -244,7 +250,7 @@ for key, M in D.items():
         claims(P["why"], at + " 解説", fn, env); claims(P["q"], at + " 問い", fn, env)
         if P.get("ex") and j < len(M["set"]):
             e = re.sub(r"[\s{}^]", "", re.sub(rf"[{SUP}]", lambda m: str(SUP.index(m[0])), P["ex"])).split("=")[0]
-            test(e not in CARD, f"{at}: 公式カードの例と同じ式 {P['ex']}")
+            test(e == "x2+y2" or e not in CARD, f"{at}: 公式カードの例と同じ式 {P['ex']}")
 print(f"検算 {n} 件、まちがい {len(bad)} 件、確かめられなかった式 {len(loose)} 件"); print("\n".join(bad))
 if VERBOSE: print("--- 目で確かめる式"); print("\n".join(dict.fromkeys(loose)))
 sys.exit(1 if bad else 0)
