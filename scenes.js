@@ -9,11 +9,13 @@ function talkRow([who, text, face]) {
   return `<div class="talk-row"><img src="${iconSrc(who, face)}" alt=""><div style="--who:${CAST[who].color}"><b>${safe(CAST[who].name)}</b><p>${safe(say(text))}</p></div></div>`;
 }
 // 会話を1行ずつ、文字を送りながら出す。箱をタップすると、その行をすぐ全部出す
-async function typeTalks(box, lines, done = () => {}) {
+// follow を付けると、新しい行が見える位置まで画面を送る
+async function typeTalks(box, lines, done = () => {}, follow = false) {
   for (const line of lines) {
     if (!box.isConnected) return;
     box.insertAdjacentHTML("beforeend", talkRow(line));
-    const row = box.lastElementChild, p = row.querySelector("p"), full = p.textContent; row.classList.add("typed");
+    const row = box.lastElementChild, p = row.querySelector("p"), full = p.textContent; row.classList.add("typed"); p.style.minHeight = p.offsetHeight + "px";
+    if (follow) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) continue;
     p.innerHTML = `<span class="sr"></span><span aria-hidden="true"></span>`; p.firstChild.textContent = full; row.classList.add("talking");
     await new Promise(next => { let n = 0; const all = () => { clearInterval(id); p.lastChild.textContent = full; next(); }, id = setInterval(() => { n += 2; if (n >= full.length || !p.isConnected) return all(); p.lastChild.textContent = full.slice(0, n); }, 45); box.addEventListener("click", all, { once: true }); });
@@ -104,7 +106,7 @@ const Scene = (() => {
     if (s < 1 && step) for (let i = 0; i < 9; i++) R(i % 2 ? "#ffd36d" : "#fff", [0, 106, 159, 212, 160][step] + Math.cos(i * .7) * s * 48, (step > 3 ? 135 : 80) + Math.sin(i * .7) * s * 36, 3, 3);
   }
   function crash(t) { // はじまりの星プリマ。船が地面にめりこんでいる
-    sky(t, ["#1a1540", "#2b2058", "#4a2f6e", "#7d4a78"]); R("#ffe9c2", 262, 18, 16, 16); R("#1a1540", 257, 16, 14, 14);
+    sky(t, ["#1a1540", "#2b2058", "#4a2f6e", "#7d4a78"]); R("#ffe9c2", 264, 14, 12, 20); R("#ffe9c2", 260, 18, 20, 12); R("#e0c49c", 265, 19, 4, 4); R("#e0c49c", 271, 26, 3, 3);
     for (let i = 0; i < 9; i++) R("#3b2a58", i * 40 - 12, 108 - (i * 7 % 4) * 9, 44, 60);
     ship(112, 92, false, 0); const f = calm.matches ? 1 : t; for (let i = 0; i < 6; i++) { const k = (f * .35 + i / 6) % 1; c.globalAlpha = .6 * (1 - k); R("#cfc4dc", 122 + i % 3 * 4 + k * 26, 88 - k * 70, 8 + k * 14, 7 + k * 10); } c.globalAlpha = 1;
     R("#8a5c6e", 0, 126, W, 54); R("#9d6c7c", 0, 126, W, 4); R("#744a60", 100, 124, 112, 9); for (let i = 0; i < 26; i++) R(i % 3 ? "#744a60" : "#b18392", (i * 53) % W, 136 + i * 17 % 40, 9, 3); for (const [x, y] of [[60, 126], [236, 128], [90, 150]]) R("#46539b", x, y, 12, 8);
@@ -171,7 +173,7 @@ const Scene = (() => {
       };
       const advance = () => { if (next.hidden) return; if (timer) { clearInterval(timer); timer = 0; q(".scene-text").textContent = full; } else show(); };
       q(".scene-frame").addEventListener("click", e => { if (!e.target.closest(".scene-skip, .scene-choice")) advance(); });
-      const skip = () => { const k = queue.findIndex(i => i.l.input); if (q(".name-form") || q("[data-body]")) return; if (k < 0) return end("skip"); queue = queue.slice(k); bg = "wake"; t0 = performance.now() - 5000; show(); }; // 名前と見た目の入力だけは飛ばさない
+      const skip = () => { const k = queue.findIndex(i => i.l.input); if (q(".name-form") || q("[data-body]")) return; if (k < 0) return end("skip"); queue = queue.slice(Math.max(0, k - 1)); bg = "wake"; t0 = performance.now() - 5000; show(); }; // 名前と見た目の入力だけは飛ばさない
       q(".scene-skip").addEventListener("click", skip); box.addEventListener("cancel", e => { e.preventDefault(); skip(); });
       show(); next.focus();
     });

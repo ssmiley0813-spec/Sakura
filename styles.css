@@ -78,7 +78,7 @@ canvas { image-rendering: pixelated; }
 [data-screen="title"] .hud, [data-screen="title"] .tabs, [data-screen="title"] .roadmap { display: none; } .app[data-screen="title"] { max-width: none; display: block; } [data-screen="title"] .view { padding: 0; height: 100%; }
 .title-screen { position: relative; min-height: 100%; display: grid; place-items: center; overflow: hidden; } .title-screen > canvas { position: absolute; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
 .title-copy { position: relative; padding: 24px; text-align: center; color: #fff; } .title-copy h1 { font: clamp(40px, 9vw, 92px)/1.15 var(--pixel); color: var(--gold); text-shadow: 0 5px 0 #a8420e, 0 0 24px #0d1233; } .title-copy p { margin-top: 10px; font-size: clamp(15px, 2.2vw, 20px); font-weight: 700; text-shadow: 0 2px 6px #0d1233; }
-.title-crew { display: flex; justify-content: center; align-items: end; margin: 18px 0; } .title-crew img { width: clamp(90px, 19vw, 170px); image-rendering: pixelated; } .btn.big { padding: 14px 44px; font: 22px var(--pixel); color: var(--ink); }
+.title-copy .btn.big { margin-top: 36px; } .btn.big { padding: 14px 44px; font: 22px var(--pixel); color: var(--ink); }
 
 /* ラボ・探究・記録 */
 .page { display: grid; gap: 14px; } .page > h1 { font: 26px var(--pixel); color: #fff; } .lede { color: #d5defc; line-height: 1.7; }
@@ -122,7 +122,6 @@ html:has(.scene[open]) { overflow: hidden; }
 
 /* アオとミオの全身の立ち絵と、「いまここ」の目印 */
 .scene-actor.full { aspect-ratio: 694 / 890; object-fit: cover; object-position: top; }
-.title-crew img.full { width: auto; height: min(46vh, 82vw, 430px); margin: 0 -6px; }
 .crew img.full { width: 90px; }
 .road button { position: relative; } .road .here-ship { position: absolute; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(0 1px 0 #fff) drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
 .road .here-ship { width: 42px; height: 24px; left: calc(50% + 6px); top: -4px; }
@@ -151,8 +150,9 @@ html:has(.scene[open]) { overflow: hidden; }
 .talk-row > div { min-width: 0; overflow-wrap: anywhere; } .talk-row p { position: relative; }
 /* 名前と見た目 */
 .name-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; width: 100%; } .name-form label { flex: 1 1 220px; font-size: 13px; } .name-form input { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border: 2px solid var(--cyan); border-radius: 8px; background: #fff; color: #33284a; font-size: 18px; } .scene-choice .name-form button { flex: 0 1 200px; }
-.scene-choice .body-pick { display: flex; align-items: center; gap: 14px; padding: 6px 14px; font-size: 18px; } .scene-choice .body-pick img { width: 84px; height: 96px; object-fit: cover; object-position: top; }
+.scene-choice .body-pick { display: flex; align-items: center; gap: 14px; padding: 6px 14px; font-size: 18px; } .scene-choice .body-pick img { width: 70px; height: 74px; object-fit: cover; object-position: top; }
 .profile { display: grid; gap: 12px; justify-items: start; } .profile label { font-weight: 700; font-size: 14px; } .profile input { display: block; margin-top: 4px; width: min(320px, 100%); padding: 10px; border: 3px solid var(--line); border-radius: 8px; background: #fff; font-size: 17px; }
 .bodies { display: flex; gap: 12px; } .bodies .body-pick { padding: 8px 14px; border: 3px solid var(--line); border-radius: 8px; background: #fff; font-weight: 700; } .bodies .body-pick img { display: block; height: 190px; image-rendering: pixelated; } .bodies .active { background: var(--gold); }
 .scene-name { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .talk-row, .talk-row img { animation: none !important; } }
+.quiz-talk .talk-row, .quiz-next { scroll-margin-bottom: 18px; }

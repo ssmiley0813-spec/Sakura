@@ -88,7 +88,7 @@ function renderFrame() {
 /* ===== 各画面 ===== */
 function titleTemplate() {
   const fresh = !state.done.length && !state.player;
-  return `<div class="title-screen"><canvas width="320" height="180" data-anim="title" aria-hidden="true"></canvas><div class="title-copy"><h1>ORBIT MATH I</h1><p>5つの惑星をめぐる、数学Iの宇宙探索</p><div class="title-crew">${["mio", "ao", "roku"].map(w => `<img class="${CAST[w].full ? "full" : ""}" src="${faceSrc(w, w === "roku" ? "smile" : "normal")}" alt="${esc(CAST[w].name)}">`).join("")}</div><button class="btn big" id="startGame">${fresh ? "探索をはじめる" : "つづきから"}</button>${fresh ? "" : `<p class="title-save">${state.player ? esc(CAST.ao.name) + "　" : ""}惑星${PLANETS[here()].name}　解決 ${state.done.length}/${totalLessons()}　${rank()}</p>`}</div></div>`;
+  return `<div class="title-screen"><canvas width="320" height="180" data-anim="title" aria-hidden="true"></canvas><div class="title-copy"><h1>ORBIT MATH I</h1><p>5つの惑星をめぐる、数学Iの宇宙探索</p><button class="btn big" id="startGame">${fresh ? "探索をはじめる" : "つづきから"}</button>${fresh ? "" : `<p class="title-save">${state.player ? esc(CAST.ao.name) + "　" : ""}惑星${PLANETS[here()].name}　解決 ${state.done.length}/${totalLessons()}　${rank()}</p>`}</div></div>`;
 }
 function mapTemplate() {
   const ci = params.pick ?? here(), p = PLANETS[ci], next = nextPlanet(), st = chapterDone(ci) ? "解決ずみ" : ci === next ? "次の目的地" : doneCount(ci) ? "探索中" : "未探索";

@@ -149,8 +149,7 @@ function mountQuiz(root, questions, onPass, { label = "問題", passed = "全問
       ["ao", any(TALK.answer).replace("{ans}", () => choices[picked]), correct ? "smile" : "serious"],
       any(correct ? TALK.correct : TALK.wrong),
       ["mio", `正解は「${choices[answer]}」。${explanation}`]
-    ]);
-    requestAnimationFrame(() => talk.scrollIntoView({ block: "center", behavior: "smooth" }));
+    ], () => { if (!next.classList.contains("is-hidden")) next.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, true);
   }
 
   ask();
