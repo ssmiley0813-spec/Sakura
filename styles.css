@@ -161,3 +161,4 @@ html:has(.scene[open]) { overflow: hidden; }
 @media (max-width: 760px) { .home-grid { grid-template-columns: 1fr; } .hero { padding-bottom: 190px; } .hero-copy { max-width: 100%; } .hero-guide { width: 36%; max-width: 145px; left: 34%; right: auto; } .hero-mio { left: 4%; right: auto; width: 32%; max-width: 125px; } .hero-roku { left: auto; right: 4%; width: 26%; max-width: 105px; } .crew-grid { grid-template-columns: 1fr; } .scene-grid { grid-template-columns: 1fr 1fr; } .scene-actor { width: 31%; } .scene-box { min-height: 200px; padding-inline: 16px; } }
 /* ミオの絵は左向きなので、左側に立つ場面では右向きにする */
 .hero-mio, .talk-row img[src*="mio-"], .crew img[src*="mio-"] { transform: scaleX(-1); }
+.brief-guide { max-height: 200px; }

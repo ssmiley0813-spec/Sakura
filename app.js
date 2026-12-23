@@ -6,26 +6,26 @@ const chapters = [
     ["実数と平方根", "有理数・無理数・絶対値と根号の計算をつなげよう。", "√49 の値は？", ["±7", "7", "49", "0"], 1, "√49 は『2乗して49になる正の数』を表す記号。7²=49 だから √49=7。±7 となるのは x²=49 を解くとき。"],
     ["1次不等式", "数直線の向きも意識して、条件を範囲で表そう。", "-2x < 6 を解くと？", ["x < -3", "x > -3", "x < 3", "x > 3"], 1, "両辺を -2 で割るときは、不等号の向きが反対になる。-2x<6 より x>-3。" ]
   ]},
-  { no: "02", title: "集合と論証", area: "論理通信塔", act: "ACT 02 / 途切れた信号", mission: "散らばった情報を分類し、確かな論理だけを次の区画へ送信しよう。", dialogue: "迷ったら、条件をひとつずつ分けてみて。論理の道は、必ずつながる。", lessons: [
+  { no: "02", title: "集合と論証", area: "論理通信塔", act: "ACT 02 / 途切れた信号", mission: "散らばった情報を分類し、確かな論理だけを次の区画へ送信しよう。", dialogue: "迷ったら、条件をひとつずつ分けてみな。論理の道は、必ずつながるから。", lessons: [
     ["集合と要素", "集まりを記号で表し、要素と条件を行き来しよう。", "A={1,2,3} のとき、2 は A に？", ["属する", "属さない", "等しい", "含まれる"], 0, "2 は A の要素として並んでいるので 2∈A。『属する』は要素と集合の関係を表す言葉。"],
     ["部分集合と演算", "共通部分・和集合・補集合で情報を整理しよう。", "A∩B は何を表す？", ["どちらかに属する", "両方に属する", "どちらにも属さない", "Aだけに属する"], 1, "∩ は共通部分。A にも B にも属する要素だけを集めた集合を表す。『どちらか』なら和集合 A∪B。"],
     ["命題と条件", "仮定と結論を分け、真偽を丁寧に確かめよう。", "『pならばq』の p を何という？", ["仮定", "結論", "対偶", "反例"], 0, "p→q では、出発点の p が仮定、そこから導かれる q が結論。証明ではまず仮定を置いて考える。"],
     ["逆・裏・対偶", "対偶を使って、証明の見通しをつくろう。", "p→q の対偶は？", ["q→p", "¬p→¬q", "¬q→¬p", "p↔q"], 2, "p→q の対偶は『qでないならpでない』、つまり ¬q→¬p。元の命題と対偶は必ず同じ真偽になる。" ]
   ]},
-  { no: "03", title: "2次関数", area: "軌道制御ドーム", act: "ACT 03 / ずれた帰還軌道", mission: "放物線の軌道を読み、船を正しい座標へ戻そう。", dialogue: "グラフは、変化を一瞬で見せてくれる地図。頂点を見つければ、航路が読めるよ。", lessons: [
+  { no: "03", title: "2次関数", area: "軌道制御ドーム", act: "ACT 03 / ずれた帰還軌道", mission: "放物線の軌道を読み、船を正しい座標へ戻そう。", dialogue: "グラフは、変化をひと目で見せてくれる地図だ。頂点を見つければ、航路が読めるよ。", lessons: [
     ["関数とグラフ", "対応・定義域・値域をグラフとともに捉えよう。", "y=x² の値域は？", ["y≧0", "y≦0", "すべての実数", "y≠0"], 0, "x² はどんな実数 x でも 0 以上。x=0 のとき最小の 0 をとるため、値域は y≧0。"],
     ["2次関数のグラフ", "a の符号と頂点から、放物線の形を操作しよう。", "y=(x-2)² の頂点は？", ["(0,2)", "(2,0)", "(-2,0)", "(0,-2)"], 1, "y=(x-p)²+q の頂点は (p,q)。ここでは p=2、q=0 なので (2,0)。"],
     ["最大値・最小値", "軸と定義域を手掛かりに、値の範囲を決めよう。", "上に開く放物線の頂点では？", ["最大値", "最小値", "必ず0", "値なし"], 1, "上に開く放物線では、頂点がいちばん低い位置になる。定義域に頂点が含まれれば、そこで最小値をとる。"],
     ["2次方程式", "因数分解・平方完成・解の公式を使い分けよう。", "x²-4=0 の解は？", ["x=4", "x=-4", "x=±2", "x=2"], 2, "x²=4 なので、2乗して4になる数を考える。2²=4 と (-2)²=4 の両方があるため x=±2。"],
     ["2次不等式", "グラフと符号表で、解の範囲を読む練習をしよう。", "x²-1>0 の解は？", ["-1<x<1", "x<-1 または x>1", "x=±1", "すべての実数"], 1, "x²-1=(x-1)(x+1)。上に開く放物線は根 -1 と 1 の外側で正になるので、x<-1 または x>1。" ]
   ]},
-  { no: "04", title: "図形と計量", area: "星間測量デッキ", act: "ACT 04 / 遠い灯台の座標", mission: "見えない距離と角度を手掛かりに、帰還ビーコンの位置を測ろう。", dialogue: "直接届かない場所でも、角度と比があれば距離は測れる。これが測量の魔法だよ。", lessons: [
+  { no: "04", title: "図形と計量", area: "星間測量デッキ", act: "ACT 04 / 遠い灯台の座標", mission: "見えない距離と角度を手掛かりに、帰還ビーコンの位置を測ろう。", dialogue: "直接届かない場所でも、角度と辺の比がわかれば距離は測れる。落ちついていこう。", lessons: [
     ["鋭角の三角比", "直角三角形の辺の比で、高さや距離を測ろう。", "sinθ は？", ["隣辺/斜辺", "対辺/斜辺", "対辺/隣辺", "斜辺/対辺"], 1, "sinθ は『対辺÷斜辺』。SOH（Sine=Opposite/Hypotenuse）と覚えると、図から選びやすい。"],
     ["三角比の相互関係", "sin・cos・tan の関係から、未知の値を導こう。", "sin²θ+cos²θ は？", ["0", "1", "tanθ", "2"], 1, "直角三角形の三平方の定理から、sin²θ+cos²θ=1 が成り立つ。sin または cos が分かれば、もう一方も求められる。"],
     ["三角比の拡張", "単位円を使い、鈍角まで角度の世界を広げよう。", "sin 150° の値は？", ["-1/2", "√3/2", "1/2", "-√3/2"], 2, "150°=180°-30°。第2象限では sin は正で、sin150°=sin30°=1/2。"],
     ["正弦定理・余弦定理", "三角形の辺と角を結び、測量問題を解こう。", "余弦定理を主に使う場面は？", ["直角三角形だけ", "2辺とその間の角が分かる", "円周角だけ", "平行線だけ"], 1, "余弦定理 a²=b²+c²-2bc cosA は、2辺 b,c とその間の角 A から残りの辺 a を求めるときに便利。" ]
   ]},
-  { no: "05", title: "データの分析", area: "観測記録庫", act: "ACT 05 / 明日への観測記録", mission: "航海で集めたデータから、次の目的地を予測する最終記録を完成させよう。", dialogue: "数字の並びには、未来への手掛かりがある。急がず分布を見れば、答えが見えてくる。", lessons: [
+  { no: "05", title: "データの分析", area: "観測記録庫", act: "ACT 05 / 明日への観測記録", mission: "航海で集めたデータから、次の目的地を予測する最終記録を完成させよう。", dialogue: "数字の並びには、手がかりがある。急がず分布を見れば、答えが見えてくるよ。", lessons: [
     ["データの整理", "度数分布表とヒストグラムで、分布を見える化しよう。", "階級に入る値の個数を？", ["階級値", "度数", "中央値", "分散"], 1, "ある階級に入っているデータの個数を度数という。階級の真ん中の値は階級値なので区別しよう。"],
     ["代表値と四分位数", "平均値だけに頼らず、データの中心を読もう。", "中央に位置する値を？", ["最頻値", "中央値", "平均値", "範囲"], 1, "データを小さい順に並べたとき中央にある値が中央値。外れ値の影響を受けにくく、平均値と使い分ける。"],
     ["分散と標準偏差", "散らばりを数値化し、比較の視点を増やそう。", "標準偏差が大きいときは？", ["散らばりが大きい", "平均が大きい", "人数が多い", "中央値が0"], 0, "標準偏差はデータが平均値からどれくらい離れているかの目安。大きいほど、値は広く散らばっている。"],
@@ -68,13 +68,13 @@ function homeTemplate() {
   const next = getNextLesson();
   const title = next ? `${next.chapter.title}｜${next.lesson[0]}` : "全ステージ修了";
   const detail = next ? next.lesson[1] : "すべての数学Iステージをクリアしました。ラボや探究で理解を深めよう。";
-  const hint = next ? TALKS[next.ci][next.li].lead[0] : ["ao", "おかえり。次の航路も、いっしょに確かめよう。"];
+  const hint = next ? TALKS[next.ci][next.li].lead[0] : ["ao", "おかえり！ ねえねえ、次はどこを冒険する？"];
   return `
     <p class="eyebrow">MATHEMATICS I / LEARNING PORTAL</p>
     <h1>数式を手がかりに、<br>失われた航路を取り戻そう。</h1>
     <p class="lede">観測船 ORBIT は、未知の「変数の霧」に迷い込んだ。アオ、ミオ、ロクと5つの数学エリアを復旧し、帰還座標を見つけよう。</p>
     <section class="section home-grid grid">
-      <article class="hero panel"><img class="guide-sprite hero-guide" src="assets/ao-normal.png" alt="ナビゲーター・アオのドット絵"><img class="guide-sprite hero-roku" src="assets/roku-normal.png" alt="整備ロボット・ロクのドット絵"><img class="guide-sprite hero-mio" src="assets/mio-v2-normal.png" alt="機関士・ミオのドット絵"><div class="hero-copy"><p class="eyebrow">TRANSMISSION 00 / NAVIGATION LOST</p><h2>${title}</h2><p>${detail}</p><div class="guide-line"><b>${CAST[hint[0]].name}</b>「${hint[1]}」</div><button class="primary hero-action" data-next>ミッションを開く　→</button></div></article>
+      <article class="hero panel"><img class="guide-sprite hero-guide" src="assets/ao-v2-normal.png" alt="ナビゲーター・アオのドット絵"><img class="guide-sprite hero-roku" src="assets/roku-normal.png" alt="整備ロボット・ロクのドット絵"><img class="guide-sprite hero-mio" src="assets/mio-v2-normal.png" alt="機関士・ミオのドット絵"><div class="hero-copy"><p class="eyebrow">TRANSMISSION 00 / NAVIGATION LOST</p><h2>${title}</h2><p>${detail}</p><div class="guide-line"><b>${CAST[hint[0]].name}</b>「${hint[1]}」</div><button class="primary hero-action" data-next>ミッションを開く　→</button></div></article>
       <button class="card" data-view="lab"><span class="card-icon">⌁</span><h2>ラボ</h2><p>グラフやデータを動かし、規則を確かめる実験室。</p></button>
       <button class="card" data-view="quest"><span class="card-icon">✦</span><h2>探究</h2><p>問いを立て、数学の言葉で説明するプロジェクト。</p></button>
     </section>
@@ -95,13 +95,13 @@ function logTemplate() {
 function storyTemplate() {
   const restored = chapters.filter((c, ci) => c.lessons.every((_, li) => isDone(ci,li))).length;
   return `<p class="eyebrow">MAIN STORY / MATH EXPLORER</p><h1>ORBIT航行記録</h1><p class="lede">光っているステージから始めよう。数学の知識は、失われた航路ログを1つずつ復元する鍵になる。</p>
-  <section class="story-brief panel"><img class="guide-sprite brief-guide" src="assets/orbit-guide.png" alt="ナビゲーター・アオのドット絵"><div><p class="eyebrow">MISSION BRIEF</p><h2>変数の霧を越えて</h2><p>航法コアは5つの数学エリアに分断された。全章を修了すると、ORBITの帰還ルートが完成する。</p><div class="progress-wrap"><div class="progress-label"><span>復旧したエリア</span><span>${restored} / 5</span></div><div class="progress"><span style="width:${percent(restored,5)}%"></span></div></div></div></section>
+  <section class="story-brief panel"><img class="guide-sprite brief-guide" src="assets/ao-v2-smile.png" alt="ナビゲーター・アオのドット絵"><div><p class="eyebrow">MISSION BRIEF</p><h2>変数の霧を越えて</h2><p>航法コアは5つの数学エリアに分断された。全章を修了すると、ORBITの帰還ルートが完成する。</p><div class="progress-wrap"><div class="progress-label"><span>復旧したエリア</span><span>${restored} / 5</span></div><div class="progress"><span style="width:${percent(restored,5)}%"></span></div></div></div></section>
   <div class="course-pills"><button class="chip active">数学I</button><button class="chip" data-view="lab">ラボで試す</button><button class="chip" data-view="quest">探究する</button></div>
   <section class="chapter-list">${chapters.map((chapter, ci) => chapterTemplate(chapter, ci)).join("")}</section>${logTemplate()}`;
 }
 function chapterTemplate(chapter, ci) {
   const complete = chapter.lessons.filter((_, li) => isDone(ci,li)).length;
-  return `<article class="chapter panel"><div class="chapter-top"><span class="chapter-no">CH.${chapter.no}</span><div><div class="chapter-title">${chapter.title}</div><div class="chapter-sub">${chapter.area}</div></div><span class="chapter-count">${complete}/${chapter.lessons.length} 修了</span></div><div class="chapter-story"><span>${chapter.act}</span><b>${chapter.mission}</b><p>アオ「${chapter.dialogue}」</p><div class="scene-links">${[["open","はじまりの場面"],["close","章のおわりの場面"]].filter(([k])=>sceneOpen(k+ci)).map(([k,n])=>`<button class="chip" data-scene="${k}${ci}">▶ ${n}</button>`).join("")}</div></div><div class="lesson-list">${chapter.lessons.map((lesson, li) => `<button class="lesson ${isDone(ci,li) ? "done" : ""}" data-lesson="${ci}-${li}"><span class="lesson-index">${chapter.no}-${String(li+1).padStart(2,"0")}</span><span class="lesson-name">${lesson[0]}</span><span class="lesson-state">${isDone(ci,li) ? "✓ 修了" : "ミッションを開く →"}</span></button>`).join("")}</div></article>`;
+  return `<article class="chapter panel"><div class="chapter-top"><span class="chapter-no">CH.${chapter.no}</span><div><div class="chapter-title">${chapter.title}</div><div class="chapter-sub">${chapter.area}</div></div><span class="chapter-count">${complete}/${chapter.lessons.length} 修了</span></div><div class="chapter-story"><span>${chapter.act}</span><b>${chapter.mission}</b><p>ミオ「${chapter.dialogue}」</p><div class="scene-links">${[["open","はじまりの場面"],["close","章のおわりの場面"]].filter(([k])=>sceneOpen(k+ci)).map(([k,n])=>`<button class="chip" data-scene="${k}${ci}">▶ ${n}</button>`).join("")}</div></div><div class="lesson-list">${chapter.lessons.map((lesson, li) => `<button class="lesson ${isDone(ci,li) ? "done" : ""}" data-lesson="${ci}-${li}"><span class="lesson-index">${chapter.no}-${String(li+1).padStart(2,"0")}</span><span class="lesson-name">${lesson[0]}</span><span class="lesson-state">${isDone(ci,li) ? "✓ 修了" : "ミッションを開く →"}</span></button>`).join("")}</div></article>`;
 }
 function getNextLesson() { for (let ci=0; ci<chapters.length; ci++) for (let li=0; li<chapters[ci].lessons.length; li++) if (!isDone(ci,li)) return {ci, li, chapter: chapters[ci], lesson: chapters[ci].lessons[li]}; return null; }
 
@@ -125,7 +125,7 @@ function render() { view.innerHTML = activeView === "home" ? homeTemplate() : ac
 function bindView() { view.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));view.querySelectorAll("[data-lesson]").forEach(b=>b.addEventListener("click",()=>startLesson(...b.dataset.lesson.split("-").map(Number))));const next=view.querySelector("[data-next]");if(next)next.addEventListener("click",()=>{const n=getNextLesson();if(n)startLesson(n.ci,n.li);else setView("lab")});view.querySelectorAll("[data-scene]").forEach(b=>b.addEventListener("click",()=>playScene(b.dataset.scene).then(render)));view.querySelectorAll("canvas[data-still]").forEach(x=>Scene.still(x,x.dataset.still));view.querySelectorAll("[data-lab]").forEach(b=>b.addEventListener("click",()=>{activeLab=b.dataset.lab;render()}));view.querySelectorAll("[data-quest]").forEach(b=>b.addEventListener("click",()=>showToast("探究カードをノートに写して、予想から書き始めよう。")));const reset=view.querySelector("#resetProgress");if(reset)reset.addEventListener("click",()=>{if(confirm("学習記録をリセットしますか？")){state.done=[];state.xp=0;state.log=[];state.scenes=[];save();render();showToast("学習記録をリセットしました")}}); }
 function openLesson(ci,li) {
   const c = chapters[ci], l = c.lessons[li], done = isDone(ci,li);
-  dialog.innerHTML = `<button class="lesson-close" aria-label="閉じる">×</button><div class="lesson-content"><p class="lesson-type">${c.act} / CH.${c.no}</p><h2>${l[0]}</h2><p>${l[1]}</p><div class="story-quote"><b>アオの航行メモ</b><span>${c.mission}</span></div><div class="mini-quiz"></div><div class="dialog-actions"><button class="secondary dialog-close">あとで戻る</button>${done ? `<button class="primary" disabled>修了済み ✓</button>` : `<button class="primary is-hidden" data-complete>ステージを修了する +10 XP</button>`}</div></div>`;
+  dialog.innerHTML = `<button class="lesson-close" aria-label="閉じる">×</button><div class="lesson-content"><p class="lesson-type">${c.act} / CH.${c.no}</p><h2>${l[0]}</h2><p>${l[1]}</p><div class="story-quote"><b>ミオの航行メモ</b><span>${c.mission}</span></div><div class="mini-quiz"></div><div class="dialog-actions"><button class="secondary dialog-close">あとで戻る</button>${done ? `<button class="primary" disabled>修了済み ✓</button>` : `<button class="primary is-hidden" data-complete>ステージを修了する +10 XP</button>`}</div></div>`;
   dialog.showModal();
   dialog.querySelectorAll(".lesson-close,.dialog-close").forEach(b => b.addEventListener("click", () => dialog.close()));
   const complete = dialog.querySelector("[data-complete]");
