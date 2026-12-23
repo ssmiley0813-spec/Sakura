@@ -113,6 +113,7 @@ const Fig = (() => {
     html: (ci, li) => `<div class="figbox"><svg class="fig" viewBox="0 0 300 150" role="img" aria-label="問題の図">${S[`${ci}-${li}`].draw()}</svg><p class="figsay" aria-live="polite"></p></div>`,
     // 前の動きを消して、選んだ答えの動きを見せる
     async play(root, ci, li, i) { const s = S[`${ci}-${li}`], box = root.querySelector(".figbox"); box.outerHTML = this.html(ci, li); const now = root.querySelector(".figbox"); now.classList.add("played"); now.querySelector(".figsay").textContent = s.say[i]; await s.play(kit(now), i); },
-    all: S
+    all: S, // courses.js の addCourse が、ほかの科目の図を足す
+    tools: { T, G, Rc, parcel, robot, rad, lerp, ease, dots, graph }
   };
 })();

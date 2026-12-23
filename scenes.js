@@ -1,5 +1,9 @@
 /* 会話シーンの再生と背景のドット絵。セリフは scenario.js、画面の本体は app.js にあります。 */
 const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
+// 問題とセリフの文字。x^{2} は上付き、a_{n} は下付きにする
+const atoms = s => (s.match(/[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
+const rich = s => atoms(s).join("");
+const plain = s => s.replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
 const imgSrc = name => `assets/${name}.png?v=20261223o`;
 const faceName = (who, face) => CAST[who].faces[face] || CAST[who].faces.normal;
 const faceSrc = (who, face) => imgSrc(faceName(who, face));                                 // 立ち絵
@@ -99,10 +103,14 @@ const Scene = (() => {
     bridge: t => bridge(t, false), bridgeOn: t => bridge(t, true), engine: t => engine(t, false), engineOn: t => engine(t, true), tower: t => tower(t, false), towerOn: t => tower(t, true),
     signal: t => { bridge(t, false); c.globalAlpha = .35 + Math.sin(t * 6) * .15; R("#7d4bd8", 0, 0, W, H); c.globalAlpha = .4; for (let y = Math.floor(t * 20) % 7; y < H; y += 7) R("#0b0a26", 0, y, W, 2); c.globalAlpha = 1; dots("#e9e2ff", x => [x, 58 + Math.sin(x * .13 + t * 7) * 14 * Math.sin(x * .02)], 60, 260, 2, 2); },
     dome: t => graph(t, 0), curveOld: t => graph(t, 1), curveNew: t => graph(t, 2), deck, triangle, archive: t => archive(t, 0), scatter: t => archive(t, 1), core,
+    // ほかの科目のエンディング: 星まつり、星の門、未来の町
+    fest: t => { sky(t, ["#14103c", "#2a1a5c", "#4a2a72", "#7d3f7c"]); for (let k = 0; k < 4; k++) { const q = calm.matches ? .6 : (t * .45 + k * .27) % 1, x = 50 + k * 74, y = 44 + k % 2 * 24; c.globalAlpha = 1 - q; for (let a = 0; a < 6.28; a += .26) R(["#ffd36d", "#ff8fa8", "#8fe8ff", "#a9f0b8"][k], x + Math.cos(a) * q * 34, y + Math.sin(a) * q * 34, 3, 3); c.globalAlpha = 1; } R("#2c1d48", 0, 138, W, 42); R("#8a3040", 142, 84, 5, 56); R("#8a3040", 174, 84, 5, 56); R("#e0564f", 132, 78, 57, 7); R("#ffd36d", 140, 68, 41, 10); R("#f4ead8", 136, 108, 49, 5); for (let i = 0; i < 17; i++) { const x = i * 20, y = 100 + Math.sin(i * 1.05) * 6 + Math.abs(i - 8) * 1.5; R("#5a3d5e", x, y - 5, 20, 1); R("#ff7d5e", x + 6, y - 4, 8, 10); R(Math.floor(t * 2 + i) % 6 ? "#ffe27a" : "#fff6d6", x + 8, y - 1, 4, 5); } for (let i = 0; i < 22; i++) R(["#6f63c9", "#e8743b", "#3f9e98", "#d8495a"][i % 4], i * 15 + 2, 150 + i % 3 * 8 - (Math.floor(t * 4 + i) % 2), 7, 9); },
+    stargate: t => { sky(t, ["#050716", "#0b0f30", "#141a4a", "#1f2a66"]); for (let k = 7; k > 0; k--) { c.globalAlpha = .13; for (let a = 0; a < 6.28; a += .05) R(k % 2 ? "#6de2ff" : "#b99cff", 200 + Math.cos(a + t * .3 * k) * k * 9, 82 + Math.sin(a + t * .3 * k) * k * 9, 5, 5); } c.globalAlpha = 1; for (let a = 0; a < 6.28; a += .035) R(Math.floor(a * 5) % 2 ? "#ffd36d" : "#aeb6de", 198 + Math.cos(a) * 68, 80 + Math.sin(a) * 68, 6, 6); R("#ffffff", 194, 76, 13, 13); ship(Math.min(96, 8 + (calm.matches ? 9 : t) * 12), 64, true, t); },
+    town: t => { sky(t, ["#24407a", "#4f78b0", "#9dbcd8", "#fbd9b0"]); R("#ffe9a8", 246, 70, 26, 26); [[14, 46], [48, 70], [84, 38], [118, 86], [156, 58], [192, 76], [230, 44], [268, 64], [298, 40]].forEach(([x, h], i) => { R(["#5b7fb8", "#7d9cd0", "#6a8fc4"][i % 3], x - 14, 146 - h, 30, h); for (let y = 6; y < h - 4; y += 9) for (let k = 0; k < 3; k++) R((Math.floor(t) + i * 3 + y + k) % 4 ? "#ffe9a8" : "#3f5c90", x - 10 + k * 8, 146 - h + y, 5, 5); }); R("#6fae78", 0, 142, W, 38); R("#8fcb90", 0, 142, W, 4); for (let i = 0; i < 9; i++) { R("#6b4a36", i * 38 + 10, 150, 3, 9); R("#3f8f5e", i * 38 + 5, 140 + i % 2 * 3, 13, 12); } R("#7e86a3", 0, 163, W, 9); for (let i = 0; i < 8; i++) R("#ffffff", (i * 44 + t * 30) % (W + 20) - 14, 167, 14, 2); },
     clear: t => { sky(t, ["#1b2a6b", "#3f4f9f", "#8a72b8", "#f0a68c"]); lighthouse(216, 54, t); R("#2a2a5e", 190, 76, 56, 6); R("#3d3c78", 198, 82, 40, 5); ship(Math.min(92, 10 + (calm.matches ? 9 : t) * 11), 62, true, t); fog(t * 2, Math.max(0, 1.2 - (calm.matches ? 9 : t) * .22), 70); }
   };
 
-  PLANETS.forEach((p, ci) => { BG["arrive" + ci] = t => Field.arrive(c, ci, t); BG["land" + ci] = t => Field.planet(c, ci, t, doneFlags(ci)); p.missions.forEach((_, li) => { BG[`job${ci}-${li}`] = (t, fx) => Field.job(c, ci, li, t, fx); }); });
+  PLANETS.forEach((p, ci) => { BG["star" + ci] = t => Field.starmap(c, t, ci, planetsOf(courseOf(ci)), chapterDone, false, courseOf(ci)); BG["arrive" + ci] = t => Field.arrive(c, ci, t); BG["land" + ci] = t => Field.planet(c, ci, t, doneFlags(ci)); p.missions.forEach((_, li) => { BG[`job${ci}-${li}`] = (t, fx) => Field.job(c, ci, li, t, fx); }); });
 
   let box = null;
   /* id は SCENES の名前か、同じ形の場面そのもの(任務は app.js が組み立てる)。quit があると、途中でやめるボタンが出て、「とばす」は次の問題まで進む。
@@ -123,7 +131,7 @@ const Scene = (() => {
       // 選択肢を出して、選ばれた番号を then に渡す
       const choose = (labels, then, cls = "") => {
         clearInterval(timer); timer = 0; next.hidden = true; const slot = q(".scene-choice"); slot.className = "scene-choice " + cls;
-        slot.innerHTML = labels.map((o, i) => `<button type="button" data-pick="${i}">${safe(say(o))}</button>`).join(""); slot.querySelector("button").focus({ preventScroll: true });
+        slot.innerHTML = labels.map((o, i) => `<button type="button" data-pick="${i}">${rich(say(o))}</button>`).join(""); slot.querySelector("button").focus({ preventScroll: true });
         slot.onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; e.stopPropagation(); slot.innerHTML = ""; slot.onclick = null; next.hidden = false; next.focus({ preventScroll: true }); then(Number(b.dataset.pick)); show(); };
       };
       // 会話ではない項目(見出し、図、処理)を行う
@@ -153,25 +161,25 @@ const Scene = (() => {
           const [ask, opts, right] = item.l.ask, lines = (x, i) => typeof x === "function" ? x(i, item.l.miss) : x;
           q(".scene-box").classList.add("asking"); q(".scene-box").classList.remove("narration"); q(".scene-box").style.setProperty("--who", "#ffd36d");
           box.querySelectorAll(".scene-actor").forEach(a => a.classList.add("on")); q(".scene-face").hidden = true;
-          q(".scene-name").textContent = "問題"; q(".scene-text").style.minHeight = ""; q(".scene-text").textContent = ask; q(".scene-live").textContent = "問題。" + ask;
+          q(".scene-name").textContent = "問題"; q(".scene-text").style.minHeight = ""; q(".scene-text").innerHTML = rich(ask); q(".scene-live").textContent = "問題。" + plain(ask);
           choose(opts, i => {
             const ok = i === right; if (ok) { fx.step++; fx.at = performance.now(); } else { fx.bad = performance.now(); item.l.miss = (item.l.miss || 0) + 1; }
             queue = (ok ? lines(item.l.ok, i) : [...lines(item.l.ng, i), item.l]).map(l => ({ l })).concat(queue); if (item.l.pick) item.l.pick(i, box);
-          }, opts.length > 3 ? (opts.some(o => [...o].length > 11) ? "four long" : "four") : "");
+          }, opts.length > 3 ? (opts.some(o => [...o.replace(/[\^_]\{([^}]*)\}/g, "$1")].length > 11) ? "four long" : "four") : "");
           return;
         }
         if (item.l.choice) return choose(item.l.choice.map(o => o[0]), i => { const [, lines, mark] = item.l.choice[i]; if (mark) queue = queue.slice(queue.findIndex(x => x.l.mark === mark)); queue = lines.map(l => ({ l })).concat(queue); });
-        const [who, raw, face] = item.l, cast = CAST[who], s = say(raw); full = s;
+        const [who, raw, face] = item.l, cast = CAST[who], s = say(raw), cut = atoms(s); full = cut.join("");
         q(".scene-name").textContent = cast ? cast.name : ""; q(".scene-box").classList.toggle("narration", !cast); q(".scene-box").style.setProperty("--who", cast ? cast.color : "#eaf3ff");
         box.querySelectorAll(".scene-actor").forEach(a => a.classList.remove("on"));
         if (cast) { const a = q(who === "ao" || who === "sigma" ? ".left" : ".right"); a.src = faceSrc(who, face); a.classList.toggle("full", !!cast.full); a.hidden = false; a.classList.add("on"); }
         q(".scene-face").hidden = !cast; if (cast) q(".scene-face").src = iconSrc(who, face);
-        q(".scene-live").textContent = (cast ? cast.name + "。" : "") + s;
-        const el = q(".scene-text"); clearInterval(timer); timer = 0; el.style.minHeight = ""; el.textContent = s; el.style.minHeight = el.offsetHeight + "px"; // 文字を送る間に箱の高さが変わらないようにする
-        if (calm.matches) { el.textContent = s; return; }
-        let n = 0; el.textContent = ""; timer = setInterval(() => { el.textContent = s.slice(0, ++n); if (n >= s.length) { clearInterval(timer); timer = 0; } }, 28);
+        q(".scene-live").textContent = (cast ? cast.name + "。" : "") + plain(s);
+        const el = q(".scene-text"); clearInterval(timer); timer = 0; el.style.minHeight = ""; el.innerHTML = full; el.style.minHeight = el.offsetHeight + "px"; // 文字を送る間に箱の高さが変わらないようにする
+        if (calm.matches) return;
+        let n = 0; el.textContent = ""; timer = setInterval(() => { el.innerHTML = cut.slice(0, ++n).join(""); if (n >= cut.length) { clearInterval(timer); timer = 0; } }, 28);
       };
-      const advance = () => { if (next.hidden) return; if (timer) { clearInterval(timer); timer = 0; q(".scene-text").textContent = full; } else show(); };
+      const advance = () => { if (next.hidden) return; if (timer) { clearInterval(timer); timer = 0; q(".scene-text").innerHTML = full; } else show(); };
       q(".scene-frame").addEventListener("click", e => { if (!e.target.closest(".scene-skip, .scene-quit, .scene-choice")) advance(); });
       const skip = () => {
         if (q(".name-form") || q("[data-body]") || (def.quit && q("[data-pick]"))) return;

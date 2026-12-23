@@ -269,7 +269,7 @@ const Home = (() => {
     const h = data(), ci = here();
     const stage = `<div class="stage ship ${edit ? "editing" : ""}"><canvas width="${W}" height="${H}" data-anim="room" role="img" aria-label="船内の様子"></canvas>${edit ? spots() : `<button class="cockpit" style="${pct(...[W / 2 + 56, 66])}" data-nav="map"><span>星図へ</span></button>`}</div>`;
     if (edit) return `<h1 class="sr">船内のもようがえ</h1><div class="split">${stage}${editPanel()}</div>`;
-    return `<h1 class="sr">ORBIT の船内</h1><div class="split">${stage}<section class="win"><h2 class="win-head">ORBIT の船内<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">星図へ出発する</button><button class="btn sub wide" data-home="edit">もようがえをする</button><button class="btn sub wide" data-shop="${ci}">惑星${PLANETS[ci].name}のお店「${SHOPS[ci].name}」</button>
+    return `<h1 class="sr">ORBIT の船内</h1><div class="split">${stage}<section class="win"><h2 class="win-head">ORBIT の船内<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">星図へ出発する</button><button class="btn sub wide" data-home="edit">もようがえをする</button><button class="btn sub wide" data-nav="course">科目をえらぶ<small>いまは${course().name}</small></button><button class="btn sub wide" data-shop="${ci % SHOPS.length}">${ci < SHOPS.length ? `惑星${PLANETS[ci].name}のお店「${SHOPS[ci].name}」` : "通信販売で買い物をする"}</button>
     <div class="gauge"><span style="width:${h.own.length / GOODS.length * 100}%"></span><b>集めた品物 ${h.own.length}/${GOODS.length}</b></div><details class="how"><summary>コインのもらい方</summary><ul><li>任務を初めて解決すると ${yen(10 * COIN_PER_XP)}</li><li>惑星の任務をぜんぶ解決すると、さらに ${yen(SHARD)}</li><li>解決ずみの任務を別の日に復習すると ${yen(REVIEW)}（1日${REVIEW_MAX}つまで）</li></ul><p>買い物をしても、XPと階級は減りません。</p></details></div></section></div>`;
   }
   function spots() { // もようがえ中にタップできるマス
@@ -298,6 +298,7 @@ const Home = (() => {
   function shopTemplate() {
     const ci = params.ci, s = SHOPS[ci], h = data(), have = coins();
     return `<div class="page shop"><h1 class="sr">${s.name}</h1><div class="shop-top"><button class="btn sub" data-nav="planet">惑星にもどる</button><button class="btn sub" data-nav="home">船内にもどる</button><p class="purse">持っているコイン<b>${have.toLocaleString("ja-JP")}</b></p></div>
+    <div class="shop-tabs">${SHOPS.map((q, n) => `<button data-shop="${n}" class="${n === ci ? "active" : ""}" ${n === ci ? 'aria-current="true"' : ""}>${q.name}</button>`).join("")}</div>
     <section class="win"><h2 class="win-head">惑星${PLANETS[ci].name}のお店「${s.name}」<span class="tag">${s.items.filter(x => h.own.includes(x.id)).length}/${s.items.length} 購入ずみ</span></h2><canvas class="shop-front" width="320" height="100" data-anim="shop" aria-hidden="true"></canvas><div class="win-body"><div class="talks">${talkRow(params.say || s.talk)}</div>
     <ul class="shelf">${s.items.map(x => { const own = h.own.includes(x.id), locked = x.goal && !chapterDone(ci), short = x.price - have; return `<li class="${own ? "own" : ""} ${locked ? "locked" : ""}">${pic(x.id, x.kind)}<div><h3>${x.name}${x.goal ? `<span class="rare">限定品</span>` : ""}</h3><p>${x.text}</p><small>${KIND[x.kind]}${(x.w || 1) * (x.h || 1) > 1 ? `・${(x.w || 1) * (x.h || 1)}マス` : ""}</small></div>${own ? `<button class="btn sub" data-place="${x.id}">船内で飾る</button>` : locked ? `<button class="btn" disabled>任務をぜんぶ解決すると買える</button>` : `<button class="btn" data-buy="${x.id}" ${short > 0 ? "disabled" : ""}>${short > 0 ? `${yen(x.price)}（あと${short.toLocaleString("ja-JP")}）` : `${yen(x.price)}で買う`}</button>`}</li>`; }).join("")}</ul></div></section></div>`;
   }
@@ -335,5 +336,5 @@ const Home = (() => {
   }
   function enter(name, p) { if (!(name === "home" && p.keep)) edit = null; } // ほかの画面に移ったら、もようがえを終える
   function paint(x, kind, t) { const g = x.getContext("2d"); if (kind === "room") room(g, t); else if (kind === "shop") shopFront(g, params.ci, t); else if (kind === "item") thumb(g, x.dataset.item, x.dataset.kind, t); else return false; return true; }
-  return { homeTemplate, shopTemplate, click, enter, paint, reward, coins, yen };
+  return { shopOf: ci => ci % SHOPS.length, homeTemplate, shopTemplate, click, enter, paint, reward, coins, yen };
 })();
