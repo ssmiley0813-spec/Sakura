@@ -1,8 +1,8 @@
 /* 会話シーンの再生と背景のドット絵。セリフは scenario.js、画面の本体は app.js にあります。 */
-const imgSrc = name => `assets/${name}.png?v=20261223h`;
+const imgSrc = name => `assets/${name}.png?v=20261223i`;
 const faceName = (who, face) => CAST[who].faces[face] || CAST[who].faces.normal;
 const faceSrc = (who, face) => imgSrc(faceName(who, face));                                 // 立ち絵
-const iconSrc = (who, face) => imgSrc(faceName(who, face) + (CAST[who].full ? "-face" : "")); // 会話の横に出す顔
+const iconSrc = (who, face) => imgSrc(faceName(who, face) + (CAST[who].icon ? "-face" : "")); // 会話の横に出す顔
 const markerSrc = () => imgSrc(CAST.ao.marker);                                             // 「いまここ」の目印
 function talkRow([who, text, face]) {
   return `<div class="talk-row"><img src="${iconSrc(who, face)}" alt=""><div style="--who:${CAST[who].color}"><b>${CAST[who].name}</b><p>${text}</p></div></div>`;

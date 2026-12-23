@@ -44,7 +44,7 @@ async function land(ci) { state.here = ci; save(); await go("planet", { ci }); i
 function roadTemplate() {
   const h = here(), m = screen === "mission" ? params.li : nextIn(h), ms = PLANETS[h].missions;
   const now = m < 0 ? (allDone() ? "すべての任務を解決しました" : "この惑星の任務はすべて解決しました") : `任務 ${m + 1}/${ms.length}「${ms[m].place}」${chapters[h].lessons[m][0]}`;
-  return `<ol class="road" aria-label="5つの惑星のロードマップ">${PLANETS.map((p, ci) => `<li class="${chapterDone(ci) ? "done" : ""} ${ci === h ? "here" : ""}"><button data-road="${ci}" ${ci === h ? 'aria-current="step"' : ""}><canvas width="81" height="81" data-globe="${ci}" aria-hidden="true"></canvas>${ci === h ? `<img class="here-me" src="${markerSrc()}" alt="">` : ""}<span class="road-name">${p.name}</span><span class="road-unit">${p.unit}</span><span class="road-count">${chapterDone(ci) ? "解決" : `${doneCount(ci)}/${p.missions.length}`}</span></button></li>`).join("")}<li class="goal ${allDone() ? "done" : ""}"><span class="goal-mark" aria-hidden="true"></span><span class="road-name">帰還</span><span class="road-unit">かけら ${shards()}/5</span></li></ol>
+  return `<ol class="road" aria-label="5つの惑星のロードマップ">${PLANETS.map((p, ci) => `<li class="${chapterDone(ci) ? "done" : ""} ${ci === h ? "here" : ""}"><button data-road="${ci}" ${ci === h ? 'aria-current="step"' : ""}><canvas width="81" height="81" data-globe="${ci}" aria-hidden="true"></canvas>${ci === h ? `<canvas class="here-ship" width="42" height="24" aria-hidden="true"></canvas>` : ""}<span class="road-name">${p.name}</span><span class="road-unit">${p.unit}</span><span class="road-count">${chapterDone(ci) ? "解決" : `${doneCount(ci)}/${p.missions.length}`}</span></button></li>`).join("")}<li class="goal ${allDone() ? "done" : ""}"><span class="goal-mark" aria-hidden="true"></span><span class="road-name">帰還</span><span class="road-unit">かけら ${shards()}/5</span></li></ol>
   <p class="now"><b>いまここ</b><span>惑星${PLANETS[h].name}（${PLANETS[h].unit}）　${now}</span></p>`;
 }
 const NAV = [["map", "星図"], ["planet", "惑星"], ["lab", "ラボ"], ["quest", "探究"], ["log", "記録"]];
@@ -56,6 +56,7 @@ function renderFrame() {
   document.querySelector("#xpLabel").textContent = `${state.xp} XP`;
   document.querySelector("#roadmap").innerHTML = screen === "title" ? "" : roadTemplate();
   document.querySelector("#tabs").innerHTML = NAV.map(([id, n]) => `<button data-nav="${id}" ${id === (screen === "mission" ? "planet" : screen) ? 'class="active" aria-current="page"' : ""}>${n}</button>`).join("");
+  document.querySelectorAll("#roadmap .here-ship").forEach(x => Field.shipIcon(x.getContext("2d")));
 }
 
 /* ===== 各画面 ===== */
@@ -71,7 +72,7 @@ function mapTemplate() {
 }
 function planetTemplate() {
   const ci = params.ci, p = PLANETS[ci], next = nextIn(ci);
-  return `<h1 class="sr">惑星${p.name}</h1><div class="split"><div class="stage"><canvas width="320" height="180" data-anim="planet" aria-hidden="true"></canvas>${p.missions.map((m, li) => { const [x, y] = Field.lotXY(Field.LOTS[li]); return `<button class="lot-pin ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" style="left:${x / 3.2}%;top:${(y - 2) / 1.8}%" data-mission="${li}" aria-label="任務${li + 1} ${m.place}">${li === next ? `<img class="here-me" src="${markerSrc()}" alt="">` : ""}<span>${isDone(ci, li) ? "✓" : li + 1}</span></button>`; }).join("")}</div>
+  return `<h1 class="sr">惑星${p.name}</h1><div class="split"><div class="stage"><canvas width="320" height="180" data-anim="planet" aria-hidden="true"></canvas>${p.missions.map((m, li) => { const [x, y] = Field.lotXY(Field.LOTS[li]); return `<button class="lot-pin ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" style="left:${x / 3.2}%;top:${(y - 2) / 1.8}%" data-mission="${li}" aria-label="任務${li + 1} ${m.place}"><span>${isDone(ci, li) ? "✓" : li + 1}</span></button>`; }).join("")}</div>
   <section class="win"><h2 class="win-head">${p.name}の任務<span class="tag">${doneCount(ci)}/${p.missions.length} 解決</span></h2><ol class="missions">${p.missions.map((m, li) => `<li><button class="mission-row ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" data-mission="${li}"><i>${isDone(ci, li) ? "✓" : li + 1}</i><span><b>${m.place}</b><small>${chapters[ci].lessons[li][0]}</small></span>${li === next ? `<img class="route-me" src="${markerSrc()}" alt="">` : ""}<em>${isDone(ci, li) ? "解決" : li === next ? "次はここ！" : "依頼あり"}</em></button></li>`).join("")}</ol>${chapterDone(ci) ? `<div class="win-body"><button class="btn wide" data-nav="map">星図にもどって次の星へ</button></div>` : ""}</section></div>`;
 }
 const STEPS = ["依頼", "準備", "本番", "解決"];

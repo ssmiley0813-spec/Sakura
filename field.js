@@ -65,7 +65,7 @@ const Field = (() => {
   const FOLK = { ao: ["#2f3a78", "#ff8a3d", "#27406f"], mio: ["#9c2140", "#ff8a3d", "#d8621c"], roku: null };
   function person(x, y, who, t, pal, flip) {
     const b = Math.floor(t * 6) % 2; y -= b; R("#00000033", x - 3, y + b, 7, 1);
-    if (who === "roku") { R("#2b2140", x - 4, y - 11, 9, 11); R("#c9d6e6", x - 3, y - 10, 7, 9); R("#27406f", x - 2, y - 8, 5, 3); R("#71edb5", x - 1, y - 7, 1, 1); R("#71edb5", x + 1, y - 7, 1, 1); R("#ffd36d", x, y - 13, 1, 2); return; }
+    if (who === "roku") { R("#2b2140", x - 4, y - 11, 9, 11); R("#f6ede6", x - 3, y - 10, 7, 9); R("#14234a", x - 2, y - 8, 5, 3); R("#5ff2ff", x - 1, y - 7, 1, 1); R("#5ff2ff", x + 1, y - 7, 1, 1); R("#ff9320", x - 3, y - 4, 7, 1); R("#ffd36d", x, y - 13, 1, 2); return; }
     const f = FOLK[who]; if (!f) { R("#2b2140", x - 4, y - 8, 9, 8); R(who, x - 3, y - 7, 7, 6); R("#2b2140", x - 1, y - 5, 1, 2); R("#2b2140", x + 2, y - 5, 1, 2); R(shade(who, 1.3), x - 3, y - 10, 2, 3); R(shade(who, 1.3), x + 2, y - 10, 2, 3); return; }
     R("#2b2140", x - 4, y - 14, 9, 14); R(f[0], x - 3, y - 13, 7, 4); R("#ffd9b8", x - 2, y - 10, 5, 3); R("#2b2140", x - 1, y - 9, 1, 1); R("#2b2140", x + 1, y - 9, 1, 1); R(f[1], x - 3, y - 7, 7, 4); R(f[2], x - 2, y - 3, 2, 3); R(f[2], x + 1, y - 3, 2, 3);
     if (who === "mio") R(f[0], x + (flip ? -5 : 4), y - 12, 2, 7); if (who === "ao") R("#6de2ff", x - 2, y - 13, 5, 1);
@@ -124,5 +124,6 @@ const Field = (() => {
     c = ctx; ["#0b0f2c", "#10173d", "#16204e", "#1b295c"].forEach((s, i) => R(s, 0, i * 45, W, 45)); for (let i = 0; i < 90; i++) R("#dfe6ff", ((i * 97 + 13 - t * (4 + i % 5 * 3)) % W + W) % W, (i * 53 + i % 7 * 19) % H, i % 7 ? 1 : 2, 1);
     drawGlobe(c, ci, 214, 84, Math.round(48 + Math.min(t, 5) * 3)); ship(Math.min(108, 34 + t * 18), 88 + Math.sin(t * 1.5) * 3, true, t);
   }
-  return { planet, facility, starmap, arrive, globe, LOTS, lotXY, MAP, W, H };
+  function shipIcon(ctx) { c = ctx; ship(23, 22, true, 0); } // ロードマップの「いまここ」(42×24)
+  return { planet, facility, shipIcon, starmap, arrive, globe, LOTS, lotXY, MAP, W, H };
 })();
