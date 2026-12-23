@@ -3,6 +3,9 @@
    保存データ state.home: own=買った品物の id  put=置いた場所 {id: [i, j, 向き]} か {id: ["L"か"R", 番号]}  wall / floor=使っている壁と床
                           extra=復習でもらったコイン  rev=その日の復習の記録
    品物の kind: floor=床に置く  rug=床にしく(上に物を置ける)  wall=壁にかける  paper=壁の模様  tile=床の模様
+                          rooms=増えた部屋の飾り {部屋の番号: {put, wall, floor}}(put / wall / floor は、もとからある操縦室の分)
+                          gifts、grown、pots、spent、daily、visit、seen は、増えた部屋(rooms.js)の記録
+   品物は1つずつなので、同じ物は1つの部屋にだけ置ける。船内は、すべての科目で共通。
    goal: true の品物は、その惑星の任務をすべて解決すると買える */
 const SHOPS = [
   { name: "歯車横丁", talk: ["mio", "歯車もレンガも、この星の職人の手作りだよ。{name}の気に入ったものを選びな。", "smile"], items: [
@@ -51,23 +54,34 @@ const Home = (() => {
   ];
   const BASIC = { paper: { id: "", kind: "paper", name: "もとの壁", text: "ORBIT の白い壁。" }, tile: { id: "", kind: "tile", name: "もとの床", text: "ORBIT の床板。" } };
   const GOODS = SHOPS.flatMap(s => s.items), ITEMS = Object.fromEntries([...STARTER, ...GOODS].map(x => [x.id, x]));
+  const EXTRA = []; // 部屋でもらえる、売っていない品物(rooms.js が足す)
   const KIND = { floor: "床に置く", rug: "床にしく", wall: "壁にかける", paper: "壁の模様", tile: "床の模様" };
-  const FIXED = [[2, 0], [3, 0], [4, 0]], WINDOW = [2, 3, 4]; // 操縦席と、その前の窓。物は置けない
+  /* 部屋。0 は操縦室、1 からは rooms.js が足す。course=この科目をぜんぶ解決すると開く  fixed=物を置けないマス  shut=物を飾れない壁 */
+  const ROOMS = [{ name: "操縦室", fixed: [[2, 0], [3, 0], [4, 0]], shut: { L: [], R: [2, 3, 4] }, back: t => cockpit(t), solids: t => [{ a: [2, 0, 5, 1], f: () => consoleDesk(t) }] }];
+  let cur = 0; // いま見ている部屋
+  const roomOpen = k => k === 0 || allDone(ROOMS[k].course);
   const slotOf = kind => kind === "paper" ? "wall" : "floor";
 
   /* ===== 記録とコイン ===== */
-  const newHome = () => ({ own: [], put: { bunk: [0, 4, 1], toolbox: [6, 0, 0], table: [3, 3, 0] }, wall: "", floor: "", extra: 0, rev: null });
+  const newHome = () => ({ own: [], put: { bunk: [0, 4, 1], toolbox: [6, 0, 0], table: [3, 3, 0] }, wall: "", floor: "", extra: 0, rev: null, rooms: {} });
   function data() {
     if (!state.home) state.home = newHome();
     const h = state.home; if (h.ok) return h;
     Object.defineProperty(h, "ok", { value: true }); // この起動中に点検ずみの印(保存はされない)
-    h.own = [...new Set(h.own)].filter(id => ITEMS[id]); const old = h.put; h.put = {};
-    for (const id in old) if (has(id) && (ITEMS[id].kind === "wall" ? wallFree(id, ...old[id]) : fits(id, ...old[id]))) h.put[id] = old[id];
-    for (const k of ["wall", "floor"]) if (h[k] && !h.own.includes(h[k])) h[k] = "";
+    h.own = [...new Set(h.own)].filter(id => GOODS.some(g => g.id === id)); h.rooms ||= {}; const keep = cur, used = new Set();
+    for (cur = 0; cur < ROOMS.length; cur++) { // 部屋ごとに、持っている物が置ける場所にあるかを確かめる
+      const s = spot(), old = s.put; s.put = {};
+      for (const id in old) if (!used.has(id) && has(id) && (ITEMS[id].kind === "wall" ? wallFree(id, ...old[id]) : fits(id, ...old[id]))) { s.put[id] = old[id]; used.add(id); }
+      for (const k of ["wall", "floor"]) if (s[k] && !h.own.includes(s[k])) s[k] = "";
+    }
+    cur = keep;
     return h;
   }
-  const has = id => STARTER.some(s => s.id === id) || state.home.own.includes(id);
-  const coins = () => Math.max(0, state.xp * COIN_PER_XP + shards() * SHARD + data().extra - data().own.reduce((n, id) => n + ITEMS[id].price, 0));
+  const spot = () => cur ? state.home.rooms[cur] ||= { put: {}, wall: "", floor: "" } : state.home; // いまの部屋の飾り
+  const whereIs = id => ROOMS.findIndex((_, k) => (k ? state.home.rooms[k]?.put : state.home.put)?.[id]);
+  function putAt(id, to) { const k = whereIs(id); if (k >= 0) delete (k ? state.home.rooms[k] : state.home).put[id]; if (to) spot().put[id] = to; save(); }
+  const has = id => STARTER.some(s => s.id === id) || state.home.own.includes(id) || EXTRA.some(x => x.id === id && x.got());
+  const coins = () => Math.max(0, state.xp * COIN_PER_XP + shards() * SHARD + data().extra - (data().spent || 0) - data().own.reduce((n, id) => n + ITEMS[id].price, 0));
   const yen = n => `${n.toLocaleString("ja-JP")}コイン`;
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   /* 任務を解いたときのコイン。初めてなら経験値の分、2回目からは1日3つの任務まで復習の分。もらった額を言葉で返す */
@@ -82,17 +96,17 @@ const Home = (() => {
   /* ===== 置ける場所 ===== */
   const sizeOf = (id, turn) => { const { w = 1, h = 1 } = ITEMS[id]; return turn ? [h, w] : [w, h]; };
   function cellsOf(id, [i, j, turn]) { const [w, h] = sizeOf(id, turn), out = []; for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) out.push([i + a, j + b]); return out; }
-  const placed = kind => Object.keys(state.home.put).filter(id => ITEMS[id].kind === kind);
-  const at = (i, j, kind) => placed(kind).find(id => cellsOf(id, state.home.put[id]).some(c => c[0] === i && c[1] === j));
-  const isFixed = (i, j) => FIXED.some(c => c[0] === i && c[1] === j);
+  const placed = kind => Object.keys(spot().put).filter(id => ITEMS[id].kind === kind);
+  const at = (i, j, kind) => placed(kind).find(id => cellsOf(id, spot().put[id]).some(c => c[0] === i && c[1] === j));
+  const isFixed = (i, j) => ROOMS[cur].fixed.some(c => c[0] === i && c[1] === j);
   function fits(id, i, j, turn) {
     const kind = ITEMS[id].kind;
     return cellsOf(id, [i, j, turn]).every(([a, b]) => { if (!(a >= 0 && b >= 0 && a < N && b < N) || isFixed(a, b)) return false; const who = at(a, b, kind); return !who || who === id; });
   }
   // タップしたマスをふくむ置き方を探す
   function anchor(id, i, j, turn) { const [w, h] = sizeOf(id, turn); for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) if (fits(id, i - a, j - b, turn)) return [i - a, j - b, turn]; return null; }
-  const onWall = (side, k) => placed("wall").find(id => state.home.put[id][0] === side && state.home.put[id][1] === k);
-  const wallFree = (id, side, k) => (side === "L" || side === "R") && k >= 0 && k < N && !(side === "R" && WINDOW.includes(k)) && [undefined, id].includes(onWall(side, k));
+  const onWall = (side, k) => placed("wall").find(id => spot().put[id][0] === side && spot().put[id][1] === k);
+  const wallFree = (id, side, k) => (side === "L" || side === "R") && k >= 0 && k < N && !ROOMS[cur].shut[side].includes(k) && [undefined, id].includes(onWall(side, k));
 
   /* ===== 絵。座標は、床のマス(i は右下、j は左下へ進む)と高さ z ===== */
   let c, ox, oy;
@@ -213,32 +227,40 @@ const Home = (() => {
   function consoleDesk(t) { prism(2.05, .08, 4.95, .7, 0, 11, "#d9cfe8", "#5b4f7c"); for (let n = 0; n < 3; n++) { const i = 2.25 + n * .95; poly("#17375f", [P(i, .7, 9), P(i + .7, .7, 9), P(i + .7, .7, 3), P(i, .7, 3)]); const w = .15 + Math.abs(wave(t, 1.2, n)) * .45; poly("#46dff2", [P(i + .05, .7, 7), P(i + .05 + w, .7, 7), P(i + .05 + w, .7, 5), P(i + .05, .7, 5)]); for (let q = 0; q < 4; q++) { const [x, y] = P(i + q * .18, .35, 11); R(["#ffd36d", "#71edb5", "#ff7d8e"][(q + n + Math.floor(t * 2)) % 3], x, y, 2, 1); } } }
 
   /* 乗員は、あいているマスを気ままに歩く */
-  const crew = [["ao", 3, 2], ["mio", 5, 4], ["roku", 2, 5]].map(([who, i, j], n) => ({ who, i, j, ti: i, tj: j, from: 0, wait: n * 1.3 })); let clock = 0;
+  const crew = [["ao", 3, 2], ["mio", 5, 4], ["roku", 2, 5]].map(([who, i, j], n) => ({ who, i, j, ti: i, tj: j, from: 0, wait: n * 1.3 })); let clock = 0, guests = [];
+  const walkers = () => cur && ROOMS[cur].guests ? [...crew, ...guests] : crew;
   const open = (i, j) => i >= 0 && j >= 0 && i < N && j < N && !isFixed(i, j) && !at(i, j, "floor");
   function walk(t) {
-    if (t < clock) crew.forEach(p => { p.i = p.ti; p.j = p.tj; p.from = 0; p.wait = Math.random() * 2; }); clock = t;
-    crew.forEach(p => {
-      if (!open(p.ti, p.tj)) { const free = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (open(i, j) && !crew.some(q => q !== p && q.ti === i && q.tj === j)) free.push([i, j]); if (free.length) [p.i, p.j] = [p.ti, p.tj] = free.sort((a, b) => Math.hypot(a[0] - p.ti, a[1] - p.tj) - Math.hypot(b[0] - p.ti, b[1] - p.tj))[0]; p.from = 0; p.wait = t + 1; }
+    if (t < clock) walkers().forEach(p => { p.i = p.ti; p.j = p.tj; p.from = 0; p.wait = Math.random() * 2; }); clock = t;
+    walkers().forEach(p => {
+      if (!open(p.ti, p.tj)) { const free = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (open(i, j) && !walkers().some(q => q !== p && q.ti === i && q.tj === j)) free.push([i, j]); if (free.length) [p.i, p.j] = [p.ti, p.tj] = free.sort((a, b) => Math.hypot(a[0] - p.ti, a[1] - p.tj) - Math.hypot(b[0] - p.ti, b[1] - p.tj))[0]; p.from = 0; p.wait = t + 1; }
       if (p.from && t - p.from >= 1) { p.i = p.ti; p.j = p.tj; p.from = 0; p.wait = t + (Math.random() < .4 ? 1 + Math.random() * 3 : 0); }
-      if (!p.from && t >= p.wait) { const to = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [p.i + a, p.j + b]).filter(([a, b]) => open(a, b) && !crew.some(q => q !== p && q.ti === a && q.tj === b)); if (!to.length) { p.wait = t + 1; return; } [p.ti, p.tj] = to[Math.floor(Math.random() * to.length)]; p.from = t; }
+      if (!p.from && t >= p.wait) { const to = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [p.i + a, p.j + b]).filter(([a, b]) => open(a, b) && !walkers().some(q => q !== p && q.ti === a && q.tj === b)); if (!to.length) { p.wait = t + 1; return; } [p.ti, p.tj] = to[Math.floor(Math.random() * to.length)]; p.from = t; }
     });
   }
   function room(ctx, t) {
-    Field.draw.use(c = ctx); ox = W / 2; oy = 62; const h = data(); hull(t);
+    Field.draw.use(c = ctx); ox = W / 2; oy = 62; data(); const h = spot(), def = ROOMS[cur]; hull(t);
+    if (!roomOpen(cur)) return shell(t);
     for (let k = N - 1; k >= 0; k--) { drawWall(h.wall, "L", k, t); drawWall(h.wall, "R", k, t); }
-    line("#8f80ae", ...P(0, 0), ...P(0, 0, WALL), 1); cockpit(t); placed("wall").forEach(id => ART[id](wallKit(...h.put[id]), t));
+    line("#8f80ae", ...P(0, 0), ...P(0, 0, WALL), 1); def.back(t); placed("wall").forEach(id => ART[id](wallKit(...h.put[id]), t));
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) drawTile(h.floor, i, j, t); placed("rug").forEach(id => drawItem(id, ...h.put[id], t));
-    if (!calm.matches) walk(t); else crew.forEach(p => { if (!open(p.i, p.j)) walk(t); });
-    const list = [{ a: [2, 0, 5, 1], f: () => consoleDesk(t) }, ...placed("floor").map(id => { const p = h.put[id], [w, d] = sizeOf(id, p[2]); return { a: [p[0], p[1], p[0] + w, p[1] + d], f: () => drawItem(id, ...p, t) }; }),
-      ...crew.map(p => { const q = p.from ? Math.min(1, t - p.from) : 0, i = p.i + (p.ti - p.i) * q + .5, j = p.j + (p.tj - p.j) * q + .5, left = p.ti - p.i - p.tj + p.j < 0; return { a: [i - .15, j - .15, i + .15, j + .15], f: () => person(...P(i, j), p.who, p.from ? t : 0, null, left) }; })];
+    if (!calm.matches) walk(t); else walkers().forEach(p => { if (!open(p.i, p.j)) walk(t); });
+    const list = [...def.solids(t), ...placed("floor").map(id => { const p = h.put[id], [w, d] = sizeOf(id, p[2]); return { a: [p[0], p[1], p[0] + w, p[1] + d], f: () => drawItem(id, ...p, t) }; }),
+      ...walkers().map(p => { const q = p.from ? Math.min(1, t - p.from) : 0, i = p.i + (p.ti - p.i) * q + .5, j = p.j + (p.tj - p.j) * q + .5, left = p.ti - p.i - p.tj + p.j < 0; return { a: [i - .15, j - .15, i + .15, j + .15], f: () => person(...P(i, j), p.who, p.from ? t : 0, null, left) }; })];
     // 奥にある物から順に描く
     while (list.length) { let n = list.findIndex(x => !list.some(y => y !== x && y.a[0] < x.a[2] - .01 && y.a[1] < x.a[3] - .01 && (y.a[2] <= x.a[0] + .01 || y.a[3] <= x.a[1] + .01))); if (n < 0) n = 0; list.splice(n, 1)[0].f(); }
-    if (edit && edit.id && h.put[edit.id]) mark(edit.id, t);
+    if (edit?.id && h.put[edit.id]) mark(edit.id, t);
   }
-  function mark(id, t) { if (Math.floor(t * 3) % 2 && !calm.matches) return; const p = state.home.put[id]; if (ITEMS[id].kind === "wall") { const k = wallKit(...p); edge([k.p(0, 2), k.p(1, 2), k.p(1, 46), k.p(0, 46)], "#ffd36d"); } else { const [w, d] = sizeOf(id, p[2]); edge([P(p[0], p[1]), P(p[0] + w, p[1]), P(p[0] + w, p[1] + d), P(p[0], p[1] + d)], "#ffd36d"); } }
+  function shell(t) { // まだ開いていない部屋。骨組みだけの暗い部屋
+    for (const [a, b] of [["L", 0], ["R", 0]]) for (let k = 0; k < N; k++) { const w = wallKit(a, k); w.quad(0, 0, 1, WALL, "#3a3560"); w.quad(0, 0, .08, WALL, "#554d85"); w.seg(0, 0, 1, WALL, "#4a4377", 1); }
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { poly((i + j) % 2 ? "#322d56" : "#38325f", [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]); }
+    for (const [i, j] of [[1, 1], [5, 2], [2, 5]]) prism(i + .15, j + .15, i + .85, j + .85, 0, 12, "#7a5a3f");
+    const [x, y] = P(3.5, 3.5, 6); disc(x, y, 13, INK); disc(x, y, 12, "#ffd36d"); R(INK, x - 4, y - 2, 9, 7); R(INK, x - 3, y - 6, 2, 4); R(INK, x + 2, y - 6, 2, 4); R(INK, x - 3, y - 7, 7, 2);
+  }
+  function mark(id, t) { if (Math.floor(t * 3) % 2 && !calm.matches) return; const p = spot().put[id]; if (ITEMS[id].kind === "wall") { const k = wallKit(...p); edge([k.p(0, 2), k.p(1, 2), k.p(1, 46), k.p(0, 46)], "#ffd36d"); } else { const [w, d] = sizeOf(id, p[2]); edge([P(p[0], p[1]), P(p[0] + w, p[1]), P(p[0] + w, p[1] + d), P(p[0], p[1] + d)], "#ffd36d"); } }
   function thumb(ctx, id, kind, t) { // 品物ひとつの絵(80×72)
     Field.draw.use(c = ctx); R("#d9e8f6", 0, 0, 80, 72); ox = 40;
-    if (kind === "paper" || kind === "tile") { oy = kind === "paper" ? 50 : 34; const h = data(); for (let k = 1; k >= 0; k--) { drawWall(kind === "paper" ? id : h.wall, "L", k, t); drawWall(kind === "paper" ? id : h.wall, "R", k, t); } for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) drawTile(kind === "tile" ? id : h.floor, i, j, t); return; }
+    if (kind === "paper" || kind === "tile") { oy = kind === "paper" ? 50 : 34; data(); const h = spot(); for (let k = 1; k >= 0; k--) { drawWall(kind === "paper" ? id : h.wall, "L", k, t); drawWall(kind === "paper" ? id : h.wall, "R", k, t); } for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) drawTile(kind === "tile" ? id : h.floor, i, j, t); return; }
     if (kind === "wall") { oy = 62; ox = 32; const k = wallKit("R", 0); drawWall("", "R", 0, t); return ART[id](k, t); }
     const { w = 1, h = 1 } = ITEMS[id]; ox = 40 - (w - h) * 8; oy = 64 - (w + h) * 8; const m = (w + h) * 8; glow(40, 64 - m / 2, 0, "#fff", 0); poly("#bcd2e8", [P(0, 0), P(w, 0), P(w, h), P(0, h)]); drawItem(id, 0, 0, 0, t);
   }
@@ -256,20 +278,34 @@ const Home = (() => {
   let edit = null; // もようがえ中は { id, turn }
   const pct = (x, y) => `left:${(x / W * 100).toFixed(2)}%;top:${(y / H * 100).toFixed(2)}%`;
   const pic = (id, kind) => `<canvas width="80" height="72" data-anim="item" data-item="${id}" data-kind="${kind}" aria-hidden="true"></canvas>`;
-  const owned = () => [...STARTER, ...GOODS.filter(x => data().own.includes(x.id))];
+  const owned = () => [...STARTER, ...GOODS.filter(x => data().own.includes(x.id)), ...EXTRA.filter(x => x.got())];
   const LINES = () => {
-    const h = data(), n = h.own.length, can = GOODS.some((x, k) => !h.own.includes(x.id) && x.price <= coins() && (!x.goal || chapterDone(SHOPS.findIndex(s => s.items.includes(x))))), stored = GOODS.some(x => h.own.includes(x.id) && ["floor", "wall", "rug"].includes(x.kind) && !h.put[x.id]);
+    const h = data(), n = h.own.length, can = GOODS.some((x, k) => !h.own.includes(x.id) && x.price <= coins() && (!x.goal || chapterDone(SHOPS.findIndex(s => s.items.includes(x))))), stored = GOODS.some(x => h.own.includes(x.id) && ["floor", "wall", "rug"].includes(x.kind) && whereIs(x.id) < 0), fresh = ROOMS.findIndex((_, k) => isNew(k));
+    if (fresh > 0) return ["ao", `船に新しい部屋「${ROOMS[fresh].name}」ができてる！ 上のボタンから、とつげきー！`, "smile"];
     if (stored) return ["roku", "まだ箱に入ったままの品物がありマス〜。「もようがえ」で飾りマショウ。"];
     if (!state.done.length) return ["mio", "ここが私たちの船、ORBIT だよ。困りごとを1つ解決するたびに、100コイン。好きな船に育てていこう。", "smile"];
     if (can) return ["ao", `コインが${coins().toLocaleString("ja-JP")}枚！ 惑星のお店に、とつげきー！`, "smile"];
     if (n >= GOODS.length) return ["roku", "お店の品物が、ぜんぶそろいマシタ〜！ 宇宙一ゆかいな船デス。"];
     return n ? ["mio", "ずいぶん{name}らしい船になってきたね。次の任務で、またコインをためよう。", "smile"] : ["mio", "もう1つ困りごとを解決すれば、次の買い物ができるよ。"];
   };
+  /* 部屋の切り替え */
+  const isNew = k => k > 0 && roomOpen(k) && !(data().seen || []).includes(k);
+  const roomTabs = () => `<div class="room-tabs" role="group" aria-label="船内の部屋">${ROOMS.map((q, k) => `<button data-room="${k}" class="${k === cur ? "active" : ""} ${roomOpen(k) ? "" : "locked"}" ${k === cur ? 'aria-current="true"' : ""}>${roomOpen(k) ? "" : `<i aria-hidden="true"></i><span class="sr">まだ開いていない部屋、</span>`}${q.name}${isNew(k) ? "<em>NEW</em>" : ""}</button>`).join("")}</div>`;
+  const stageOf = inner => `<div class="stage ship ${edit ? "editing" : ""}"><canvas width="${W}" height="${H}" data-anim="room" role="img" aria-label="${ROOMS[cur].name}の様子"></canvas>${inner}</div>`;
+  function lockedPanel(k) {
+    const q = ROOMS[k], c = COURSES[q.course], n = doneIn(q.course), all = totalLessons(q.course);
+    return `<section class="win"><h2 class="win-head">${q.name}<span class="tag">まだ開いていない</span></h2><div class="win-body"><div class="talks">${talkRow(q.promise)}</div><p class="room-need"><b>${c.name}の任務をぜんぶ解決すると、この部屋が開きます。</b></p>${c.ready ? `<div class="gauge"><span style="width:${n / all * 100}%"></span><b>${c.name} ${n}/${all}</b></div><button class="btn wide" data-course="${q.course}">${c.name}の旅に出る</button>` : `<p class="note">${c.name}は準備中です。公開されたら、挑戦できるようになります。</p>`}</div></section>`;
+  }
   function homeTemplate() {
     const h = data(), ci = here();
-    const stage = `<div class="stage ship ${edit ? "editing" : ""}"><canvas width="${W}" height="${H}" data-anim="room" role="img" aria-label="船内の様子"></canvas>${edit ? spots() : `<button class="cockpit" style="${pct(...[W / 2 + 56, 66])}" data-nav="map"><span>星図へ</span></button>`}</div>`;
-    if (edit) return `<h1 class="sr">船内のもようがえ</h1><div class="split">${stage}${editPanel()}</div>`;
-    return `<h1 class="sr">ORBIT の船内</h1><div class="split">${stage}<section class="win"><h2 class="win-head">ORBIT の船内<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">星図へ出発する</button><button class="btn sub wide" data-home="edit">もようがえをする</button><button class="btn sub wide" data-nav="course">科目をえらぶ<small>いまは${course().name}</small></button><button class="btn sub wide" data-shop="${ci % SHOPS.length}">${ci < SHOPS.length ? `惑星${PLANETS[ci].name}のお店「${SHOPS[ci].name}」` : "通信販売で買い物をする"}</button>
+    if (cur) {
+      const q = ROOMS[cur]; if (!roomOpen(cur)) return `<h1 class="sr">${q.name}</h1>${roomTabs()}<div class="split">${stageOf("")}${lockedPanel(cur)}</div>`;
+      if (params.page) return `<h1 class="sr">${q.name}</h1>${q.page(params.page)}`;
+      if (!edit) return `<h1 class="sr">${q.name}</h1>${roomTabs()}<div class="split">${stageOf("")}<section class="win"><h2 class="win-head">${q.name}<span class="tag">${yen(coins())}</span></h2><div class="win-body">${q.panel()}<button class="btn sub wide" data-home="edit">この部屋をもようがえする</button></div></section></div>`;
+    }
+    const stage = stageOf(`${edit ? spots() : `<button class="cockpit" style="${pct(...[W / 2 + 56, 66])}" data-nav="map"><span>星図へ</span></button>`}`);
+    if (edit) return `<h1 class="sr">${ROOMS[cur].name}のもようがえ</h1><div class="split">${stage}${editPanel()}</div>`;
+    return `<h1 class="sr">ORBIT の船内</h1>${roomTabs()}<div class="split">${stage}<section class="win"><h2 class="win-head">ORBIT の船内<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">星図へ出発する</button><button class="btn sub wide" data-home="edit">もようがえをする</button><button class="btn sub wide" data-nav="course">科目をえらぶ<small>いまは${course().name}</small></button><button class="btn sub wide" data-shop="${ci % SHOPS.length}">${ci < SHOPS.length ? `惑星${PLANETS[ci].name}のお店「${SHOPS[ci].name}」` : "通信販売で買い物をする"}</button>
     <div class="gauge"><span style="width:${h.own.length / GOODS.length * 100}%"></span><b>集めた品物 ${h.own.length}/${GOODS.length}</b></div><details class="how"><summary>コインのもらい方</summary><ul><li>任務を初めて解決すると ${yen(10 * COIN_PER_XP)}</li><li>惑星の任務をぜんぶ解決すると、さらに ${yen(SHARD)}</li><li>解決ずみの任務を別の日に復習すると ${yen(REVIEW)}（1日${REVIEW_MAX}つまで）</li></ul><p>買い物をしても、XPと階級は減りません。</p></details></div></section></div>`;
   }
   function spots() { // もようがえ中にタップできるマス
@@ -287,12 +323,12 @@ const Home = (() => {
     return out.join("");
   }
   function editPanel() {
-    const h = data(), x = edit.id && ITEMS[edit.id], on = x && h.put[x.id];
+    data(); const h = spot(), x = edit.id && ITEMS[edit.id], on = x && h.put[x.id];
     const cell = (it, active, tag) => `<button class="goods ${active ? "active" : ""}" data-take="${it.id}" data-kind="${it.kind}" aria-pressed="${active}">${pic(it.id, it.kind)}<b>${it.name}</b><small>${tag}</small></button>`;
     const things = owned().filter(i => !["paper", "tile"].includes(i.kind)), skins = kind => [BASIC[kind], ...owned().filter(i => i.kind === kind)];
     return `<section class="win"><h2 class="win-head">もようがえ<button class="btn done-edit" data-home="done">できた！</button></h2><div class="win-body"><p class="edit-help" aria-live="polite">${x ? `<b>${x.name}</b>　${on ? "光っているマスをタップすると動かせます。" : `光っている${x.kind === "wall" ? "壁" : "マス"}をタップして置こう。`}` : "品物をえらぶか、船内の家具をタップしよう。"}</p>
     ${x ? `<div class="row">${x.kind === "floor" || x.kind === "rug" ? `<button class="btn sub" data-home="turn">向きを変える</button>` : ""}${on ? `<button class="btn sub" data-home="store">しまう</button>` : ""}<button class="btn sub" data-home="clear">選ぶのをやめる</button></div>` : ""}
-    <h3>家具と飾り</h3><div class="goods-grid">${things.map(i => cell(i, i.id === edit.id, h.put[i.id] ? "飾っている" : "しまってある")).join("")}</div>
+    <h3>家具と飾り</h3><div class="goods-grid">${things.map(i => cell(i, i.id === edit.id, h.put[i.id] ? "飾っている" : whereIs(i.id) >= 0 ? `${ROOMS[whereIs(i.id)].name}にある` : "しまってある")).join("")}</div>
     ${["paper", "tile"].map(kind => `<h3>${kind === "paper" ? "壁" : "床"}</h3><div class="goods-grid">${skins(kind).map(i => cell(i, h[slotOf(kind)] === i.id, h[slotOf(kind)] === i.id ? "使っている" : "使う")).join("")}</div>`).join("")}</div></section>`;
   }
   function shopTemplate() {
@@ -305,37 +341,49 @@ const Home = (() => {
   const THANKS = [["roku", "お買い上げデス〜！ ワタシが、そっと運びマス。……あ、ダイジョーブ、落としてマセン。"], ["mio", "いい買い物だね。どこに飾るか、考えるのも楽しいよ。", "smile"], ["ao", "やったー！ {me}の船に、全速前進で運ぶー！", "smile"]];
 
   function startEdit(id) { edit = { id: null, turn: 0 }; if (id) take(id, ITEMS[id].kind); }
-  function take(id, kind) { const h = data(); if (kind === "paper" || kind === "tile") { h[slotOf(kind)] = id; edit.id = null; save(); } else { edit.id = edit.id === id ? null : id; edit.turn = h.put[id]?.[2] || 0; } }
+  function take(id, kind) { data(); const h = spot(); if (kind === "paper" || kind === "tile") { h[slotOf(kind)] = id; edit.id = null; save(); } else { edit.id = edit.id === id ? null : id; edit.turn = h.put[id]?.[2] || 0; } }
   function refresh(sel) { const top = view.scrollTop; render(); view.scrollTop = top; const el = sel && view.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
   /* ボタンの操作。受け取ったら true を返す */
   function click(d) {
     const h = data();
+    if (d.room !== undefined) { go("home", { room: Number(d.room) }).then(() => view.querySelector(`[data-room="${d.room}"]`)?.focus({ preventScroll: true })); return true; }
+    if (d.act && cur && roomOpen(cur) && ROOMS[cur].click) { ROOMS[cur].click(d.act, d.arg); return true; }
     if (d.shop !== undefined) { go("shop", { ci: Number(d.shop) }); return true; }
     if (d.buy) {
       const x = GOODS.find(g => g.id === d.buy), ci = SHOPS.findIndex(s => s.items.includes(x)); if (!x || h.own.includes(x.id) || x.price > coins() || (x.goal && !chapterDone(ci))) return true;
       h.own.push(x.id); save(); Sound.se("buy"); params.say = THANKS[h.own.length % 3]; refresh(`[data-place="${x.id}"]`); showToast(`${x.name}を買いました！`); return true;
     }
-    if (d.place) { startEdit(d.place); go("home", { keep: true }); return true; }
+    if (d.place) { startEdit(d.place); go("home", { keep: true, room: cur }); return true; }
     if (d.home === "edit") { startEdit(); refresh("[data-home=done]"); view.scrollTop = 0; return true; }
     if (d.home === "done") { edit = null; refresh("[data-home=edit]"); view.scrollTop = 0; return true; }
     if (!edit) return false;
     if (d.take !== undefined) { take(d.take, d.kind); refresh(`[data-take="${d.take}"][data-kind="${d.kind}"]`); if (edit.id && view.querySelector(".ship").getBoundingClientRect().bottom < view.getBoundingClientRect().top + 120) view.scrollTop = 0; return true; }
     if (d.home === "clear") { edit.id = null; refresh("[data-home=done]"); return true; }
-    if (d.home === "store") { delete h.put[edit.id]; save(); refresh("[data-home=clear]"); return true; }
+    if (d.home === "store") { putAt(edit.id); refresh("[data-home=clear]"); return true; }
     if (d.home === "turn") {
-      const p = h.put[edit.id], turn = edit.turn ? 0 : 1; if (p) { const to = anchor(edit.id, p[0], p[1], turn); if (!to) { showToast("ここでは向きを変えられません。広い場所に動かしてみよう。"); return true; } h.put[edit.id] = to; save(); }
+      const p = spot().put[edit.id], turn = edit.turn ? 0 : 1; if (p) { const to = anchor(edit.id, p[0], p[1], turn); if (!to) { showToast("ここでは向きを変えられません。広い場所に動かしてみよう。"); return true; } putAt(edit.id, to); }
       edit.turn = turn; refresh("[data-home=turn]"); return true;
     }
     if (d.cell || d.wall) {
-      const before = JSON.stringify(h.put);
+      const before = JSON.stringify(spot().put);
       const [a, b] = (d.cell || d.wall).split(","), id = edit.id, kind = id && ITEMS[id].kind, sel = d.cell ? `[data-cell="${d.cell}"]` : `[data-wall="${d.wall}"]`;
-      if (d.wall) { if (kind === "wall" && wallFree(id, a, Number(b))) { h.put[id] = [a, Number(b)]; save(); } else edit.id = onWall(a, Number(b)) || null; }
-      else { const i = Number(a), j = Number(b), other = kind && at(i, j, kind), to = id && kind !== "wall" && (!other || other === id) && anchor(id, i, j, edit.turn); if (to) { h.put[id] = to; save(); } else { const who = at(i, j, "floor") || at(i, j, "rug"); if (who) { edit.id = who; edit.turn = h.put[who][2] || 0; } } }
-      Sound.se(JSON.stringify(h.put) === before ? "tap" : "put"); refresh(sel); return true;
+      if (d.wall) { if (kind === "wall" && wallFree(id, a, Number(b))) putAt(id, [a, Number(b)]); else edit.id = onWall(a, Number(b)) || null; }
+      else { const i = Number(a), j = Number(b), other = kind && at(i, j, kind), to = id && kind !== "wall" && (!other || other === id) && anchor(id, i, j, edit.turn); if (to) putAt(id, to); else { const who = at(i, j, "floor") || at(i, j, "rug"); if (who) { edit.id = who; edit.turn = spot().put[who][2] || 0; } } }
+      Sound.se(JSON.stringify(spot().put) === before ? "tap" : "put"); refresh(sel); return true;
     }
     return false;
   }
-  function enter(name, p) { if (!(name === "home" && p.keep)) edit = null; } // ほかの画面に移ったら、もようがえを終える
-  function paint(x, kind, t) { const g = x.getContext("2d"); if (kind === "room") room(g, t); else if (kind === "shop") shopFront(g, params.ci, t); else if (kind === "item") thumb(g, x.dataset.item, x.dataset.kind, t); else return false; return true; }
-  return { shopOf: ci => ci % SHOPS.length, homeTemplate, shopTemplate, click, enter, paint, reward, coins, yen };
+  function enter(name, p) { // ほかの画面に移ったら、もようがえを終える
+    if (!(name === "home" && p.keep)) edit = null; if (name !== "home") return;
+    data(); cur = ROOMS[p.room] ? p.room : 0; const h = state.home;
+    if (cur && roomOpen(cur)) { if (!(h.seen ||= []).includes(cur)) { h.seen.push(cur); save(); } ROOMS[cur].enter?.(p); }
+  }
+  /* rooms.js から部屋を足す */
+  const addRoom = q => ROOMS.push({ fixed: [], shut: { L: [], R: [] }, back: () => {}, solids: () => [], ...q });
+  function addItems(items, art) { items.forEach(x => { EXTRA.push(x); ITEMS[x.id] = x; }); Object.assign(ART, art); }
+  const roomFor = k => ROOMS.findIndex(q => q.course === k); // 科目 k で開く部屋
+  const setGuests = who => { guests = who.map((w, n) => ({ who: w, i: 1 + n * 2, j: 4, ti: 1 + n * 2, tj: 4, from: 0, wait: n })); };
+  const tools = { N, INK, P, poly, prism, kit, wallKit, wave, glow, edge, ctx: () => c };
+  function paint(x, kind, t) { const g = x.getContext("2d"); if (kind === "room") room(g, t); else if (kind === "shop") shopFront(g, params.ci, t); else if (kind === "item") thumb(g, x.dataset.item, x.dataset.kind, t); else if (kind === "art") { Field.draw.use(c = g); ox = Number(x.dataset.ox); oy = Number(x.dataset.oy); g.clearRect(0, 0, x.width, x.height); ROOMS[cur].art(x.dataset.art, t, g); } else return false; return true; }
+  return { addRoom, addItems, roomFor, setGuests, tools, refresh, data, items: ITEMS, shopOf: ci => ci % SHOPS.length, homeTemplate, shopTemplate, click, enter, paint, reward, coins, yen };
 })();
