@@ -313,7 +313,7 @@ const Home = (() => {
     if (d.shop !== undefined) { go("shop", { ci: Number(d.shop) }); return true; }
     if (d.buy) {
       const x = GOODS.find(g => g.id === d.buy), ci = SHOPS.findIndex(s => s.items.includes(x)); if (!x || h.own.includes(x.id) || x.price > coins() || (x.goal && !chapterDone(ci))) return true;
-      h.own.push(x.id); save(); params.say = THANKS[h.own.length % 3]; refresh(`[data-place="${x.id}"]`); showToast(`${x.name}を買いました！`); return true;
+      h.own.push(x.id); save(); Sound.se("buy"); params.say = THANKS[h.own.length % 3]; refresh(`[data-place="${x.id}"]`); showToast(`${x.name}を買いました！`); return true;
     }
     if (d.place) { startEdit(d.place); go("home", { keep: true }); return true; }
     if (d.home === "edit") { startEdit(); refresh("[data-home=done]"); view.scrollTop = 0; return true; }
@@ -327,10 +327,11 @@ const Home = (() => {
       edit.turn = turn; refresh("[data-home=turn]"); return true;
     }
     if (d.cell || d.wall) {
+      const before = JSON.stringify(h.put);
       const [a, b] = (d.cell || d.wall).split(","), id = edit.id, kind = id && ITEMS[id].kind, sel = d.cell ? `[data-cell="${d.cell}"]` : `[data-wall="${d.wall}"]`;
       if (d.wall) { if (kind === "wall" && wallFree(id, a, Number(b))) { h.put[id] = [a, Number(b)]; save(); } else edit.id = onWall(a, Number(b)) || null; }
       else { const i = Number(a), j = Number(b), other = kind && at(i, j, kind), to = id && kind !== "wall" && (!other || other === id) && anchor(id, i, j, edit.turn); if (to) { h.put[id] = to; save(); } else { const who = at(i, j, "floor") || at(i, j, "rug"); if (who) { edit.id = who; edit.turn = h.put[who][2] || 0; } } }
-      refresh(sel); return true;
+      Sound.se(JSON.stringify(h.put) === before ? "tap" : "put"); refresh(sel); return true;
     }
     return false;
   }

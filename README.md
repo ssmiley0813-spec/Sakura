@@ -19,6 +19,7 @@
 - talks.js: 問題を解くときの会話(問題ごとのひとこと、ヒント、答えたあとの反応)。任務の流れは app.js の missionScene が組み立てる
 - scenario.js: 登場人物、主人公の見た目、会話シーン。セリフの {name} は主人公の名前、{me} は一人称に置きかわる
 - scenes.js: 会話シーンの再生と背景 / field.js: 惑星と星図のドット絵 / figures.js: 本番の動く図と、選択肢ごとの説明(planets.js の選択肢を変えたら、こちらの順番もそろえる)
+- sound.js: BGMと効果音。音声ファイルは使わず、ブラウザの中で音を作る(曲は TUNES、効果音は SE)。入り切りと音量は学習記録とは別に保存
 - app.js: 画面の切り替え、進捗の保存(localStorage) / styles.css: デザイン
 
 lessons.js、quiz.js、planets.js、talks.js の並び(章-ステージ)は同じ順番です。

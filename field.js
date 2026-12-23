@@ -162,7 +162,7 @@ const Field = (() => {
     for (let k = 0; k < n; k++) { const [x1, y1] = MAP[k], [x2, y2] = MAP[k + 1], ok = isDone(list[k]); for (let q = 0; q <= 1; q += .055) R(ok ? "#ffd36d" : "#5a68a8", x1 + (x2 - x1) * q, y1 + (y2 - y1) * q + Math.sin(q * Math.PI) * (k % 2 ? 9 : -9), ok ? 3 : 2, ok ? 3 : 2); }
     disc(14, 160, 9, "#8a5c6e"); disc(12, 157, 5, "#b18392"); for (let q = .25; q < .8; q += .14) R("#ffd36d", 14 + (MAP[0][0] - 14) * q, 160 + (MAP[0][1] - 160) * q, 2, 2); // はじまりの星プリマ
     list.forEach((ci, k) => { const [x, y] = MAP[k]; drawGlobe(c, ci, x, y, ci === here ? 22 : 18); });
-    const [hx, hy] = MAP[5]; R("#e8ecff", hx - 4, hy - 8, 9, 22); R("#ff7d8e", hx - 4, hy - 2, 9, 4); R("#ff7d8e", hx - 4, hy + 7, 9, 4); R(all ? "#ffe27a" : "#6a73ad", hx - 3, hy - 15, 7, 7); if (all) { c.globalAlpha = .4; R("#fff0b0", hx - 22, hy - 13, 45, 3); c.globalAlpha = 1; }
+    const [hx, hy] = MAP[n]; goal(ctx, k0, hx, hy, all);
     const [x, y] = MAP[Math.max(0, list.indexOf(here))]; ship(x, y - 22 + Math.round(Math.sin(t * 2) * 2), true, t);
   }
   function arrive(ctx, ci, t) { // 惑星に近づく場面
