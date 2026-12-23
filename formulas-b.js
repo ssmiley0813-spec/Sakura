@@ -110,7 +110,7 @@ Formula.add(String.raw`
 @ 13-0 arith arithnum arithsum ← 1 2 3 3
 @ 13-1 geo geosum ← 1 1 2 2
 @ 13-2 sigma diffseq telescope ← 1 2 3 1
-@ 13-3 recur recur2 geo ← 1 1 2 2
+@ 13-3 recur recur2 geo diffseq ← 1 1 2 2
 @ 13-4 induction inductstep inductstart cube ← 2 3 2 1
 
 == 14
