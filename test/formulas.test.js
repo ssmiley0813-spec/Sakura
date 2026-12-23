@@ -241,7 +241,7 @@ console.log(`ok ${missions}任務、${all.length}枚のカード`);
 
 /* 例の式が、同じ任務の問題にそのまま出ていないか */
 const flat = s => s.replace(/\$|\s/g, "").replace(/\\sqrt\{([^{}]*)\}/g, "√$1").replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "$1/$2").replace(/[²³⁴⁵⁶⁷⁸⁹⁰¹]/g, c => "²³⁴⁵⁶⁷⁸⁹⁰¹".indexOf(c) < 8 ? "23456789"["²³⁴⁵⁶⁷⁸⁹".indexOf(c)] : c === "¹" ? "1" : "0").replace(/[\^_{}]/g, "");
-const hits = [], COMMON = ["x2+y2", "(0,0)", "(1,2)", "4×3×2×1", "\\cos2θ", "-√3/2", "\\sin45°"]; // どの問題にも出てくる、決まった形
+const hits = [], COMMON = ["x2+y2", "(0,0)", "(1,2)", "4×3×2×1", "\\cos2θ", "-√3/2", "\\sin45°", "0≦θ<2π", "\\cos2α", "\\sin2α"]; // どの問題にも出てくる、決まった形
 chapters.forEach((ch, ci) => ch.lessons.forEach((l, li) => {
   const qs = [...stageQuestions(ci, li, l.slice(2)), PLANETS[ci].missions[li].real].map(q => flat(q[0] + " " + q[3]));
   for (const id of Formula.hints[`${ci}-${li}`].cards) for (const ex of Formula.cards.get(id).ex) for (const m of ex.split("$").filter((_, i) => i % 2).flatMap(s => s.split("="))) { const s = flat(m); if (s.length >= 5 && /\d/.test(s) && !COMMON.includes(s) && qs.some(q => q.includes(s))) hits.push(`${ci}-${li} ${id}: ${s}`); }

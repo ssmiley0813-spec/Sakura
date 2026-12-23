@@ -253,7 +253,7 @@ for key, M in D.items():
         claims(P["why"], at + " 解説", fn, env); claims(P["q"], at + " 問い", fn, env)
         if P.get("ex") and j < len(M["set"]):
             e = re.sub(r"[\s{}^]", "", re.sub(rf"[{SUP}]", lambda m: str(SUP.index(m[0])), P["ex"])).split("=")[0]
-            test(e in ("x2+y2", "y") or e not in CARD, f"{at}: 公式カードの例と同じ式 {P['ex']}")
+            test(e in ("x2+y2", "y", "sinθ", "cosθ") or e not in CARD, f"{at}: 公式カードの例と同じ式 {P['ex']}")
 print(f"検算 {n} 件、まちがい {len(bad)} 件、確かめられなかった式 {len(loose)} 件"); print("\n".join(bad))
 if VERBOSE: print("--- 目で確かめる式"); print("\n".join(dict.fromkeys(loose)))
 sys.exit(1 if bad else 0)

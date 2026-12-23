@@ -50,3 +50,19 @@ truth("10-1", E([8, 1, R(1, 4)], env=[{x: 3, y: 8}, {x: 0, y: 1}, {x: -2, y: R(1
 lg = lambda b, v: sp.simplify(log(SS(v))/log(SS(b)))
 truth("10-2", E(3 if 4**3 == 64 else None), E(-2 if R(5)**-2 == R(1, 25) else None), E(sp.nsimplify((log(3)/log(6) + log(12)/log(6)).evalf(30))), E(sp.nsimplify((2*log(6)/log(2) - log(9)/log(2)).evalf(30))), E(R(5, 2) if SS(4)**R(5, 2) == 32 else None), E(sp.nsimplify((log(3)/log(2)*log(8)/log(3)).evalf(30))), E([1, (R(5, 3) - 1)*60] if SS(8)**R(5, 3) == 32 else None, env={t: R(5, 3)}))
 truth("10-3", E("式", env=[{x: 0}, {x: -4}], **ev(), points=[({x: v}, v + 4 > 0) for v in (-9, -5, -4, R(-7, 2), 0, 4, 9)]), E(3**2 + 1, env={x: 10}), E("式", env={x: 8}, points=[({x: v}, bool(v > 0 and v < 2**5)) for v in (-3, 0, R(1, 2), 9, 16, 31, 32, 33)], **ev()), E([10000 - 3010], env={x: 1}), E(len(str(2**50))), E(min(v for v in range(1, 40) if 5**v > 10**5), env={n_: 8}), E(min(v for v in range(1, 40) if 2**v > 10**6), env={n_: 20}))
+aa, bb = SYM["α"], SYM["β"]
+truth("11-0", E(pi*120/180), E([225] if same(R(5, 4)*180, 225) else None), E([4*pi, 12*pi] if same(6*R(2, 3)*pi, 4*pi) and same(pi*36*R(1, 3), 12*pi) else None, env={SYM["l"]: 4*pi, SYM["S"]: 12*pi, SYM["r"]: 6, th: 2*pi/3}), E(sin(4*pi/3)), E(sin(3*pi/4)/cos(3*pi/4)), E(cos(13*pi/6)), E(12 + 10*sin(17*pi/6)))
+def spot(f, hi=2, close=False, lo=0):  # 12分のπ きざみで 0 になる角
+    return [pi*j/12 for j in range(lo, 12*hi + (1 if close else 0)) if abs(complex(SS(f).subs(th, pi*j/12).evalf())) < 1e-12]
+th2 = [{th: v} for v in spot(sin(th) - R(1, 2))]
+truth("11-1", E([-4, 4, 2*pi], env={y: 4, th: 0}), E(2*pi/3, env={th: 2*pi/3}), E(-pi/6, env={th: -pi/6}), E(spot(sin(th) - R(1, 2)), env=th2), E(spot(cos(th) + sqrt(2)/2), env=[{th: v} for v in spot(cos(th) + sqrt(2)/2)]), E([v for v in spot(sin(th) - sqrt(2)/2)], env=[{th: pi/2}, {th: pi/4}, {th: 3*pi/4}, {th: 0}]),
+      E("式", env=[{t: 1}, {t: 3}, {t: 5}], points=[({t: v}, bool(5 + 2*sin(pi*v/6) >= 6)) for v in (0, R(1, 2), 1, 2, 3, 5, R(11, 2), 7, 9, 12)], every=False))
+Ta, Tb = sp.atan(3), sp.atan(2)
+sa = sp.asin(R(1, 3)); qa = sp.asin(R(1, 4))
+truth("11-2", E((sqrt(6) - sqrt(2))/4 if abs(float(sin(pi/12).evalf()) - float(((sqrt(6) - sqrt(2))/4).evalf())) < 1e-12 else None), E(sp.nsimplify(tan(Ta + Tb).evalf(30)), env={aa: Ta, bb: Tb}), E(2*sin(sa)*cos(sa), env={aa: sa}), E(cos(qa)**2 - sin(qa)**2, env={aa: qa}), E(spot(sin(2*th) - sin(th), 1, True), env=[{th: 0}, {th: pi/3}, {th: pi}]), E([45], env={aa: sp.atan(R(1, 2)), bb: sp.atan(R(1, 3))}))
+ph = sp.atan(R(1, 2))
+truth("11-3", E([2, pi/6]), E([sqrt(2), pi/4]), E([sqrt(5), -sqrt(5)], env={th: pi/2 - ph, y: sqrt(5), aa: ph}), E(spot(sin(th) + cos(th) - 1), env=[{th: 0}, {th: pi/2}]), E([2, -1], env=[{th: 2*pi/3, y: 2}, {th: 0, y: -1}]), E([5], env={aa: sp.atan(R(4, 3)), th: R(1, 3)}))
+gr = [i / 500 * math.pi for i in range(501)] if "math" in globals() else [i / 500 * 3.141592653589793 for i in range(501)]
+import math as mt
+assert abs(max(2*mt.sin(v*2) + mt.cos(v*2) for v in gr) - 5**.5) < 1e-3 and abs(max(3**.5*mt.sin(v) - mt.cos(v) for v in gr) - 2) < 1e-3 and abs(min(3**.5*mt.sin(v) - mt.cos(v) for v in gr) + 1) < 1e-9
+assert all(abs(2*mt.sin(v + mt.pi/6) - 3**.5*mt.sin(v) - mt.cos(v)) < 1e-9 and abs(2**.5*mt.sin(v - mt.pi/4) - mt.sin(v) + mt.cos(v)) < 1e-9 for v in gr)
