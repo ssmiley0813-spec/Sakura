@@ -98,6 +98,7 @@ class Reader:
         if s.eat("{"): v = s.sum(); s.need("}"); return v
         if s.eat("|"): s.bar += 1; v = s.sum(); s.need("|"); s.bar -= 1; return sp.Abs(v)
         if s.eat("√"): return sqrt(s.atom())
+        if "dy" in s.fn and (s.eat("y'") or s.eat("V'")): return s.fn["dy"]
         if s.eat("π"): return pi
         if s.eat("i"): return I
         if s.eat("ω"): return om
@@ -207,7 +208,10 @@ for key, M in D.items():
         if not T: bad.append(at + ": TRUTH がない"); continue
         want, env, fn = T["ans"], T.get("env"), T.get("fn", {})
         if env is not None and not isinstance(env, list): env = [env]
-        kind = P.get("kind")
+        kind = P.get("kind"); w = re.search(r"(?:^|\$)[yV]=([^=$]*x[^=$]*)(?:\$|$)", P.get("ex", "") + "$" + P["q"])
+        if "dy" not in fn and w:  # y' を読めるように、問題の関数を微分しておく
+            try: fn = {**fn, "dy": diff(read(w[1]), x)}
+            except No: pass
         if want is not None:
             if kind in ("ineq", "rel", "eq2", "union"):  # 範囲や式は、いくつもの点を入れて、成り立ち方が同じか
                 for trial in T["points"]:
@@ -253,7 +257,7 @@ for key, M in D.items():
         claims(P["why"], at + " 解説", fn, env); claims(P["q"], at + " 問い", fn, env)
         if P.get("ex") and j < len(M["set"]):
             e = re.sub(r"[\s{}^]", "", re.sub(rf"[{SUP}]", lambda m: str(SUP.index(m[0])), P["ex"])).split("=")[0]
-            test(e in ("x2+y2", "y", "sinθ", "cosθ") or e not in CARD, f"{at}: 公式カードの例と同じ式 {P['ex']}")
+            test(e in ("x2+y2", "y", "sinθ", "cosθ", "f(x)") or e not in CARD, f"{at}: 公式カードの例と同じ式 {P['ex']}")
 print(f"検算 {n} 件、まちがい {len(bad)} 件、確かめられなかった式 {len(loose)} 件"); print("\n".join(bad))
 if VERBOSE: print("--- 目で確かめる式"); print("\n".join(dict.fromkeys(loose)))
 sys.exit(1 if bad else 0)

@@ -66,3 +66,17 @@ gr = [i / 500 * math.pi for i in range(501)] if "math" in globals() else [i / 50
 import math as mt
 assert abs(max(2*mt.sin(v*2) + mt.cos(v*2) for v in gr) - 5**.5) < 1e-3 and abs(max(3**.5*mt.sin(v) - mt.cos(v) for v in gr) - 2) < 1e-3 and abs(min(3**.5*mt.sin(v) - mt.cos(v) for v in gr) + 1) < 1e-9
 assert all(abs(2*mt.sin(v + mt.pi/6) - 3**.5*mt.sin(v) - mt.cos(v)) < 1e-9 and abs(2**.5*mt.sin(v - mt.pi/4) - mt.sin(v) + mt.cos(v)) < 1e-9 for v in gr)
+f1, f3, f5 = x**2 - 2*x, x**3 + 4*x**2 - 5*x + 1, x**3 - 2*x**2 + 3
+truth("12-0", E((f1.subs(x, 4) - f1.subs(x, 1))/3, fn={"f": (x, f1)}), E(sp.limit(((3 + h)**2 - 9)/h, h, 0), fn={"f": (x, x**2)}, env={h: 2}), E(diff(f3, x), fn={"f": (x, f3)}), E(diff((x + 2)*(x - 5), x), env={x: 6, y: 8}), E(diff(f5, x).subs(x, 2), fn={"f": (x, f5)}), E(solve(diff(x**2 + a*x + 1, x).subs(x, 3) - 10, a)[0], env={a: 4}, fn={"f": (x, x**2 + 4*x + 1)}, every=False), E(diff(2*t**2 + t, t).subs(t, 3), env={t: 3}))
+def tg(f, p): return sp.expand(diff(f, x).subs(x, p)*(x - p) + SS(f).subs(x, p))
+def Z(f, p): g = tg(f, p); return Y(g, env=[{x: p, y: g.subs(x, p)}, {x: 7, y: g.subs(x, 7)}], every=False)
+p5 = solve(diff(x**2 + 2*x, x) - 6, x)[0]; p6 = [v for v in solve(tg(x**2, a).subs(x, 0) + 4, a)]
+truth("12-1", E(diff(x**2 - 3*x, x).subs(x, 4)), Z(x**2, 3), Z(x**2 - 4*x + 5, 1), Z(x**3 - x, 1), Z(x**2 + 2*x, p5), E(sorted([diff(x**2, x).subs(x, v) for v in p6], reverse=True), env=[{a: 2, x: 0, y: -4}, {a: -2, x: 0, y: -4}, {a: 2, x: 2, y: 4}], every=False), E(tg(-x**2 + 4*x, 1).subs(x, 3), env=[{x: 1, y: 3}, {x: 3, y: 7}]))
+def ext(f): z_ = [(SS(f).subs(x, v), diff(f, x, 2).subs(x, v)) for v in solve(diff(f, x), x)]; return [v for v, w in z_ if w < 0] + [v for v, w in z_ if w > 0]
+g5 = 2*x**3 - 3*x**2 - 12*x; v5 = [g5.subs(x, v) for v in [0, 3] + [v for v in solve(diff(g5, x), x) if 0 < v < 3]]
+vol = x*(12 - 2*x)**2
+truth("12-2", E("式", env=[{x: 3}, {x: 4}], points=[({x: v}, bool(diff(x**2 - 6*x + 1, x).subs(x, v) > 0)) for v in (-3, 0, 2, 3, R(7, 2), 6, 9)], fn={"f": (x, x**2 - 6*x + 1)}, every=False), E(ext(x**3 - 27*x), env=[{x: 3}, {x: -3}]), E(ext(x**3 - 6*x**2 + 9*x + 2), env=[{x: 1}, {x: 3}, {x: 2}]), E(ext(-x**3 + 3*x**2 + 1), env=[{x: 0}, {x: 2}, {x: 1}]), E([max(v5), min(v5)], env=[{x: 0}, {x: 2}, {x: 3}]), E(len([v for v in sp.Poly(x**3 - 3*x**2 + 2, x).nroots() if abs(sp.im(v)) < 1e-9]), env=[{x: 0}, {x: 2}, {x: 1}]), E([v for v in solve(diff(vol, x), x) if 0 < v < 6], env={x: 2, SYM["V"]: 128}, fn={"dy": sp.expand(diff(vol, x))}))
+truth("12-3", E(integrate(6*x**2 - 4*x, x) + C_), E(integrate(x**2 - 2*x + 5, x) + C_), E(integrate(4*x - 3, x) + 3, env={C_: 3}, fn={"F": (x, 2*x**2 - 3*x + 3)}), E(integrate(2*x + 1, (x, 1, 3)), chain=False), E(integrate(3*x**2 - 2*x, (x, -1, 2)), chain=False), E(integrate(3*x**2 + 4*x + 1, (x, -2, 2))), E(integrate(3*t**2 + 2, (t, 0, 2))))
+assert (2*x**2 - 3*x + 3).subs(x, 1) == 2
+def gap(f, g=0): r = sorted(solve(SS(f) - g, x)); return sp.Abs(integrate(sp.expand(SS(f) - g), (x, r[0], r[-1]))), r
+truth("12-4", E(integrate(x**2 + 2, (x, 0, 3))), E(gap(9 - x**2)[0], env=[{x: 3}, {x: -3}]), E(gap(3*x**2 - 6*x)[0], env=[{x: 0}, {x: 2}]), E(gap(x**2, 2*x + 3)[0], env=[{x: 3, y: 9}, {x: -1, y: 1}]), E(gap(x**2 - 3*x, 3*x - x**2)[0], env=[{x: 0, y: 0}, {x: 3, y: 0}]), E(gap(-x**2 + 4*x, x)[0], env=[{x: 0, y: 0}, {x: 3, y: 3}]))

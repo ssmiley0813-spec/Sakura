@@ -8,7 +8,7 @@ const MODES = [
   { id: 3, name: "チャレンジ", short: "自分で書く", text: "式と答えを、全部自分で入力する" }
 ];
 const Drill = (() => {
-  const T = s => MathText.html(Judge.text(s)), read = s => MathText.read(Judge.text(s)), dash = s => s.replace(/-/g, "−"), F = s => T(`$${s.includes("\\") ? s : s.replace(/[{}]/g, "\\$&")}$`);
+  const T = s => MathText.html(Judge.text(s)), read = s => MathText.read(Judge.text(s)), dash = s => s.replace(/-/g, "−"), F = s => T(`$${/\\|[_^]\{/.test(s) ? s : s.replace(/[{}]/g, "\\$&")}$`);
   const mode = () => state.mode || 1, has = (ci, li) => !!DRILLS[`${ci}-${li}`], pickOne = a => a[Math.floor(Math.random() * a.length)];
   const mix = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const YES = ["そのとおり！", "うん、合ってる！", "いいね、正解！", "その調子！"], TRY = ["おしい！ もう一度見てみよう。", "だいじょうぶ、もう一度考えてみよう。", "あと少し。見直してみよう。"];
