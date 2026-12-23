@@ -226,6 +226,8 @@ const Judge = (() => {
   addKind("union", (a, t) => { const p = pieces(t.replace(/または/g, "、")), w = pieces(a); if (p.some(q => !q)) return { bad: true, msg: "2つの範囲を「,」で区切って書こう。" }; const rest = [...p]; let form = null; // x<2、6<x のような、2つに分かれた範囲
     for (const v of w) { const rs = rest.map(q => check("ineq", v, q)), k = rs.findIndex(r => r.ok || r.form); if (k < 0) return rs.find(r => r.bad) || { ok: false, msg: p.length < w.length ? "範囲は、もう1つあるよ。" : "" }; if (rs[k].form) form = rs[k]; rest.splice(k, 1); } return rest.length ? { ok: false } : form || { ok: true }; });
   addKind("square", (a, t) => { const r = check("value", a, t); return !r.ok || /^-?\d*(\/\d+)?\(-?x[+-][\d/]+\)²([+-][\d/]+)?$/.test(clean(t)) ? r : { form: true, msg: "$a(x-p)²+q$ の形にしよう。" }; }); // 平方完成した形
+  // 部品をならべた答え。list のときは、えらんだ要素を { } の中にカンマで並べる
+  const joined = (s, picked) => s.list ? `{${picked.map(i => s.parts[i]).join(",")}}` : (s.lead || "") + picked.map(i => s.parts[i]).join("");
   addKind("set", (a, t) => { const p = peel(t, "{", "}"); return p ? group(peel(a, "{", "}"), p, false, "まだ入っていない要素があるよ。") : { bad: true, msg: "集合は { } で囲もう。" }; });
 
   function check(kind, answer, text) {
@@ -275,6 +277,6 @@ const Judge = (() => {
   const best = m => m.includes("\\") ? m : typeof Chalk !== "undefined" && HARD.test(m) && whole(m) ? Chalk.tex(clean(m)) : tex(m);
   const text = s => s.replace(/\$([^$]*)\$/g, (_, m) => `$${best(m)}$`);
   const calc = s => { const p = parse(s).sides[0]; return value(p); };
-  return { check, add: addKind, tex, text, show, calc, product: (a, b) => show(mul(calc(a), calc(b))) };
+  return { joined, check, add: addKind, tex, text, show, calc, product: (a, b) => show(mul(calc(a), calc(b))) };
 })();
 if (typeof module !== "undefined") module.exports = Judge;

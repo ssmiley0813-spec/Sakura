@@ -39,11 +39,11 @@ for (const row of [
 // 部品をならべて、正しい答えを作れるか。使う数を増やしながら、全部の並べ方をためす
 function buildable(s) {
   const size = s.parts.length, seen = new Set(); let found = null;
-  (function go(used, text) { if (found) return; if (used.length) { if (seen.has(text)) return; seen.add(text); if (Judge.check(s.kind, s.ans, (s.lead || "") + text).ok) { found = text; return; } } if (used.length < 7) for (let i = 0; i < size; i++) if (!used.includes(i)) go([...used, i], text + s.parts[i]); })([], "");
+  (function go(used) { const text = Judge.joined(s, used); if (found) return; if (used.length) { if (seen.has(text)) return; seen.add(text); if (Judge.check(s.kind, s.ans, Judge.joined(s, used)).ok) { found = text; return; } } if (used.length < 7) for (let i = 0; i < size; i++) if (!used.includes(i)) go([...used, i]); })([]);
   return found;
 }
 const math = (t, at) => { ok(t.split("$").length % 2 === 1, `${at}: $ の数が合わない: ${t}`); };
-const plain = (s, kind) => (kind === "num" ? s.replace(/^x=/, "") : s).replace(/\\sqrt\{([^{}]*)\}/g, "√$1").replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/$2");
+const plain = (s, kind) => (kind === "num" ? s.replace(/^x=/, "") : s).replace(/\\([{}])/g, "$1").replace(/\\sqrt\{([^{}]*)\}/g, "√$1").replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/$2");
 for (const [id, D] of Object.entries(DRILLS)) {
   ok(D.set.length >= 4 && D.real && D.demo.talk.length >= 3, id);
   for (const [k, P] of [...D.set, D.real].entries()) {
