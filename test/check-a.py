@@ -16,6 +16,7 @@ def test(c, m):
 SUP = dict(zip("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789"))
 def S(t):
     """ふつうの書き方の式を sympy にする。7C3、5P3、4!、2³、√ も読む"""
+    t = re.sub(r"÷(\d+/\d+)", r"÷(\1)", t) # 分数の形で割る
     t = t.replace("−", "-").replace("×", "*").replace("÷", "/").replace("°", "").replace(" ", "")
     t = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹]+", lambda m: "**" + "".join(SUP[c] for c in m[0]), t)
     t = re.sub(r"(\d+)C(\d+)", lambda m: f"({math.comb(int(m[1]), int(m[2]))})", t); t = re.sub(r"(\d+)P(\d+)", lambda m: f"({math.perm(int(m[1]), int(m[2]))})", t)
@@ -28,7 +29,7 @@ fills = lambda s: re.findall(r"\[([^\]]*)\]", s["fill"])
 
 def equalities(t, at):
     """$…$ の中の「数の式 = 数の式」を、全部確かめる。空らんには答えを入れる"""
-    t = re.sub(r"\[([^\]]*)\]", lambda m: m[1], t) if "[" not in t else re.sub(r"\$\[([^\]]*)\]", r"\1$", t)
+    t = re.sub(r"\$\[([^\]]*)\]\$", r"\1", t); t = re.sub(r"\$\[([^\]]*)\]", r"\1$", t)
     for m in re.findall(r"\$([^$]*)\$", t):
         for part in re.split(r"[、：]| より |→", m):
             v = [q for q in part.split("=") if q.strip()]
@@ -83,7 +84,7 @@ def answer(key, k, want):
     for level in ("steps", "build", "write"):
         L = P.get(level) or [{"ans": P["ans"], "kind": P["kind"]}]; seen = [v for s in L for v in (fills(s) if "fill" in s else [s["ans"]] if "ans" in s else [s["pick"][0]])]
         joined = re.sub(r"[$ ]", "", "|".join(seen))
-        pool = [re.sub(r"[$ ]|m$|cm$|本$|通り$|コイン$|円$|分後$", "", v) for v in seen]
+        pool = [re.sub(r"[$ ]|m$|cm$|本$|枚$|通り$|コイン$|円$|分後$", "", v) for v in seen]
         def hit(w):
             for v in pool:
                 if v == w: return True
@@ -117,5 +118,27 @@ test(sp.acos(vec("AB").dot(vec("EG")) / vec("EG").norm()) == sp.pi / 4 and vec("
 answer("5-4", 3, solve(lambda e: 10 - e + 7 == 2)); answer("5-4", 4, [30, 20]); test(20 - 30 + 12 == 2, "5-4 4"); answer("5-4", "real", 90); test(60 - 90 + 32 == 2 and 90 * 2 == 180, "5-4 本番")
 u = [sp.Matrix(v) for v in ((3, 3, 6), (3, 0, 3), (6, 3, 3), (3, 6, 3), (0, 3, 3))]; vol = 8 * abs(sp.Matrix.hstack(u[0] - sp.Matrix([3, 3, 3]), u[1] - sp.Matrix([3, 3, 3]), u[2] - sp.Matrix([3, 3, 3])).det()) / 6; answer("5-4", 5, vol)
 
+# 場合の数と確率。式ではなく、全部の場合を書き出して数える
+C, P, dice = lambda n, r: list(combinations(range(n), r)), lambda n, r: list(permutations(range(n), r)), list(product(range(1, 7), repeat=2))
+prob = lambda all_, f: Fr(sum(1 for v in all_ if f(v)), len(all_)); mean = lambda all_, f: sum(Fr(f(v)) for v in all_) / len(all_)
+test(len(P(6, 3)) == 120, "6-0 例題"); answer("6-0", 1, sum(a + b >= 9 for a, b in dice)); answer("6-0", 2, len(list(product(range(3), range(5))))); answer("6-0", 3, len(P(7, 3))); answer("6-0", 4, len(P(8, 3)))
+answer("6-0", 5, sum(max(q.index(g) for g in (2, 3, 4)) - min(q.index(g) for g in (2, 3, 4)) == 2 for q in P(5, 5))); answer("6-0", "real", len(P(5, 3)))
+test(len(C(9, 2)) == 36, "6-1 例題"); answer("6-1", 1, len(C(7, 5))); answer("6-1", 2, len(C(10, 3))); answer("6-1", 3, sum(sum(v < 5 for v in q) == 2 for q in C(9, 4)))
+answer("6-1", 4, len({min(q[i:] + q[:i] for i in range(5)) for q in P(5, 5)})); answer("6-1", 5, len(set(permutations("aaabbc")))); answer("6-1", 6, sum((b - a) % 8 not in (1, 7) for a, b in C(8, 2))); answer("6-1", "real", len(set(permutations("EEEENNN"))))
+test(prob(dice, lambda v: sum(v) == 8) == Fr(5, 36), "6-2 例題"); answer("6-2", 1, prob(range(1, 31), lambda v: v % 5 == 0)); answer("6-2", 2, prob(C(7, 2), lambda v: max(v) < 4)); answer("6-2", 3, prob(dice, lambda v: any(x % 2 == 0 for x in v)))
+answer("6-2", 4, prob(list(product("RRWWW", "RRRW")), lambda v: v == ("R", "R"))); answer("6-2", 5, prob(list(product("HT", repeat=5)), lambda v: v.count("H") == 2)); answer("6-2", 6, prob(list(product(range(1, 7), repeat=4)), lambda v: sum(x % 3 == 0 for x in v) == 2)); answer("6-2", "real", prob(list(product((1, 0, 0), repeat=3)), lambda v: sum(v) == 2)); test(270 * Fr(2, 9) == 60, "6-2 本番")
+given = lambda all_, a, b: prob([v for v in all_ if a(v)], b)
+test(given(range(1, 11), lambda v: v % 2 == 0, lambda v: v % 4 == 0) == Fr(2, 5), "6-3 例題"); R = D["6-3"]["set"][0]["fig"]["rows"]; T = [[int(v) for v in r[1:]] for r in R[1:]]
+test(R == D["6-3"]["set"][1]["fig"]["rows"] and all(r[0] + r[1] == r[2] for r in T) and all(T[0][i] + T[1][i] == T[2][i] for i in range(3)) and T[2][2] == 40, "6-3 の表の合計")
+answer("6-3", 1, Fr(T[1][0], T[1][2])); answer("6-3", 2, Fr(T[0][0], T[2][0])); answer("6-3", 3, Fr(1, 5) / Fr(1, 2)); lots = P(10, 2); answer("6-3", 4, prob(lots, lambda v: max(v) < 3)); answer("6-3", 5, prob(lots, lambda v: v[1] < 3))
+lamp = ["A x"] * 12 + ["A o"] * 588 + ["B x"] * 28 + ["B o"] * 372; test(Fr(12, 600) == Fr(2, 100) and Fr(28, 400) == Fr(7, 100), "6-3 本番"); answer("6-3", "real", given(lamp, lambda v: v[2] == "x", lambda v: v[0] == "B"))
+test(mean([100, 50, 50, 10, 10], lambda v: v) == 44, "6-4 例題"); answer("6-4", 1, mean([0, 0, 8, 20], lambda v: v)); answer("6-4", 2, mean(range(1, 7), lambda v: 60 if v == 6 else 30 if v % 2 == 0 else 0)); answer("6-4", 3, mean(list(product((0, 1), repeat=3)), sum))
+answer("6-4", 4, mean(C(5, 2), lambda v: sum(x < 3 for x in v))); e = mean(range(1, 7), lambda v: 300 if v == 1 else 90 if v < 4 else 0); answer("6-4", 5, e); test(e < 100, "6-4 5"); answer("6-4", "real", mean([1000] + [200] * 3 + [0] * 6, lambda v: v))
+# 期待値の表。上×確率=下 で、確率の和は 1
+for k, F in enumerate([D["6-4"]["demo"]] + D["6-4"]["set"]):
+    rows = [list(r) for r in F["fig"]["rows"]]
+    for s in F["fig"]["add"]:
+        for i, j, v in s.get("put", []): rows[i][j] = v
+    cols = list(zip(*rows))[1:]; test(sum(Fr(c[1]) for c in cols) == 1 and all(Fr(c[0]) * Fr(c[1]) == Fr(c[2]) for c in cols), f"6-4 {k} の表")
 
 print(f"数学A: 確かめた数 {n}、合わないもの {len(bad)}"); [print(" ", m) for m in bad[:60]]; sys.exit(bool(bad))
