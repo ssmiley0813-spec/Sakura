@@ -4,7 +4,7 @@
    選択肢: { choice: [["ボタンの文字", [そのあとのセリフ]], ...] }                        */
 const CAST = {
   ao:    { name: "アオ", role: "ナビゲーター", color: "#8fd8ff", faces: { normal: "ao-normal", serious: "ao-serious" }, bio: "航路の案内役。落ちついていて、「なぜそうなるか」をいっしょに考えてくれる。" },
-  mio:   { name: "ミオ", role: "機関士", color: "#ffb27d", faces: { normal: "mio-normal", smile: "mio-smile", shock: "mio-shock" }, bio: "エンジン担当。考えるより先に手が動く。思ったことをすぐ口に出し、よく早とちりをする。" },
+  mio:   { name: "ミオ", role: "機関士", color: "#ffb27d", faces: { normal: "mio-v2-normal", smile: "mio-v2-smile", shock: "mio-v2-shock" }, bio: "エンジン担当。考えるより先に手が動く。思ったことをすぐ口に出し、よく早とちりをする。" },
   roku:  { name: "ロク", role: "整備ロボット", color: "#8ff0c4", faces: { normal: "roku-normal", smile: "roku-smile", shock: "roku-shock" }, bio: "船の記録係。何でも数えていて、回数をまちがえると必ず訂正する。" },
   sigma: { name: "Σ", role: "正体不明の声", color: "#c9b8ff", faces: { normal: "sigma-normal", closed: "sigma-closed" }, bio: "通信に割りこんでくる謎の声。敵か味方かは、まだわからない。" }
 };

@@ -74,7 +74,7 @@ function homeTemplate() {
     <h1>数式を手がかりに、<br>失われた航路を取り戻そう。</h1>
     <p class="lede">観測船 ORBIT は、未知の「変数の霧」に迷い込んだ。アオ、ミオ、ロクと5つの数学エリアを復旧し、帰還座標を見つけよう。</p>
     <section class="section home-grid grid">
-      <article class="hero panel"><img class="guide-sprite hero-guide" src="assets/ao-normal.png" alt="ナビゲーター・アオのドット絵"><img class="guide-sprite hero-roku" src="assets/roku-normal.png" alt="整備ロボット・ロクのドット絵"><img class="guide-sprite hero-mio" src="assets/mio-normal.png" alt="機関士・ミオのドット絵"><div class="hero-copy"><p class="eyebrow">TRANSMISSION 00 / NAVIGATION LOST</p><h2>${title}</h2><p>${detail}</p><div class="guide-line"><b>${CAST[hint[0]].name}</b>「${hint[1]}」</div><button class="primary hero-action" data-next>ミッションを開く　→</button></div></article>
+      <article class="hero panel"><img class="guide-sprite hero-guide" src="assets/ao-normal.png" alt="ナビゲーター・アオのドット絵"><img class="guide-sprite hero-roku" src="assets/roku-normal.png" alt="整備ロボット・ロクのドット絵"><img class="guide-sprite hero-mio" src="assets/mio-v2-normal.png" alt="機関士・ミオのドット絵"><div class="hero-copy"><p class="eyebrow">TRANSMISSION 00 / NAVIGATION LOST</p><h2>${title}</h2><p>${detail}</p><div class="guide-line"><b>${CAST[hint[0]].name}</b>「${hint[1]}」</div><button class="primary hero-action" data-next>ミッションを開く　→</button></div></article>
       <button class="card" data-view="lab"><span class="card-icon">⌁</span><h2>ラボ</h2><p>グラフやデータを動かし、規則を確かめる実験室。</p></button>
       <button class="card" data-view="quest"><span class="card-icon">✦</span><h2>探究</h2><p>問いを立て、数学の言葉で説明するプロジェクト。</p></button>
     </section>

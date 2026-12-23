@@ -139,7 +139,7 @@ canvas { display: block; width: 100%; max-width: 560px; height: 240px; border: 1
 /* ===== 物語とキャラクター ===== */
 .hero-guide { right: 13%; bottom: 0; width: 20%; }
 .hero-mio, .hero-roku { position: absolute; bottom: 0; image-rendering: pixelated; }
-.hero-mio { right: 30%; width: 17%; z-index: 1; } .hero-roku { right: 1%; width: 14%; z-index: 3; }
+.hero-mio { right: 29%; width: 18%; z-index: 1; } .hero-roku { right: 1%; width: 14%; z-index: 3; }
 .home-grid .hero { grid-column: 1 / -1; min-height: 330px; } .home-grid { grid-template-columns: 1fr 1fr; } .hero-copy { max-width: 52%; z-index: 4; }
 .crew-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
 .crew { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: center; } .crew img { width: 96px; image-rendering: pixelated; } .crew h3 { margin: 8px 0 4px; font-size: 18px; } .crew.unknown img { filter: brightness(0) drop-shadow(0 0 6px var(--violet)); }
@@ -159,3 +159,5 @@ html:has(.scene[open]) { overflow: hidden; }
 .scene button:focus-visible, .scene-card:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .toast { max-width: calc(100vw - 24px); }
 @media (max-width: 760px) { .home-grid { grid-template-columns: 1fr; } .hero { padding-bottom: 190px; } .hero-copy { max-width: 100%; } .hero-guide { width: 36%; max-width: 145px; left: 34%; right: auto; } .hero-mio { left: 4%; right: auto; width: 32%; max-width: 125px; } .hero-roku { left: auto; right: 4%; width: 26%; max-width: 105px; } .crew-grid { grid-template-columns: 1fr; } .scene-grid { grid-template-columns: 1fr 1fr; } .scene-actor { width: 31%; } .scene-box { min-height: 200px; padding-inline: 16px; } }
+/* ミオの絵は左向きなので、左側に立つ場面では右向きにする */
+.hero-mio, .talk-row img[src*="mio-"], .crew img[src*="mio-"] { transform: scaleX(-1); }
