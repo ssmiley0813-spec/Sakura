@@ -100,6 +100,7 @@ const Drill = (() => {
           return draw();
         }
         const text = s.parts ? Judge.joined(s, val) : val, r = Judge.check(s.kind, s.ans, text);
+        if (r.ok && s.parts && !s.list && /^\+?\d+$/.test(text) && text !== s.ans) return note("<p>値は合っているよ！ 部品をならべて、式の形にしてみよう。</p>", "form"); // 数を1つ置いただけのとき
         if (r.ok) return right();
         if (r.bad) return note(`<p>${T(r.msg)}</p>`, "form");
         wrong(r.form ? r.msg : near && !s.tip && r.msg && s.kind !== "rel" ? r.msg : s.tip, r.form);
