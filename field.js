@@ -119,7 +119,14 @@ const Field = (() => {
     if (p.fx === "snow") for (let i = 0; i < 40; i++) R("#ffffff", (i * 53 + Math.sin(t + i) * 6 + 400) % W, (i * 37 + t * (9 + i % 4 * 3)) % H, i % 5 ? 1 : 2, i % 5 ? 1 : 2);
     if (p.fx === "wind") for (let i = 0; i < 7; i++) { c.globalAlpha = .55; R("#ffffff", (i * 53 + t * 60) % (W + 40) - 30, 20 + i * 23, 20, 1); } c.globalAlpha = 1;
   }
-  /* 任務の会話の背景(320×180)。step は正解した数で、1つ正解するたびに施設が組み上がり、4つで完成する。s / bad は正解・不正解からの秒数 */
+  /* 問題を解いているあいだの背景。黒板だけの教室で、式や図は .scene-fig に書く */
+  function board(ctx) {
+    c = ctx; R("#d9cfb8", 0, 0, W, H); for (let x = 0; x < W; x += 40) R("#cfc4ab", x, 0, 1, 156);
+    R("#6b4a30", 6, 4, 308, 146); R("#8d6442", 8, 6, 304, 142); R("#1f4a3d", 12, 10, 296, 132); R("#234f41", 12, 10, 296, 4);
+    R("#a87a52", 8, 146, 304, 5); R("#ffffff", 150, 144, 9, 3); R("#ffd98a", 163, 144, 7, 3); R("#ff9fae", 174, 144, 6, 3); R("#3f5f8f", 128, 142, 15, 5);
+    R("#a98c6a", 0, 158, W, 22); R("#8f7354", 0, 158, W, 2); for (let x = 0; x < W; x += 46) R("#997c5c", x, 166, 30, 1);
+  }
+  /* 任務の会話の背景(320×180)。問題のあいだは board に切りかわるので、見えるのは依頼(step 0)と解決(step 4 で完成)のとき。s / bad は正解・不正解からの秒数 */
   function job(ctx, ci, li, t, { step = 0, s = 9, bad = 9 } = {}) {
     c = ctx; const p = PLANETS[ci].pal, from = (step - (s < .8 ? 1 : 0)) / 4, f = from + (step / 4 - from) * Math.min(1, s / .8);
     p.sky.forEach((k, i) => R(k, 0, i * 28, W, 28)); for (let i = 0; i < 40; i++) { c.globalAlpha = .5; R("#ffffff", (i * 97 + 13) % W, (i * 53 + i % 7 * 19) % 104, i % 6 ? 1 : 2, i % 6 ? 1 : 2); } c.globalAlpha = 1;
@@ -168,5 +175,5 @@ const Field = (() => {
     drawGlobe(c, ci, 214, 84, Math.round(48 + Math.min(t, 5) * 3)); ship(Math.min(108, 34 + t * 18), 88 + Math.sin(t * 1.5) * 3, true, t);
   }
   const draw = { use: ctx => { c = ctx; }, R, shade, disc, line, person, deco }; // home.js が使う、描画の道具
-  return { draw, planet, job, starmap, arrive, globe, LOTS, lotXY, mapOf, W, H };
+  return { draw, planet, job, board, starmap, arrive, globe, LOTS, lotXY, mapOf, W, H };
 })();

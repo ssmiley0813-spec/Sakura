@@ -140,7 +140,7 @@ const Drill = (() => {
   /* ===== 任務の組み立て。依頼 → 例題(見るかどうか選べる) → 練習 → 本番 → 解決 ===== */
   function scene(ci, li, onSolve) {
     const key = `${ci}-${li}`, D = DRILLS[key], m = PLANETS[ci].missions[li], l = chapters[ci].lessons[li], run = { key, miss: 0, eased: 0, used: 3 }, tell = x => x && [x[0], Judge.text(x[1]), ...x.slice(2)];
-    const board = {}, put = fig => ({ mark: "board", do: () => { const box = document.querySelector(".scene"), el = box.querySelector(".scene-fig"); el.hidden = false; box.classList.add("has-fig"); Object.assign(board, Boards.mount(el, fig)); } });
+    const board = {}, put = fig => ({ mark: "board", do: fx => { fx.study = true; const box = document.querySelector(".scene"), el = box.querySelector(".scene-fig"); el.hidden = false; box.classList.add("has-fig"); Object.assign(board, Boards.mount(el, fig)); } });
     const one = (P, head, last) => [{ head }, put(P.fig), ...(P.talk ? [tell(P.talk)] : []), { work: work(P, run, { to: k => board.to(k) }, use => { run.used = Math.min(run.used, use); if (last) last(); }) }];
     const demo = [{ head: `例題｜${l[0]}` }, put(D.demo.fig), ["n", Judge.text(D.demo.q)], ...D.demo.talk.flatMap(x => typeof x[0] === "number" ? [{ mark: "move", do: () => board.to(x[0]) }, tell(x.slice(1))] : [tell(x)])];
     const finish = () => { onSolve(); const best = state.modes?.[key] || 0; if (run.used > best) { state.modes = { ...state.modes, [key]: run.used }; save(); } };
@@ -150,7 +150,7 @@ const Drill = (() => {
       { choice: start },
       ...D.set.flatMap((P, n) => one(P, `練習 ${n + 1}/${D.set.length}｜${l[0]}`)),
       { mark: "real", do: () => {} }, ...one(D.real, `本番｜${m.place}`, finish),
-      { head: `解決｜${m.place}`, fig: null, do: fx => { fx.step = 4; fx.at = performance.now(); Sound.se("solve"); } }, m.after,
+      { head: `解決｜${m.place}`, fig: null, do: fx => { fx.study = false; fx.step = 4; fx.at = performance.now(); Sound.se("solve"); } }, m.after,
       { more: () => !run.miss && !run.eased && run.used < 3 ? [["mio", `まちがいなしだったね。次は「${MODES[run.used].name}」でも解けそうだよ。気が向いたら、ためしてみて。`, "smile"]] : [] }
     ] }] };
   }

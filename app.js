@@ -142,19 +142,21 @@ function missionScene(ci, li, onSolve) {
       ok: i => [answer(choices[order[i]], true), ...ok(order[i], ["mio", `正解は「${choices[right]}」。${why}`, "smile"])],
       ng: (i, miss) => [answer(choices[order[i]], false), ...ng(order[i], miss), ...(miss > 1 ? [["mio", `いっしょに確かめよう。正解は「${choices[right]}」。${why}`], ["mio", "わかったら、もう一度選んでみて。"]] : [])] };
   };
-  const prep = stageQuestions(ci, li, l.slice(2)).flatMap((x, n) => [
-    { head: `準備 ${n + 1}/3｜${l[0]}`, card: Formula.first(key, n) }, QTALK[key][n],
-    quiz(x, { ok: (_, why) => [why], ng: (_, miss) => miss > 1 ? [any(TALK.wrong)] : [any(TALK.wrong), ["mio", HINT[key][n]]] })
-  ]);
+  const prep = stageQuestions(ci, li, l.slice(2)).flatMap((x, n) => {
+    const board = { mark: "board", do: fx => { fx.study = true; Chalk.ask(l[0], x[0], x[1]); } }, more = { mark: "why", do: () => Chalk.why(x[3], x[1][x[2]]) };
+    const item = quiz(x, { ok: (_, why) => [more, why], ng: (_, miss) => miss > 1 ? [any(TALK.wrong), more] : [any(TALK.wrong), ["mio", HINT[key][n]]] }), ng = item.ng;
+    item.ng = (i, miss) => [...ng(i, miss), board]; // もう一度きくときは、黒板を問題の式だけにもどす
+    return [{ head: `準備 ${n + 1}/3｜${l[0]}`, card: Formula.first(key, n) }, board, QTALK[key][n], item];
+  });
   const say = Fig.all[key].say, real = quiz(m.real, {
     pick: (i, root) => Fig.play(root, ci, li, i),
-    ok: (i, why) => { onSolve(); return [["n", say[i]], any(TALK.correct), why, { head: `解決｜${m.place}`, fig: null, do: () => Sound.se("solve") }, m.after]; },
+    ok: (i, why) => { onSolve(); return [["n", say[i]], any(TALK.correct), why, { head: `解決｜${m.place}`, fig: null, do: fx => { fx.study = false; fx.at = performance.now(); Sound.se("solve"); } }, m.after]; },
     ng: i => [["n", say[i]], any(TALK.wrong), { fig: [ci, li] }]
   });
   return { title: `依頼${li + 1}｜${m.place}`, quit: "惑星にもどる", hint: key, steps: [{ bg: `job${key}`, lines: [
     ...(isDone(ci, li) ? [["mio", `「${m.place}」は、もう解決ずみだよ。復習する？`, "smile"], { choice: [["はじめから解く", []], ["本番だけ解く", [], "real"]] }] : []),
     ...m.talk, ["n", m.why], ...prep,
-    { mark: "real", do: fx => { fx.step = 3; } }, { head: `本番${stars(m)}｜${m.place}`, fig: [ci, li], card: Formula.first(key, 3) }, QTALK[key][3], real
+    { mark: "real", do: fx => { fx.step = 3; fx.study = true; } }, { head: `本番${stars(m)}｜${m.place}`, fig: [ci, li], card: Formula.first(key, 3) }, QTALK[key][3], real
   ] }] };
 }
 async function startMission(ci, li) {
