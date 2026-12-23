@@ -1,7 +1,7 @@
 /* 数式の答えの判定。画面には関係しない計算だけのファイル(検算: node test/drill.test.js)。
    Judge.check(種類, 正しい答え, 入力, もとの式) → { ok: true } / { form: true, msg }(値は合っているが、問いの形ではない) / { bad: true, msg }(式として読めない) / { ok: false, msg? }(まちがい。msg は確かめ方)
    種類: expand=展開・整理した形  desc=expand で、降べきの順  factor=因数分解した形  root=√を簡単にした数  num=数  value=同じ値ならどんな形でもよい  open=かっこを外した式(同類項はまとめなくてよい)
-         ineq=x の範囲  list=並びを問わない答え(2、-5)  tuple=座標(3,5)  set=集合{2,3}  rel=問題文から立てた等式・不等式(同じ意味ならよい)
+         ineq=x の範囲  list=並びを問わない答え(2、-5)  tuple=座標(3,5)  set=集合{2,3}  union=2つに分かれた範囲(x<2、6<x)  square=a(x-p)²+q の形  rel=問題文から立てた等式・不等式(同じ意味ならよい)
    書き方: x² x³ √12 √(x) 3/4 −2≦x<5。× は省ける。項の順番、因数の順番、不等式の左右の書き方のちがいは、どれも正解になる。 */
 const Judge = (() => {
   const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹", REL = { "<": 1, ">": 1, "≦": 1, "≧": 1, "=": 1 };
@@ -202,7 +202,10 @@ const Judge = (() => {
   // 科目ごとの判定を足す道具。Judge.add("種類", (正しい答え, 入力) => check と同じ形の結果)。judge.js は直さず、drills-*.js の中で足す
   const EXTRA = {}, addKind = (kind, f) => { EXTRA[kind] = f; };
   const pieces = s => { const out = [""]; let n = 0; for (const c of clean(s)) { if ("({".includes(c)) n++; if (")}".includes(c)) n--; if (!n && (c === "、" || c === ",")) out.push(""); else out[out.length - 1] += c; } return out; };
-  const each = (a, t) => check(/[a-zα-ω]/.test(a) ? "expand" : "num", a, t);
+  function each(a, t) {
+    const r = check(/[a-zα-ω]/.test(a) ? "expand" : "num", a, t), m = r.form && /^\((-?\d+)[+-](\d*)√(\d+)\)\/(\d+)$/.exec(clean(t));
+    return m && gcd(gcd(+m[1], +(m[2] || 1)), +m[4]) === 1 && pull(+m[3])[0] === 1 ? { ok: true } : r; // 解の公式の形 (-3+√13)/2 は、約分ずみなら正解
+  }
   // いくつかの答えを、1つずつくらべる。sorted なら順番どおり、そうでなければ並びを問わない
   function group(want, got, sorted, few) {
     if (got.some(t => !t)) return { bad: true, msg: "「,」の前後に、数を入れよう。" };
@@ -215,9 +218,14 @@ const Judge = (() => {
     }
     return rest.length ? { ok: false, msg: "合っているものに、ちがうものがまざっているよ。" } : form || { ok: true };
   }
+  // 「-1±√3」は2つの答えに分ける
+  const both = list => list.flatMap(t => t.includes("±") ? [t.replace("±", "+"), t.replace("±", "-")].map(s => s.replace(/^\+/, "")) : [t]);
   const peel = (s, a, b) => { const t = clean(s); return t[0] === a && t.at(-1) === b ? pieces(t.slice(1, -1)) : null; };
-  addKind("list", (a, t) => { const cut = s => pieces(clean(s).replace(/(^|[、,])[a-z]=/g, "$1")); return group(cut(a), cut(t), false, "答えは、ほかにもあるよ。"); });
+  addKind("list", (a, t) => { const cut = s => pieces(clean(s).replace(/(^|[、,])[a-z]=/g, "$1")); return group(both(cut(a)), both(cut(t)), false, "答えは、ほかにもあるよ。"); });
   addKind("tuple", (a, t) => { const p = peel(t, "(", ")"); return p ? group(peel(a, "(", ")"), p, true, "数を「,」で区切ってならべよう。") : { bad: true, msg: "(1,2) のように、かっこと「,」で書こう。" }; });
+  addKind("union", (a, t) => { const p = pieces(t.replace(/または/g, "、")), w = pieces(a); if (p.some(q => !q)) return { bad: true, msg: "2つの範囲を「,」で区切って書こう。" }; const rest = [...p]; let form = null; // x<2、6<x のような、2つに分かれた範囲
+    for (const v of w) { const rs = rest.map(q => check("ineq", v, q)), k = rs.findIndex(r => r.ok || r.form); if (k < 0) return rs.find(r => r.bad) || { ok: false, msg: p.length < w.length ? "範囲は、もう1つあるよ。" : "" }; if (rs[k].form) form = rs[k]; rest.splice(k, 1); } return rest.length ? { ok: false } : form || { ok: true }; });
+  addKind("square", (a, t) => { const r = check("value", a, t); return !r.ok || /^-?\d*(\/\d+)?\(-?x[+-][\d/]+\)²([+-][\d/]+)?$/.test(clean(t)) ? r : { form: true, msg: "$a(x-p)²+q$ の形にしよう。" }; }); // 平方完成した形
   addKind("set", (a, t) => { const p = peel(t, "{", "}"); return p ? group(peel(a, "{", "}"), p, false, "まだ入っていない要素があるよ。") : { bad: true, msg: "集合は { } で囲もう。" }; });
 
   function check(kind, answer, text) {

@@ -9,7 +9,8 @@
      pick: [正解, まちがい, …], say: [まちがいごとの説明, …]     4つまで。順番は画面で並べ替わる
      fill: "$5+2=$[7]"   [ ] の中が空らんの答え。any: true なら空らんの順番は問わない。文字の入った答えも可
      parts: [部品, …], kind, ans   lead があれば、その式の続きを組み立てる
-     kind, ans                     自分で入力する
+     kind, ans                     自分で入力する。keys: ["π", …](8個まで)で入力キーを決められる
+     pre = 答えの前に見せるだけの文字("y=" など)。入力や判定にはふくめない
    図に答えを先に出さないこと。直したら node test/drill.test.js と python3 test/drill_check.py で検算する。 */
 const DRILLS = { // 数学Ⅰの残りは drills-1.js、数学A は drills-a.js、数学Ⅱ は drills-2.js、数学B は drills-b.js
   /* ===== 単項式と多項式 ===== */

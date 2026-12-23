@@ -22,8 +22,8 @@ const Drill = (() => {
   function click(d) { if (d.mode === undefined) return false; set(Number(d.mode)); render(); view.querySelector(`[data-mode="${d.mode}"]`)?.focus({ preventScroll: true }); return true; }
 
   /* ===== 入力のキー ===== */
-  const KEYS = { list: ["√", ",", "-", "(", ")", "/", "+", "x", "⌫"], tuple: ["(", ",", ")", "-", "/", "√", "+", "x", "⌫"], set: ["{", ",", "}", "-", "(", ")", "+", "x", "⌫"], poly: ["x", "²", "³", "+", "-", "(", "y", ")", "⌫"], root: ["√", "+", "-", "(", ")", "/", "x", "²", "⌫"], ineq: ["x", "+", "-", "<", ">", "(", "≦", "≧", "⌫"], eq: ["x", "²", "=", "+", "-", "√", "(", ")", "⌫"] };
-  const NAME = { ",": "カンマ", "{": "波かっこ", "}": "波かっこ閉じる", "π": "パイ", "⌫": "1つ消す", "²": "2乗", "³": "3乗", "-": "マイナス", "/": "分数の線", "≦": "以下", "≧": "以上", "<": "小なり", ">": "大なり", "√": "ルート" };
+  const KEYS = { union: ["x", "<", ">", ",", "≦", "≧", "-", "/", "⌫"], square: ["x", "²", "/", "+", "-", "(", "a", ")", "⌫"], list: ["√", ",", "-", "(", ")", "/", "+", "x", "⌫"], tuple: ["(", ",", ")", "-", "/", "√", "+", "x", "⌫"], set: ["{", ",", "}", "-", "(", ")", "+", "x", "⌫"], poly: ["x", "²", "³", "+", "-", "(", "y", ")", "⌫"], root: ["√", "+", "-", "(", ")", "/", "x", "²", "⌫"], ineq: ["x", "+", "-", "<", ">", "(", "≦", "≧", "⌫"], eq: ["x", "²", "=", "+", "-", "√", "(", ")", "⌫"] };
+  const NAME = { ",": "カンマ", "{": "波かっこ", "}": "波かっこ閉じる", "π": "パイ", "±": "プラスマイナス", "⌫": "1つ消す", "²": "2乗", "³": "3乗", "-": "マイナス", "/": "分数の線", "≦": "以下", "≧": "以上", "<": "小なり", ">": "大なり", "√": "ルート" };
   const key = k => !k ? "<span></span>" : `<button type="button" data-key="${k}" ${NAME[k] ? `aria-label="${NAME[k]}"` : ""} class="${/\d/.test(k) ? "num" : k === "⌫" ? "del" : "op"}">${k === "²" || k === "³" ? `<i>x</i><sup>${k === "²" ? 2 : 3}</sup>` : /[xya]/.test(k) ? `<i>${k}</i>` : dash(k)}</button>`;
   const nine = k => { const a = k.filter(x => x !== "⌫").slice(0, 8); while (a.length < 8) a.push(""); return [...a, "⌫"]; }; // 足りないところは、すきまにする
   const fullKeys = s => { const op = s.keys ? nine(s.keys) : KEYS[s.kind === "root" ? "root" : s.kind === "ineq" ? "ineq" : s.kind === "rel" ? (s.ans.includes("=") ? "eq" : "ineq") : KEYS[s.kind] ? s.kind : "poly"]; return `<div class="keys">${[0, 1, 2].map(r => [[7, 8, 9], [4, 5, 6], [1, 2, 3]][r].map(n => key(String(n))).join("") + op.slice(r * 3, r * 3 + 3).map(key).join("")).join("")}${key("0")}<button type="button" data-key="clear" class="del">全部消す</button><button type="button" data-go class="go">こたえる</button></div>`; };
@@ -68,9 +68,9 @@ const Drill = (() => {
       function draw() {
         if (s.pick) return;
         if (s.fill) return slot.querySelectorAll(".blank").forEach((b, i) => { b.innerHTML = slots[i].v ? F(slots[i].v) : "&#8203;"; b.classList.toggle("on", i === cur); b.setAttribute("aria-label", `空らん${i + 1}${slots[i].v ? "、" + read(`$${slots[i].v}$`) : ""}`); });
-        const line = q(".work-line"), lead = s.lead ? F(s.lead) : "";
+        const line = q(".work-line"), lead = (s.pre ? F(s.pre) : "") + (s.lead ? F(s.lead) : "");
         if (s.parts) { line.innerHTML = lead + (val.length ? val.map((p, i) => `<button type="button" data-back="${i}" aria-label="${read(`$${s.parts[p]}$`)}をもどす">${F(s.parts[p])}</button>`).join("") : `<span class="work-empty">部品をタップして、ならべよう</span>`); slot.querySelectorAll("[data-part]").forEach(b => b.disabled = val.includes(Number(b.dataset.part))); }
-        else line.innerHTML = (val ? F(val) : "") + `<span class="caret"></span>`;
+        else line.innerHTML = lead + (val ? F(val) : "") + `<span class="caret"></span>`;
       }
       const near = P.ex && (!P.ex.includes("、") || P.kind === "ineq"); // もとの式が画面にあるときだけ、「もとの式は…」の確かめ方を見せる
       function wrong(msg, form) {

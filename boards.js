@@ -7,6 +7,7 @@
      deg   単項式。coef と vars("xxy")。1 かけ算にばらす → 2 係数と次数を数える。keep: 着目する文字
      root  √ の中(n)を素数(f)に分ける。(from があれば 1 かけて1つにする) → 分ける → ペアが外に出る
      line  数直線。(flip: 1 マイナスをかけると左右が入れかわる)(mid: [中心, 距離]) → sets を1つずつ。sets=[下の端, 上の端, 下をふくむ, 上をふくむ]、限りがなければ null
+     pic(グラフと図形) venn(集合) table(表)は、どの科目でも使える。書き方は、このファイルの下のほう
      dist  数直線の上の距離。d を1つずつ     frac 有理化。1 同じ数をかける → 2 分母の √ が消える → 3 約分     old 任務の図(figures.js)。at の図で、選択肢 i の動きを見せる */
 const Boards = (() => {
   const { kit, lerp, ease } = Fig.tools;
@@ -116,8 +117,66 @@ const Boards = (() => {
     const mine = el.firstChild, live = () => spec.k === "old" ? el.isConnected : mine.isConnected;
     return { n: stages.length, to(k) { while (at < Math.min(k, stages.length)) { const f = stages[at++]; line = line.then(() => live() ? f() : null); } return line; } };
   }
+  const add = (k, f) => { K[k] = f; };
+
+  /* ===== どの科目でも使える図 ===== */
+  const auto = (s, x, y, size = 13, extra = "") => (/[ぁ-んァ-ヶ一-龠]/.test(s) ? J : M)(String(s), x, y, size, extra), PEN = ["#2f6fd0", "#ef7d2d", "#2f9e5f", "#8b5cc8", INK];
+  const stagesOf = (list, more = () => {}) => list.map((s, i) => async ui => { more(ui, s, i); await show(ui, "a" + i, 420); });
+
+  /* pic: グラフ、図形、数直線、柱状グラフなどの自由な図。{ k: "pic", x: [左, 右], y: [下, 上], axes: true, base: [部品…], add: [[1段目に足す部品…], [2段目…]] }
+     x と y を書かないと、300×150 の点の位置(y は下向き)で書く。eq: true は縦と横の目盛りを同じ長さにする。色は 0 青 1 橙 2 緑 3 紫 4 黒
+     ["f", 係数の配列か関数, 左, 右, 色, 点線]   [a,b,c] は ax²+bx+c
+     ["pt", x, y, 文字, dx, dy, 色]  ["o", …] は白丸   ["txt", x, y, 文字, 大きさ, 色]   ["line", [[x,y],…], { c: 色, dash, w, close, fill, arrow }]
+     ["v", x, 文字] / ["h", y, 文字] 軸まで引く点線   ["span", 左か null, 右か null, 左をふくむ, 右をふくむ, 色] x 軸の上の範囲
+     ["arc", x, y, 半径(点), はじめの角, 終わりの角, 文字] 角は度で、左回り   ["rect", 左, 下, 幅, 高さ, 塗る色]   ["circ", x, y, 半径, 塗る色]   ["off", n] はじめの部品 n を消す(段の中で使う) */
+  add("pic", ({ x, y, eq, axes, base, add: more = [] }) => {
+    let X = v => v, Y = v => v, sx = 1, sy = 1;
+    if (x) { sx = 272 / (x[1] - x[0]); sy = 134 / (y[1] - y[0]); if (eq) sx = sy = Math.min(sx, sy); const ox = 150 - sx * (x[1] + x[0]) / 2, oy = 75 + sy * (y[1] + y[0]) / 2; X = v => ox + v * sx; Y = v => oy - v * sy; }
+    const up = x ? -1 : 1, n1 = v => v.toFixed(1), P = p => `${n1(X(p[0]))} ${n1(Y(p[1]))}`, cut = y ? Y(y[1]) - 2 : 0, low = y ? Y(y[0]) + 2 : 150;
+    const one = {
+      f([, f, a, b, c = 0, dash]) { const F = typeof f === "function" ? f : v => f.reduce((s, k) => s * v + k, 0); let d = "", pen = false; for (let i = 0; i <= 90; i++) { const v = a + (b - a) * i / 90, q = Y(F(v)); if (!(q >= cut && q <= low)) { pen = false; continue; } d += `${pen ? "L" : "M"}${n1(X(v))} ${n1(q)}`; pen = true; } return `<path d="${d}" fill="none" stroke="${PEN[c]}" stroke-width="2.5" ${dash ? 'stroke-dasharray="5 4"' : ""}/>`; },
+      pt([, a, b, s = "", dx = 0, dy = -13, c = 1]) { return `<circle cx="${n1(X(a))}" cy="${n1(Y(b))}" r="4.5" fill="${PEN[c]}" stroke="${INK}"/>` + (s ? auto(s, X(a) + dx, Y(b) + dy, 13) : ""); },
+      o([, a, b, s = "", dx = 0, dy = -13]) { return `<circle cx="${n1(X(a))}" cy="${n1(Y(b))}" r="4.5" fill="#fff" stroke="${PEN[1]}" stroke-width="2"/>` + (s ? auto(s, X(a) + dx, Y(b) + dy, 13) : ""); },
+      txt([, a, b, s, size = 13, c = 4]) { return auto(s, X(a), Y(b), size, c === 4 ? "" : `fill="${PEN[c]}"`).replace("font-size:", c === 4 ? "font-size:" : `fill:${PEN[c]};font-size:`); },
+      line([, ps, o = {}]) { const d = "M" + ps.map(P).join("L") + (o.close ? "Z" : ""), [p, q] = ps.slice(-2), t = Math.atan2(Y(q[1]) - Y(p[1]), X(q[0]) - X(p[0])); return `<path d="${d}" fill="${o.fill === undefined ? "none" : COL[o.fill] || o.fill}" stroke="${PEN[o.c ?? 4]}" stroke-width="${o.w || 2}" stroke-linejoin="round" ${o.dash ? 'stroke-dasharray="5 4"' : ""}/>` + (o.arrow ? `<path d="M-8 -5L0 0L-8 5" fill="none" stroke="${PEN[o.c ?? 4]}" stroke-width="2" transform="translate(${P(q)}) rotate(${n1(t * 180 / Math.PI)})"/>` : ""); },
+      v([, a, s = ""]) { return `<path d="M${n1(X(a))} ${n1(cut)}V${n1(low)}" stroke="#8a83a8" stroke-dasharray="4 4" stroke-width="1.5"/>` + (s ? auto(s, X(a) + 5, cut + 9, 12, 'text-anchor="start"').replace("style=\"", 'style="text-anchor:start;') : ""); },
+      h([, b, s = ""]) { return `<path d="M${n1(X(x[0]))} ${n1(Y(b))}H${n1(X(x[1]))}" stroke="#8a83a8" stroke-dasharray="4 4" stroke-width="1.5"/>` + (s ? auto(s, X(x[1]) - 4, Y(b) - 9, 12).replace("style=\"", 'style="text-anchor:end;') : ""); },
+      span([, a, b, ca, cb, c = 1]) { const l = a === null ? X(x[0]) : X(a), r = b === null ? X(x[1]) : X(b), y0 = Y(0), end = (v, on) => v === null ? "" : `<circle cx="${n1(X(v))}" cy="${n1(y0)}" r="4.5" fill="${on ? PEN[c] : "#fff"}" stroke="${PEN[c]}" stroke-width="2"/>`; return `<path d="M${n1(l)} ${n1(y0)}H${n1(r)}" stroke="${PEN[c]}" stroke-width="5" opacity=".75"/>${end(a, ca)}${end(b, cb)}`; },
+      arc([, a, b, r, t1, t2, s = ""]) { const q = t => { const k = t * Math.PI / 180; return [X(a) + r * Math.cos(k), Y(b) - r * Math.sin(k)]; }, [p1, p2] = [q(t1), q(t2)], m = (t1 + t2) / 2 * Math.PI / 180, far = r + 9 + String(s).length * 2.6; return `<path d="M${p1.map(n1).join(" ")}A${r} ${r} 0 ${t2 - t1 > 180 ? 1 : 0} 0 ${p2.map(n1).join(" ")}" fill="none" stroke="${PEN[1]}" stroke-width="2"/>` + (s ? auto(s, X(a) + far * Math.cos(m), Y(b) - far * Math.sin(m), 12) : ""); },
+      rect([, a, b, w, h, c = 1]) { return `<rect x="${n1(X(a))}" y="${n1(x ? Y(b + h) : Y(b))}" width="${n1(w * sx)}" height="${n1(h * sy)}" fill="${COL[c] || c}" stroke="${INK}" stroke-width="1.5"/>`; },
+      circ([, a, b, r, c]) { return `<circle cx="${n1(X(a))}" cy="${n1(Y(b))}" r="${n1(r * sx)}" fill="${c === undefined ? "none" : COL[c] || c}" stroke="${INK}" stroke-width="1.8"/>`; }
+    };
+    const put = e => { if (!one[e[0]]) throw new Error("pic にない部品: " + e[0]); return one[e[0]](e); }, off = s => s.filter(e => e[0] === "off");
+    const ax = axes ? `<path d="M${n1(X(x[0]))} ${n1(Y(0))}H${n1(X(x[1]))}m-6 -4l6 4l-6 4M${n1(X(0))} ${n1(Y(y[0]))}V${n1(Y(y[1]))}m-4 6l4 -6l4 6" fill="none" stroke="${INK}" stroke-width="1.5"/>${M("x", X(x[1]) + 6, Y(0) + 9, 12)}${M("y", X(0) - 9, Y(y[1]) + 4, 12)}` : "";
+    return { draw: ax + base.map((e, i) => g("b" + i, 0, 0, put(e))).join("") + more.map((s, i) => g("a" + i, 0, 0, s.filter(e => e[0] !== "off").map(put).join(""), false)).join(""), stages: stagesOf(more, (ui, s) => off(s).forEach(e => hide(ui, "b" + e[1]))) };
+  });
+
+  /* venn: 集合の図。{ k: "venn", a: "A", b: "B", u: "U", base: { a, b, ab, o }, add: [{ fill: ["ab"], put: { a: "1, 4" } }, …] }。a=A だけ、b=B だけ、ab=両方、o=どちらでもない。
+     one: true は A だけ、nest: true は A が B の中にある図。at: { a: …} の文字は「,」のあとで折り返す */
+  add("venn", ({ a = "A", b = "B", u = "U", base = {}, add: more = [], one, nest }) => {
+    const A = "A52 52 0 ", up = "150 39.5", dn = "150 116.5", c = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`, U = "M14 12H286V142H14Z";
+    const R = one ? { a: c(150, 80, 50), o: U + c(150, 80, 50) } : nest ? { ab: c(136, 86, 30), b: c(150, 80, 56) + c(136, 86, 30), o: U + c(150, 80, 56) }
+      : { ab: `M${up}${A}0 1 ${dn}${A}0 1 ${up}Z`, a: `M${up}${A}1 0 ${dn}${A}0 1 ${up}Z`, b: `M${up}${A}1 1 ${dn}${A}0 0 ${up}Z`, o: `${U}M${up}${A}1 0 ${dn}${A}1 0 ${up}Z` };
+    const at = one ? { a: [150, 82], o: [52, 118] } : nest ? { ab: [136, 88], b: [186, 80], o: [48, 118] } : { a: [91, 80], ab: [150, 80], b: [209, 80], o: [44, 122] };
+    const word = (k, s) => { const t = String(s).split(/, ?/), rows = []; t.forEach(v => { const q = rows.at(-1); if (q && (q + ", " + v).length < 8) rows[rows.length - 1] = q + ", " + v; else rows.push(v); }); return rows.map((r, i) => auto(r, at[k][0], at[k][1] + (i - (rows.length - 1) / 2) * 15, 13)).join(""); };
+    const fill = k => `<path d="${R[k]}" fill="${COL[0]}" fill-rule="evenodd"/>`, ring = one ? c(150, 80, 50) : nest ? c(136, 86, 30) + c(150, 80, 56) : c(115, 78, 52) + c(185, 78, 52);
+    return { draw: more.map((s, i) => g("a" + i, 0, 0, (s.fill || []).map(fill).join(""), false)).join("") + `<path d="${U}${ring}" fill="none" stroke="${INK}" stroke-width="1.8"/>` + auto(u, 26, 24, 14) + (one ? auto(a, 104, 38, 15) : nest ? auto(a, 136, 64, 14) + auto(b, 200, 28, 15) : auto(a, 72, 32, 15) + auto(b, 228, 32, 15))
+      + Object.entries(base).map(([k, s]) => word(k, s)).join("") + more.map((s, i) => g("p" + i, 0, 0, Object.entries(s.put || {}).map(([k, v]) => word(k, v)).join(""), false)).join(""),
+      stages: more.map((_, i) => ui => Promise.all([show(ui, "a" + i, 420), show(ui, "p" + i, 420)])) };
+  });
+
+  /* table: 表やカード。{ k: "table", rows: [["階級", "度数"], ["0〜10", "4"], …], head: 1 行目の色を変えるなら true, side: 1 列目の色を変えるなら true, w: [列の幅の割合…], note: 下の文,
+     add: [{ put: [[行, 列, "文字"], …], mark: [[行, 列], …], note: "文" }, …] }。空の場所は "" にして、put で入れる */
+  add("table", ({ rows, head, side, w, note = "", add: more = [] }) => {
+    const n = rows.length, cols = rows[0].length, r = w || Array(cols).fill(1), all = r.reduce((s, v) => s + v, 0), wide = Math.min(280, cols * 64 * (w ? 1.4 : 1)), W = r.map(v => v / all * wide), L = i => 150 - wide / 2 + W.slice(0, i).reduce((s, v) => s + v, 0), low = note || more.some(s => s.note), H = Math.min(34, (low ? 122 : 142) / n), top = ((low ? 128 : 150) - H * n) / 2;
+    const cell = (i, j, s) => auto(s, L(j) + W[j] / 2, top + H * (i + .5), Math.min(15, H * .62, W[j] / Math.max(1, [...String(s)].reduce((q, ch) => q + (ch.charCodeAt(0) > 255 ? 1.08 : .6), 0)) * .94));
+    const box = (i, j, c) => `<rect x="${L(j).toFixed(1)}" y="${(top + H * i).toFixed(1)}" width="${W[j].toFixed(1)}" height="${H.toFixed(1)}" fill="${c}" stroke="${INK}" stroke-width="1.3"/>`, foot = s => auto(s, 150, 139, 13);
+    return { draw: rows.map((q, i) => q.map((_, j) => box(i, j, head && !i || side && !j ? COL[1] : "#fff")).join("")).join("") + more.map((s, i) => g("m" + i, 0, 0, (s.mark || []).map(([a, b]) => box(a, b, COL[0])).join(""), false)).join("")
+      + rows.map((q, i) => q.map((s, j) => s === "" ? "" : cell(i, j, s)).join("")).join("") + g("note", 0, 0, note ? foot(note) : "") + more.map((s, i) => g("a" + i, 0, 0, (s.put || []).map(p => cell(...p)).join("") + (s.note ? foot(s.note) : ""), false)).join(""),
+      stages: more.map((s, i) => async ui => { if (s.note) { ui.set("note", { opacity: 0 }); more.slice(0, i).forEach((q, k) => { if (q.note) ui.el("a" + k).lastChild.setAttribute("opacity", 0); }); } await Promise.all([show(ui, "m" + i, 350), show(ui, "a" + i, 450)]); }) };
+  });
+
   /* 図の種類を足す道具。Boards.add("種類", 図 => ({ draw: SVG の中身, stages: [ui => 動き, …] }))。boards.js は直さず、drills-*.js の中で足す。
      描く道具は Boards.tools。1つの図は 300×150 で、g("名前", x, y, 中身, はじめから見せるか) で部品を作り、show / hide / glide で動かす */
-  const add = (k, f) => { K[k] = f; };
-  return { add, tools: { M, J, rect, g, show, hide, glide, lerp, ease, card, terms, sign, bare, sum, COL, INK, RED, PLUS }, mount, count: spec => spec.k === "old" ? 1 : K[spec.k](spec).stages.length };
+  return { add, tools: { M, J, rect, g, show, hide, glide, lerp, ease, card, terms, sign, bare, sum, COL, INK, RED, PLUS, auto, PEN }, mount, count: spec => spec.k === "old" ? 1 : K[spec.k](spec).stages.length };
 })();
