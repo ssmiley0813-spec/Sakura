@@ -51,6 +51,9 @@ canvas { image-rendering: pixelated; }
 .mission-row { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 10px 14px; border: 0; border-bottom: 2px solid #e6d8b2; background: none; text-align: left; } .mission-row:hover { background: #fff; } .mission-row.next { background: #ffe9b3; }
 .mission-row i { display: grid; place-items: center; height: 30px; border: 2px solid var(--line); border-radius: 6px; background: #fff; font: 16px var(--pixel); } .mission-row.done i { background: #1f7d47; color: #fff; } .mission-row.next i { background: #b9480f; color: #fff; }
 .mission-row b { display: block; font-size: 15px; } .mission-row small { color: var(--muted); font-size: 12px; } .mission-row em { font: 13px var(--pixel); color: var(--muted); } .mission-row.next em { color: #a8420e; } .mission-row.done em { color: #1f7d47; }
+/* 任務の道のり。番号を線でつなぎ、次の任務にアオが立つ */
+.missions li { position: relative; } .missions li + li::before { content: ""; position: absolute; z-index: 1; left: 27px; top: -13px; height: 26px; border-left: 4px dotted #a08e68; } .missions li:has(.done) + li::before { border-left: 4px solid #1f7d47; } .mission-row { min-height: 60px; } .mission-row i { position: relative; z-index: 2; }
+.mission-row.next { grid-template-columns: 30px 1fr 46px auto; } .mission-row.next i { box-shadow: 0 0 0 4px var(--gold); } .route-me { width: 46px; height: 46px; object-fit: contain; image-rendering: pixelated; }
 .ending-btn { max-width: 360px; margin-inline: auto; }
 
 /* 任務 */

@@ -89,6 +89,9 @@ const Field = (() => {
   function planet(ctx, ci, t, done, next = -1) {
     c = ctx; const p = PLANETS[ci].pal, ms = PLANETS[ci].missions, list = [];
     c.drawImage(ground(ci), 0, 0);
+    // 着陸場から任務の順に進む道のり。解決したところまで金色になる
+    const stops = [PAD, ...LOTS.slice(0, ms.length)].map(lotXY);
+    for (let k = 0; k < ms.length; k++) { const [x1, y1] = stops[k], [x2, y2] = stops[k + 1]; for (let q = 0; q <= 1; q += .09) R(done[k] ? "#ff9d1f" : "#ffffff", x1 + (x2 - x1) * q - 1, y1 + (y2 - y1) * q, 3, 2); }
     ms.forEach((m, li) => { const [x, y] = lotXY(LOTS[li]); list.push([y, () => done[li] ? SHAPES[m.shape](x, y, p.a, p.b, t + li) : lot(x, y, t, li === next)]); });
     const parks = [[0, 0], [1, 1], [2, 1]]; if (ms.length < 5) parks.push([2, 0]);
     parks.forEach(([a, b], n) => [[.4, .6], [1.5, .5], [.8, 1.6], [1.7, 1.6]].forEach(([u, v], q) => { if (n === 1 && q % 2) return; const [x, y] = iso(a * 3 + u, b * 3 + v); list.push([y, () => deco(p.deco, x, y + 4, p)]); }));

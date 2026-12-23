@@ -1,5 +1,5 @@
 /* 会話シーンの再生と背景のドット絵。セリフは scenario.js、画面の本体は app.js にあります。 */
-const faceSrc = (who, face) => `assets/${CAST[who].faces[face] || CAST[who].faces.normal}.png?v=20261223e`;
+const faceSrc = (who, face) => `assets/${CAST[who].faces[face] || CAST[who].faces.normal}.png?v=20261223f`;
 function talkRow([who, text, face]) {
   return `<div class="talk-row"><img src="${faceSrc(who, face)}" alt=""><div style="--who:${CAST[who].color}"><b>${CAST[who].name}</b><p>${text}</p></div></div>`;
 }
