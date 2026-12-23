@@ -145,13 +145,11 @@ const Field = (() => {
   function drawGlobe(ctx, ci, x, y, r) { ctx.imageSmoothingEnabled = false; ctx.drawImage(globe(ci), Math.round(x - r), Math.round(y - r), r * 2, r * 2); if (PLANETS[ci].pal.ring) { ctx.fillStyle = PLANETS[ci].pal.ring; for (let q = -.2; q < 3.4; q += .02) ctx.fillRect(Math.round(x + Math.cos(q) * r * 1.6), Math.round(y + Math.sin(q) * r * .38), 2, 1); } }
   // 星図での位置。最後はゴール。惑星が5つの科目と3つの科目がある
   const MAPS = { 5: [[46, 118], [104, 62], [160, 122], [216, 60], [268, 116], [297, 38]], 3: [[68, 112], [146, 62], [222, 116], [286, 46]] }, mapOf = n => MAPS[n];
-  function goal(ctx, k, x, y, on) { // ゴールの絵。k は科目の番号
-    c = ctx; const L = on ? "#ffe27a" : "#6a73ad";
-    if (k === 1) { R("#c23a4a", x - 13, y - 9, 27, 4); R("#e0564f", x - 9, y - 13, 19, 4); R("#8a3040", x - 9, y - 5, 3, 17); R("#8a3040", x + 7, y - 5, 3, 17); R("#f4ead8", x - 11, y + 10, 23, 3); for (const d of [-7, -1, 5]) { R(L, x + d, y - 3, 4, 5); R("#e0564f", x + d, y - 4, 4, 1); } }
-    else if (k === 2) { for (let q = 0; q < 6.28; q += .09) R(Math.floor(q * 3) % 2 ? "#aeb6de" : "#e8ecff", x + Math.cos(q) * 12, y - 1 + Math.sin(q) * 13, 3, 3); disc(x + 1, y, 9, on ? "#6de2ff" : "#26305f"); if (on) disc(x + 1, y, 4, "#ffffff"); R("#ffd36d", x - 1, y - 16, 4, 4); }
-    else if (k === 3) { [[-14, 13, 8], [-5, 22, 9], [5, 17, 9]].forEach(([d, h, w], n) => { R(["#8fb8e8", "#e8ecff", "#b8a5e0"][n], x + d, y + 11 - h, w, h); for (let q = 3; q < h - 3; q += 5) R(L, x + d + 2, y + 11 - h + q, w - 4, 2); }); R("#71edb5", x - 16, y + 11, 33, 3); }
-    else { R("#e8ecff", x - 4, y - 8, 9, 22); R("#ff7d8e", x - 4, y - 2, 9, 4); R("#ff7d8e", x - 4, y + 7, 9, 4); R(L, x - 3, y - 15, 7, 7); }
-    if (on) { c.globalAlpha = .4; R("#fff0b0", x - 22, y - 13, 45, 3); c.globalAlpha = 1; }
+  const smallGoals = {};
+  function goal(ctx, k, x, y, on) { // 星図の終点の絵。goals.js の絵を、星図のドットの大きさに合わせて縮める
+    const id = `${k}${on}`, S = 40;
+    if (!smallGoals[id]) { const cv = smallGoals[id] = document.createElement("canvas"); cv.width = cv.height = S; const g = cv.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(Goals.icon(k, on), 0, 0, S, S); }
+    ctx.drawImage(smallGoals[id], Math.round(x - S / 2), Math.round(y - S / 2));
   }
   /* list=その科目の惑星の番号  isDone(ci)=ぜんぶ解決したか  k=科目の番号 */
   function starmap(ctx, t, here, list, isDone, all, k0) {
@@ -170,5 +168,5 @@ const Field = (() => {
     drawGlobe(c, ci, 214, 84, Math.round(48 + Math.min(t, 5) * 3)); ship(Math.min(108, 34 + t * 18), 88 + Math.sin(t * 1.5) * 3, true, t);
   }
   const draw = { use: ctx => { c = ctx; }, R, shade, disc, line, person, deco }; // home.js が使う、描画の道具
-  return { draw, planet, job, starmap, arrive, globe, goal, LOTS, lotXY, mapOf, W, H };
+  return { draw, planet, job, starmap, arrive, globe, LOTS, lotXY, mapOf, W, H };
 })();
