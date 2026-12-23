@@ -1,5 +1,506 @@
 /* 数学A(5-0〜7-3)の、3段階で解ける問題。書き方は drills.js の先頭と同じ。ここに "惑星-任務": { demo, set, real } を足すと、その任務が3段階の出題になる。
-   この科目だけの判定は Judge.add、図は Boards.add で、このファイルの中に足す。検算(node)では Boards がないので、図は if (typeof Boards !== "undefined") の中に書く。
-   s.keys = ["π", "/", …](8個まで。1つ消すキーは自動で付く)で、その手順だけの入力キーを決められる。 */
-Object.assign(DRILLS, {
-});
+   s.keys = ["π", "/", …](8個まで。1つ消すキーは自動で付く)で、その手順だけの入力キーを決められる。検算は test/check-a.py。
+   この科目だけの判定: calc=答えを出すための式(7C3、5P3、4!、分数、かけ算。値が同じならどの式でもよい)  prime=素因数分解
+   図はどれも boards.js の pic と table。下の道具(図形 geo、箱 slots、札 cards、さいころ dice など)が、その部品を計算して作る。図形は、長さと角の本当の値から点の位置を出す。 */
+{
+  const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+  const tidy = s => s.replace(/[−ー–]/g, "-").replace(/＋/g, "+").replace(/[*・]/g, "×").replace(/÷/g, "/").replace(/\s/g, "");
+
+  /* ===== 判定 ===== */
+  // 7C3×(1/3)² のような数の式を [分子, 分母] にする。読めなければ null
+  function count(text) {
+    const s = tidy(text).split("=").pop(); let i = 0, bad = !s;
+    const fr = (n, d) => { const g = gcd(n, d) || 1; if (!d) { bad = true; return [0, 1]; } return [n / g * Math.sign(d), Math.abs(d) / g]; }, whole = q => { if (q[1] !== 1 || q[0] < 0 || q[0] > 20) bad = true; return q[0]; };
+    const fact = n => { let v = 1; for (let k = 2; k <= n; k++) v *= k; return v; }, down = (n, r) => { let v = 1; for (let k = 0; k < r; k++) v *= n - k; return v; };
+    function atom() {
+      const m = /^\d+/.exec(s.slice(i)); if (m) { i += m[0].length; return [Number(m[0]), 1]; }
+      if (s[i] === "(") { i++; const v = sum(); if (s[i++] !== ")") bad = true; return v; }
+      bad = true; i++; return [0, 1];
+    }
+    function power() {
+      let v = atom();
+      for (; !bad && i < s.length;) {
+        if (s[i] === "!") { i++; v = [fact(whole(v)), 1]; }
+        else if (s[i] === "C" || s[i] === "P") { const c = s[i++], n = whole(v), r = whole(atom()); if (r > n) bad = true; v = [down(n, r) / (c === "C" ? fact(r) : 1), 1]; }
+        else if ("²³⁴".includes(s[i])) { const e = "²³⁴".indexOf(s[i++]) + 2; v = fr(v[0] ** e, v[1] ** e); }
+        else break;
+      }
+      return v;
+    }
+    function product() { let v = power(); while (!bad && i < s.length && /[×/(]/.test(s[i])) { const c = s[i]; if (c !== "(") i++; const w = power(); v = c === "/" ? fr(v[0] * w[1], v[1] * w[0]) : fr(v[0] * w[0], v[1] * w[1]); } return v; }
+    function sum() { let v = [0, 1], sign = 1; if (s[i] === "-") { sign = -1; i++; } for (;;) { const w = product(); v = fr(v[0] * w[1] + sign * w[0] * v[1], v[1] * w[1]); if (bad || (s[i] !== "+" && s[i] !== "-")) return v; sign = s[i++] === "+" ? 1 : -1; } }
+    const v = sum(); return bad || i < s.length ? null : v;
+  }
+  Judge.add("calc", (ans, text) => {
+    const a = count(ans), b = count(text); if (!b) return { bad: true, msg: text ? "式が途中か、記号の並びがちがうみたい。" : "まだ何も入っていないよ。" };
+    if (a[0] !== b[0] || a[1] !== b[1]) return { ok: false };
+    return /^\d+$/.test(tidy(text).split("=").pop()) ? { form: true, msg: "ここでは、計算する前の式を書こう。" } : { ok: true };
+  });
+  Judge.add("prime", (ans, text) => {
+    const s = tidy(text), read = t => t.split("×").map(k => /^(\d+)([²³⁴⁵])?$/.exec(k)); if (!s || read(s).some(m => !m)) return { bad: true, msg: "素数のかけ算の形で書こう。" };
+    const val = t => read(t).reduce((p, m) => p * m[1] ** (m[2] ? "²³⁴⁵".indexOf(m[2]) + 2 : 1), 1), base = read(s).map(m => Number(m[1])), prime = n => { for (let k = 2; k * k <= n; k++) if (n % k === 0) return false; return n > 1; };
+    if (val(s) !== val(ans)) return { ok: false, msg: `計算してもどすと ${val(s)} になるよ。もとの数とくらべてみよう。` };
+    if (base.some(n => n === 1)) return { form: true, msg: "1 は書かなくていいよ。" };
+    if (!base.every(prime)) return { form: true, msg: "まだ分けられる数が残っているよ。" };
+    return new Set(base).size < base.length ? { form: true, msg: "同じ素数は、指数でまとめよう。" } : { ok: true };
+  });
+
+  /* ===== 図を作る道具。どれも boards.js の図のデータを返す ===== */
+  const RED = "#ff9d94", WHITE = "#ffffff", BLUE = "#a9d2ff", GOLD = "#ffd36d", GREEN = "#a5e3b4", GRAY = "#e4e0ee";
+  const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), div = (p, q, m, n) => [0, 1].map(k => (p[k] * n + q[k] * m) / (m + n)), foot = (p, a, b) => { const t = ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / len(a, b) ** 2; return div(a, b, t, 1 - t); };
+  const meet = (a, b, c, d) => { const u = [b[0] - a[0], b[1] - a[1]], v = [d[0] - c[0], d[1] - c[1]], t = ((c[0] - a[0]) * v[1] - (c[1] - a[1]) * v[0]) / (u[0] * v[1] - u[1] * v[0]); return [a[0] + u[0] * t, a[1] + u[1] * t]; };
+  const rim = (deg, r = 1, o = [0, 0]) => [o[0] + r * Math.cos(deg * Math.PI / 180), o[1] + r * Math.sin(deg * Math.PI / 180)];
+  // 3辺 BC=a、CA=b、AB=c の三角形。inner は内心
+  const tri = (a, b, c) => { const x = (a * a + c * c - b * b) / (2 * a); return { A: [x, Math.sqrt(c * c - x * x)], B: [0, 0], C: [a, 0] }; }, inner = ({ A, B, C }) => { const a = len(B, C), b = len(C, A), c = len(A, B); return [0, 1].map(k => (a * A[k] + b * B[k] + c * C[k]) / (a + b + c)); };
+  /* 図形。p = { A: [x, y], … }(y は上向き)。部品は文で書く:
+     "AB" 線分("AB:o" 橙の太線、"AB:g" 緑の太線、"AB:d" 点線)  "△ABC" 塗った多角形  "○O 5" 中心 O、半径 5 の円  "•P" 点  "=AB 6" 長さの文字("=AB 6 -" は反対がわ)  "∠BAC 70°" 角("∠BAC 70° 20" は弧の大きさ)  "⊥ABC" B が直角の印
+     base の後ろに、段ごとの部品をならべる。"!=AB" は、はじめの部品のうち "=AB" で始まるものを消す。"@文" は下の説明。大文字の点には名前が付き、小文字の点には付かない。lab は点の名前をずらす向き [右, 上]。skew: 見取図 */
+  function geo(p, base, ...more) {
+    const opt = more.at(-1) && !Array.isArray(more.at(-1)) ? more.pop() : {}, all = [...base, ...more.flat()], xs = [], ys = [];
+    for (const [k, q] of Object.entries(p)) { const c = all.find(s => s.startsWith("○" + k + " ")), r = c ? Number(c.split(" ")[1]) : 0; xs.push(q[0] - r, q[0] + r); ys.push(q[1] - r, q[1] + r); }
+    const [l, r, d, u] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], pad = opt.pad || 17, low = more.flat().some(t => t[0] === "@") ? 20 : 0, s = Math.min((272 - pad * 2) / (r - l), (134 - low - pad * 2) / (u - d)), names = Object.keys(p).filter(k => /^[A-Z]$/.test(k)), some = names.length ? names : Object.keys(p), mid = [0, 1].map(k => some.reduce((t, n) => t + p[n][k], 0) / some.length);
+    const far = (q, v, px) => { const n = Math.hypot(...v) || 1; return [q[0] + v[0] / n * px / s, q[1] + v[1] / n * px / s]; };
+    const one = t => {
+      const [h, a = "", b = ""] = t.split(" "), c = h.split(":"), P = c[0].replace(/^[△○•=∠⊥]/, "").split("").map(k => p[k]);
+      if (h[0] === "△") return ["line", P, { close: true, c: 0, fill: "#2f6fd018" }];
+      if (h[0] === "○") return ["circ", ...P[0], Number(a)];
+      if (h[0] === "•") return ["pt", ...P[0]];
+      if (h[0] === "⊥") { const m = far(P[1], [P[0][0] - P[1][0], P[0][1] - P[1][1]], 9), n = far(P[1], [P[2][0] - P[1][0], P[2][1] - P[1][1]], 9); return ["line", [m, [m[0] + n[0] - P[1][0], m[1] + n[1] - P[1][1]], n], { w: 1.5 }]; }
+      if (h[0] === "=") { const [A, B] = P, m = div(A, B, 1, 1), v = [A[1] - B[1], B[0] - A[0]], out = (v[0] * (m[0] - mid[0]) + v[1] * (m[1] - mid[1]) < 0) !== (b === "-") ? -1 : 1; return ["txt", ...far(m, [v[0] * out, v[1] * out], 10 + a.length * Math.abs(v[0]) / Math.hypot(...v) * 3), a, 14, a.includes("？") ? 1 : 4]; }
+      if (h[0] === "∠") { const deg = q => Math.atan2(q[1] - P[1][1], q[0] - P[1][0]) * 180 / Math.PI; let x = deg(P[0]), y = deg(P[2]); if ((y - x + 360) % 360 > 180) [x, y] = [y, x]; if (y < x) y += 360; return ["arc", ...P[1], Number(b) || 15, x, y, a]; }
+      return ["line", P, c[1] === "o" ? { c: 1, w: 3.5 } : c[1] === "g" ? { c: 2, w: 3.5 } : c[1] === "d" ? { dash: true, w: 1.5 } : {}];
+    };
+    const name = n => { const v = opt.lab?.[n]; return ["txt", ...(v ? [p[n][0] + v[0] / s, p[n][1] + v[1] / s] : far(p[n], [p[n][0] - mid[0], p[n][1] - mid[1]], 12)), n, 13]; };
+    const hide = t => base.map((q, i) => q.startsWith(t.slice(1)) ? ["off", i] : null).filter(Boolean), wide = [(l + r) / 2 - 136 / s, (l + r) / 2 + 136 / s], tall = [(d + u) / 2 - (67 + low / 2) / s, (d + u) / 2 + (67 - low / 2) / s];
+    return { k: "pic", eq: true, x: wide, y: tall, base: [...base.map(one), ...names.map(name)], add: more.map(q => q.flatMap(t => t[0] === "!" ? hide(t) : t[0] === "@" ? [["rect", (wide[0] + wide[1]) / 2 - 95 / s, tall[0] - 6 / s, 190 / s, 19 / s, WHITE], ["txt", (wide[0] + wide[1]) / 2, tall[0] + 3.5 / s, t.slice(1), 13]] : [one(t)])), geo: { p, base, more, skew: !!opt.skew } };
+  }
+  const T = (x, y, s, size = 14, c = 4) => ["txt", x, y, String(s), size, c], box = (x, y, w, h, c) => ["rect", x, y, w, h, c], note = s => s ? [T(150, 139, s, 13)] : [];
+  // 選び方の数を入れる箱。1段目で数、(den があれば2段目で下の数)、最後に答え
+  function slots(names, vals, res, { op = "×", den } = {}) {
+    const n = names.length, w = 44, gap = 22, L = i => 150 - (n * w + (n - 1) * gap) / 2 + i * (w + gap), y = den ? 34 : 52, base = names.flatMap((s, i) => [T(L(i) + w / 2, y - 13, s, 12), box(L(i), y, w, 34, WHITE), T(L(i) + w / 2, y + 17, "？", 13, 1), ...(i ? [T(L(i) - gap / 2, y + 17, op, 15)] : [])]), more = [vals.flatMap((v, i) => [["off", base.findIndex(e => e[0] === "txt" && e[3] === "？" && e[1] === L(i) + w / 2)], T(L(i) + w / 2, y + 17, v, 18)])];
+    if (den) more.push([["line", [[L(0) - 6, y + 40], [L(n - 1) + w + 6, y + 40]], { w: 2 }], ...den.flatMap((v, i) => [box(L(i), y + 46, w, 30, GOLD), T(L(i) + w / 2, y + 61, v, 17), ...(i ? [T(L(i) - gap / 2, y + 61, "×", 15)] : [])])]);
+    return { k: "pic", base, add: [...more, note(res)] };
+  }
+  // 札や玉。list = [[文字, 色], …]。段 = { on: [光らせる番号], note }
+  function cards(list, stages, { round, per = 10, base: head = "" } = {}) {
+    const rows = Math.ceil(list.length / per), size = Math.min(26, 230 / Math.min(per, list.length) - 4), step = size + 5, top = 68 - (rows - 1) * step / 2, at = i => { const r = Math.floor(i / per), n = Math.min(per, list.length - r * per); return [150 + (i % per - (n - 1) / 2) * step, top + r * step]; };
+    const one = (i, c, big) => { const [x, y] = at(i), s = size + (big ? 3 : 0); return [round ? ["circ", x, y, s / 2, c] : box(x - s / 2, y - s / 2, s, s, c), T(x, y, list[i][0], size > 20 ? 13 : 11)]; };
+    return { k: "pic", base: [...list.flatMap(([, c], i) => one(i, c || WHITE)), ...(head ? [T(150, 16, head, 13)] : [])], add: stages.map((s, k) => [...stages.slice(0, k).flatMap(q => q.on || []).filter(i => s.on && !s.on.includes(i) && !s.keep).flatMap(i => one(i, WHITE, true)), ...(s.on || []).flatMap(i => one(i, s.c || GOLD, true)), ...(s.note ? [box(20, 127, 260, 22, WHITE), T(150, 138, s.note, 13)] : [])]) };
+  }
+  // 大小2個のさいころの表。段 = { hit: (大, 小) => 塗るか, show: (大, 小) => 文字, note }
+  function dice(stages) {
+    const c = 17, x = i => 62 + i * c, y = j => 26 + j * c, six = [0, 1, 2, 3, 4, 5], base = [T(x(3), 6, "大", 11), T(38, y(3), "小", 11), ...six.flatMap(i => [T(x(i) + c / 2, 18, i + 1, 11), T(52, y(i) + c / 2, i + 1, 11), ...six.map(j => box(x(i), y(j), c, c, WHITE))])];
+    return { k: "pic", base, add: stages.map((s, k) => [...six.flatMap(i => six.filter(j => s.hit(i + 1, j + 1)).flatMap(j => [box(x(i), y(j), c, c, [GOLD, GREEN][k % 2]), ...(s.show ? [T(x(i) + c / 2, y(j) + c / 2, s.show(i + 1, j + 1), 10)] : [])])), ...(s.note || []).map((t, i) => T(228, 44 + k * 40 + i * 18, t, 13))]) };
+  }
+  // 2段の樹形図。a = 1回目の確率、b = 2回目の確率、hit = 光らせる枝
+  function tree(names, a, b, stages) {
+    const Y = [40, 104], Z = [22, 58, 88, 124], line = (p, q, c) => ["line", [p, q], c ? { c: 1, w: 3.5 } : { w: 1.8 }], first = i => line([34, 72], [104, Y[i]]), second = k => line([134, Y[k >> 1]], [204, Z[k]]);
+    return { k: "pic", base: [T(118, 10, "1本目", 11), T(218, 10, "2本目", 11), ...[0, 1].map(first), ...[0, 1, 2, 3].map(second), ...[0, 1].map(i => T(119, Y[i], names[i], 13)), ...[0, 1, 2, 3].map(k => T(219, Z[k], names[k % 2], 13))],
+      add: stages.map(s => [...(s.a ? [0, 1].map(i => T(58, [40, 104][i], a[i], 12, 0)) : []), ...(s.b ? [0, 1, 2, 3].filter(k => s.b.includes(k)).map(k => T(166, Z[k] + (k % 2 ? 7 : -7), b[k], 12, 0)) : []), ...(s.hit || []).flatMap(k => [line([34, 72], [104, Y[k >> 1]], 1), line([134, Y[k >> 1]], [204, Z[k]], 1), T(262, Z[k], s.sum[s.hit.indexOf(k)], 12, 1)]), ...note(s.note)]) };
+  }
+  // 素因数分解の、わり算のはしご
+  function ladder(n, f) {
+    let v = n; const h = Math.min(26, 116 / f.length), rows = f.slice(0, -1).map(d => { const r = [d, v]; v /= d; return r; });
+    return { k: "pic", base: [T(150, 24, n, 20)], add: [[...rows.flatMap(([d, q], i) => [T(118, 24 + i * h, d, 16, 1), ["line", [[130, 14 + i * h], [130, 14 + (i + 1) * h - 2], [176, 14 + (i + 1) * h - 2]], { w: 1.8 }], ...(i ? [T(150, 24 + i * h, q, 16)] : [])]), T(150, 24 + rows.length * h, v, 16, 1)], note(`${n} = ${f.join(" × ")}`)] };
+  }
+  // 互除法。長方形から、できるだけ大きい正方形を切り取っていく
+  function squares(a, b) {
+    const s = Math.min(230 / a, 112 / b), x0 = 150 - a * s / 2, add = [], C = [BLUE, GOLD, GREEN, RED, "#e6d3ff"]; let [x, y, w, h] = [x0, 12, a, b];
+    for (let k = 0; w > 0 && h > 0; k++) { const e = Math.min(w, h), n = Math.floor(Math.max(w, h) / e), left = Math.max(w, h) % e, part = []; for (let i = 0; i < n; i++) { part.push(box(x, y, e * s, e * s, C[k % 5])); if (e * s > 13) part.push(T(x + e * s / 2, y + e * s / 2, e, Math.min(14, e * s * .5))); if (w >= h) { x += e * s; } else y += e * s; } if (w >= h) w = left; else h = left; add.push([...part, box(20, 128, 260, 22, WHITE), T(150, 139, left ? `1辺 ${e} が ${n} 枚、残り ${left}` : `1辺 ${e} で、ぴったり`, 13)]); }
+    return { k: "pic", base: [box(x0, 12, a * s, b * s, WHITE), T(150, 5, a, 11), T(x0 - 14, 12 + b * s / 2, b, 11)], add };
+  }
+  // 見取図の点。右 x、奥 y、上 z
+  const deep = (x, y, z) => [x + y * .5, z + y * .32], solid = (a, b, c) => ({ E: deep(0, 0, 0), F: deep(a, 0, 0), G: deep(a, b, 0), H: deep(0, b, 0), A: deep(0, 0, c), B: deep(a, 0, c), C: deep(a, b, c), D: deep(0, b, c) });
+  const EDGES = ["AB", "BC", "CD", "DA", "AE", "BF", "CG", "EF", "FG", "DH:d", "GH:d", "HE:d"], CORNER = { A: [-10, 6], B: [-9, 7], C: [11, 5], D: [-6, 10], E: [-10, -6], F: [6, -10], G: [11, -4], H: [-9, 7] };
+  // 空間の座標。x は手前左、y は右、z は上
+  const space = (x, y, z) => [y - x * .55, z - x * .42];
+
+  /* ===== 惑星5 ジオメラ: 図形の性質 ===== */
+  const old = (li, i = 0, ci = 5) => ({ k: "old", at: [ci, li], i });
+  // 5-0 の図
+  const T1 = tri(10, 6, 9), T2 = tri(16, 14, 15), T3 = tri(15, 8, 12), T4 = tri(7, 6, 8);
+  const byAngle = (B, C) => { const p = rim(B), q = rim(180 - C, 1, [1, 0]); return { A: meet([0, 0], p, [1, 0], q), B: [0, 0], C: [1, 0] }; };
+  const cut = (t, m, n) => ({ ...t, D: div(t.B, t.C, m, n) });
+  // 5-1 の図。af:fb と bd:dc から、3つの点を決める(d1 が m:n の n より外なら延長)
+  const ceva = (a, b, c, d) => { const A = [4, 6.4], B = [0, 0], C = [10, 0], F = div(A, B, a, b), D = div(B, C, c, d), P = meet(A, D, C, F); return { A, B, C, D, E: meet(B, P, C, A), F, P }; };
+  const mene = (a, b, bc, cd) => { const A = [3.4, 6], B = [0, 0], C = [7, 0], F = div(A, B, a, b), D = [7 * (bc + cd) / bc, 0]; return { A, B, C, D, E: meet(F, D, C, A), F }; };
+  const CEVA = ["△ABC", "AD", "BE", "CF", "•P"], LC = { F: [-11, 5], D: [0, -12], E: [11, 5], P: [-13, 0], A: [0, 11], B: [-11, -4], C: [11, -4] };
+  const MENE = ["△ABC", "CD:d", "FD:o"], LM = { F: [-11, 5], D: [11, -4], E: [8, 10], A: [0, 11], B: [-11, -4], C: [0, -12] };
+  // 5-2 の図。円の上の点は、角で決める
+  const ring = o => ({ o: [0, 0], ...Object.fromEntries(Object.entries(o).map(([k, d]) => [k, rim(d)])) });
+  const TT = tri(8, 7, 9), I5 = inner(TT), TP = foot(I5, TT.B, TT.C), TQ = foot(I5, TT.C, TT.A), TR = foot(I5, TT.A, TT.B);
+  const tan = { o: [0, 0], A: rim(270), T: [1.35, -1], s: [-1.2, -1], B: rim(270 + 128), C: rim(270 - 140) };
+  // 5-3 の図。P からの長さを決めて、同じ円に乗る4点を出す
+  const cross = (pa, pb, pc, pd, t) => ({ P: [0, 0], A: [-pa, 0], B: [pb, 0], C: rim(180 - t, pc), D: rim(-t, pd) }), fan = (pa, pb, pc, pd, t) => ({ P: [0, 0], A: rim(t, pa), B: rim(t, pb), C: [pc, 0], D: [pd, 0] });
+  // 3点を通る円の中心と半径
+  const round = (a, b, c) => { const m = div(a, b, 1, 1), n = div(b, c, 1, 1), O = meet(m, [m[0] + b[1] - a[1], m[1] - b[0] + a[0]], n, [n[0] + c[1] - b[1], n[1] - c[0] + b[0]]); return [O, len(O, a)]; };
+  const power = (p, base, ...more) => { const [o, r] = round(p.A, p.B, p.C || p.T); return geo({ ...p, o }, ["○o " + r, ...base], ...more); };
+  // 接線。PA、PB と、接点 T(長さ pt)。直線と接線の角は t 度になる円を1つ決める
+  const touch = (pa, pb, r) => { const m = (pa + pb) / 2, h = Math.sqrt(r * r - ((pb - pa) / 2) ** 2), o = [m, h], d = Math.hypot(m, h), a = Math.atan2(h, m) + Math.asin(r / d), L = Math.sqrt(pa * pb); return { P: [0, 0], A: [pa, 0], B: [pb, 0], T: [L * Math.cos(a), L * Math.sin(a)] }; };
+  // 5-4 の図。inside は、立方体の面のまん中を結ぶ正八面体(p が上、q が下)
+  const inside = (() => { const c = Object.fromEntries(Object.entries(solid(6, 6, 6)).map(([k, v]) => [k.toLowerCase(), v])), m = (a, b) => div(c[a], c[b], 1, 1); return { ...c, p: m("a", "c"), q: m("e", "g"), r: m("a", "f"), s: m("b", "g"), t: m("d", "g"), u: m("a", "h") }; })();
+  const cube = solid(3.2, 3.2, 3.2), prism = (() => { const p = {}; "abcde".split("").forEach((k, i) => { const [x, y] = rim(234 + i * 72, 1.6); p[k] = [x, y * .45 + 2.4]; p["vwxyz"[i]] = [x, y * .45]; }); return p; })();
+
+  Object.assign(DRILLS, {
+    "5-0": {
+      demo: { q: "AB=9、AC=6、BC=10 の △ABC で、∠A の二等分線と辺 BC の交点を D とする。BD の長さを求めよ。", fig: geo(cut(T1, 3, 2), ["△ABC", "AD:o", "=AB 9", "=AC 6"], ["=BD ③ -", "=DC ② -"], ["BD:o", "@BD = 6"]), talk: [
+        ["mio", "∠A を半分に分ける線だよ。このとき D は、辺 BC を、となりの2辺と同じ比に分けるんだ。"],
+        [1, "mio", "BD:DC=AB:AC=9:6。簡単にすると 3:2 だね。"],
+        [2, "mio", "BC=10 を 3:2 に分けるから、$BD=10×3/5=6$。DC は 4 になるよ。", "smile"]] },
+      set: [
+        { q: "△ABC の重心を G、辺 BC の中点を M とする。AM=15 のとき、AG の長さを求めよ。", card: "centers", fig: geo({ ...T2, M: div(T2.B, T2.C, 1, 1), G: div(T2.A, div(T2.B, T2.C, 1, 1), 2, 1) }, ["△ABC", "AM", "•G"], ["=AG ② -", "=GM ① -"], ["AG:o", "@AG = 10"], { lab: { G: [12, 2], M: [0, -12] } }), talk: ["roku", "中線は、頂点と、向かいの辺のまん中を結ぶ線デス〜。3本が集まる点が重心デス。"],
+          steps: [
+            { ask: "重心 G は、中線 AM をどんな比に分ける？", pick: ["AG:GM=2:1", "AG:GM=1:1", "AG:GM=1:2"], say: ["G は、AM のまん中ではないよ。", "長いのは、頂点 A に近いほうだよ。"], line: "AG:GM=2:1", go: 1 },
+            { ask: "AG は、AM を3つに分けたうちの2つ分だよ。", fill: "$AG=15×2/3=$[10]", tip: "15 を 3 で割って、2をかけよう。", go: 2 }],
+          build: [
+            { ask: "AG を求める式を作ろう。", kind: "calc", lead: "AG=", ans: "15×2/3", parts: ["15", "×2/3", "×1/3", "×1/2", "×3/2"], tip: "AG:GM=2:1 だから、AG は全体の3つ分のうち、いくつ分？", line: "$AG=15×2/3$", go: 1 },
+            { ask: "計算しよう。", fill: "AG = [10]", tip: "15 を 3 で割って、2をかけよう。", go: 2 }],
+          write: [{ ask: "AG の長さを入れよう。", fill: "AG = [10]", tip: "重心は、中線を頂点のほうから 2:1 に分けるよ。", go: 2 }],
+          why: "重心は中線を頂点のほうから 2:1 に分ける。$AG=15×2/3=10$。" },
+        { q: "点 O は △ABC の外心である。∠OAB=30°、∠OBC=25° のとき、∠OCA の大きさを求めよ。", card: "centers", fig: geo({ ...byAngle(55, 60), O: round(...["A", "B", "C"].map(k => byAngle(55, 60)[k]))[0] }, ["△ABC", "OA", "OB", "OC", "•O", "∠OAB 30° 13", "∠OBC 25° 20", "∠OCA ？ 13"], ["∠OBA 30° 15", "∠OCB 25° 20"], ["!∠OCA", "∠OCA 35° 13"], { lab: { O: [12, 9] } }), talk: ["mio", "外心から3つの頂点までの距離は、どれも同じ。だから、二等辺三角形が3つできるよ。"],
+          steps: [
+            { ask: "OA=OB=OC だから、等しい角があるね。", fill: "∠OBA = [30]°、∠OCB = [25]°", tip: "二等辺三角形では、底にある2つの角が等しいよ。", go: 1 },
+            { ask: "∠OCA=∠OAC=$x$ とすると、三角形の内角の和は？", pick: ["$2(30+25+x)=180$", "$30+25+x=180$", "$30+25+2x=180$"], say: ["同じ大きさの角が、2つずつあるよ。", "30° と 25° の角も、2つずつあるよ。"], line: "$2(30+25+x)=180$" },
+            { ask: "式を解こう。", fill: "∠OCA = [35]°", tip: "両辺を2で割ると、$55+x=90$ だよ。", go: 2 }],
+          build: [
+            { ask: "∠OCA を $x$ 度として、内角の和の式を作ろう。", kind: "rel", ans: "2(55+x)=180", parts: ["2", "(55+x)", "=180", "=90", "=360", "(25+x)"], tip: "30°、25°、$x$ の角が、それぞれ2つずつあるよ。", line: "$2(55+x)=180$", go: 1 },
+            { ask: "$x$ を求めよう。", fill: "∠OCA = [35]°", tip: "両辺を2で割ってみよう。", go: 2 }],
+          write: [{ ask: "角の大きさを入れよう。", fill: "∠OCA = [35]°", tip: "OA=OB=OC だから、二等辺三角形が3つあるよ。内角の和は 180°。", go: 2 }],
+          why: "OA=OB=OC なので、30°、25°、$x$ の角が2つずつある。$2(30+25+x)=180$ より $x=35$。" },
+        { q: "点 I は △ABC の内心である。∠IBC=24°、∠ICB=31° のとき、∠A の大きさを求めよ。", card: "centers", fig: geo({ ...byAngle(48, 62), I: inner(byAngle(48, 62)) }, ["△ABC", "IB", "IC", "•I", "∠IBC 24° 26", "∠ICB 31° 22", "∠BAC ？"], ["∠IBA 24° 30", "∠ICA 31° 26"], ["!∠BAC", "∠BAC 70°"], { lab: { I: [0, 13] } }),
+          steps: [
+            { ask: "内心は、何の交点？", pick: ["3つの角の二等分線", "3つの辺の垂直二等分線", "3本の中線"], say: ["それは外心だよ。", "それは重心だよ。"], go: 1 },
+            { ask: "BI と CI は、角を半分にしているよ。", fill: "∠B = [48]°、∠C = [62]°", tip: "24° と 31° を、それぞれ2倍しよう。" },
+            { ask: "三角形の内角の和は 180°。", fill: "∠A = 180°-48°-62° = [70]°", tip: "48 と 62 を足すと 110 だよ。", go: 2 }],
+          build: [
+            { ask: "∠B と ∠C を求めよう。", fill: "∠B = [48]°、∠C = [62]°", tip: "内心は、角の二等分線の交点だよ。", go: 1 },
+            { ask: "∠A を求める式を作ろう。", kind: "calc", lead: "∠A=", ans: "180-48-62", parts: ["180", "-48", "-62", "-24", "-31", "90"], tip: "3つの角を足すと 180° だよ。", line: "∠A=180°-48°-62°" },
+            { ask: "計算しよう。", fill: "∠A = [70]°", tip: "48 と 62 を足すと 110 だよ。", go: 2 }],
+          write: [{ ask: "角の大きさを入れよう。", fill: "∠A = [70]°", tip: "内心は角の二等分線の交点。∠B と ∠C を先に出そう。", go: 2 }],
+          why: "内心は角の二等分線の交点なので、∠B=48°、∠C=62°。∠A=180°-48°-62°=70°。" },
+        { q: "AB=12、AC=8、BC=15 の △ABC で、∠A の二等分線と辺 BC の交点を D とする。DC の長さを求めよ。", card: "bisector", fig: geo(cut(T3, 3, 2), ["△ABC", "AD:o", "=AB 12", "=AC 8", "=DC ？ -"], ["=BD ③ -", "!=DC", "=DC ② -"], ["DC:o", "@DC = 6"]),
+          steps: [
+            { ask: "BD:DC と等しい比は？", pick: ["AB:AC", "AC:AB", "AB:BC"], say: ["順番が逆だよ。BD は AB のほう、DC は AC のほうだね。", "使うのは、角 A をはさむ2つの辺だよ。"], line: "BD:DC=AB:AC=12:8" },
+            { ask: "いちばん簡単な整数の比にしよう。", fill: "BD:DC = [3]:[2]", tip: "12 と 8 を、同じ数 4 で割ろう。", go: 1 },
+            { ask: "BC=15 のうち、DC の分は？", pick: ["$15×2/5$", "$15×3/5$", "$15×2/3$"], say: ["それは BD の長さだよ。", "全体は $3+2$ で、5つ分だよ。"] },
+            { ask: "計算しよう。", fill: "DC = [6]", tip: "15 を 5 で割って、2をかけよう。", go: 2 }],
+          build: [
+            { ask: "DC を求める式を作ろう。", kind: "calc", lead: "DC=", ans: "15×2/5", parts: ["15", "×2/5", "×3/5", "×2/3", "12"], tip: "BD:DC=12:8=3:2。DC は、5つ分のうちの2つ分だよ。", line: "$DC=15×2/5$", go: 1 },
+            { ask: "計算しよう。", fill: "DC = [6]", tip: "15 を 5 で割って、2をかけよう。", go: 2 }],
+          write: [{ ask: "DC の長さを入れよう。", fill: "DC = [6]", tip: "BD:DC=AB:AC を使おう。求めるのは DC のほうだよ。", go: 2 }],
+          why: "BD:DC=AB:AC=12:8=3:2。$DC=15×2/5=6$。" },
+        { q: "AB=8、AC=6、BC=7 の △ABC の内心を I、直線 AI と辺 BC の交点を D とする。AI:ID を求めよ。", card: "bisector", fig: geo({ ...cut(T4, 4, 3), I: inner(T4) }, ["△ABC", "AD", "BI", "•I", "=AB 8", "=AC 6"], ["=BD 4 -", "=DC 3 -"], ["BI:o", "=AI ② -", "=ID ①"], { lab: { I: [12, 5], D: [0, -13] } }), talk: ["ao", "二等分線の比を、2回使うんだね。1回目で BD を出して、次は小さい三角形 ABD だ！"],
+          steps: [
+            { ask: "まず BD。BD:DC=AB:AC=8:6=4:3 だよ。", fill: "$BD=7×4/7=$[4]", tip: "BC=7 を 4:3 に分けよう。", go: 1 },
+            { ask: "△ABD で、BI は ∠B の二等分線。AI:ID と等しい比は？", pick: ["BA:BD", "BD:BA", "BA:BC"], say: ["順番が逆だよ。AI は BA のほう、ID は BD のほうだね。", "いま見ているのは △ABD。辺は BD だよ。"], line: "AI:ID=BA:BD=8:4" },
+            { ask: "いちばん簡単な整数の比にしよう。", fill: "AI:ID = [2]:[1]", tip: "8 と 4 を、4 で割ろう。", go: 2 }],
+          build: [
+            { ask: "BD を求める式を作ろう。", kind: "calc", lead: "BD=", ans: "7×4/7", parts: ["7", "×4/7", "×3/7", "×4/3", "8"], tip: "BD:DC=8:6=4:3 だよ。", line: "$BD=7×4/7=4$", go: 1 },
+            { ask: "△ABD で、もう一度二等分線の比を使おう。", fill: "AI:ID = [2]:[1]", tip: "AI:ID=BA:BD=8:4 だよ。", go: 2 }],
+          write: [
+            { ask: "先に BD の長さを求めよう。", fill: "BD = [4]", tip: "BD:DC=AB:AC だよ。", line: "BD=4", go: 1 },
+            { ask: "AI:ID を、いちばん簡単な整数の比で答えよう。", fill: "AI:ID = [2]:[1]", tip: "△ABD で、BI は ∠B の二等分線だよ。", go: 2 }],
+          why: "BD:DC=8:6=4:3 より BD=4。△ABD で BI は ∠B の二等分線なので、AI:ID=BA:BD=8:4=2:1。" }
+      ],
+      real: { q: "3本の道を辺とする三角形の広場がある。3本の道すべてから等しい距離にある点に、やぐらを立てたい。どの点を選べばよいか。", card: "centers", fig: old(0), talk: ["ao", "やぐらをかついで待ってるよ！ 3本の道から同じ遠さの点は、どれ？"],
+        steps: [
+          { ask: "いま等しくしたいのは、どこまでの距離？", pick: ["3つの辺まで", "3つの頂点まで", "3つの辺の中点まで"], say: ["道は三角形の「辺」だよ。角の先ではないね。", "道のまん中だけでなく、道そのものからの距離だよ。"] },
+          { ask: "3つの辺から等しい距離にある点は？", pick: ["内心", "外心", "重心", "垂心"], say: ["外心から等しいのは、3つの頂点までの距離だよ。", "重心は中線の交点。辺までの距離は、ふつうばらばらだよ。", "垂心は垂線の交点。辺までの距離は、ふつうばらばらだよ。"] },
+          { ask: "内心は、どうやって見つける？", pick: ["角の二等分線を引いて交わらせる", "辺の垂直二等分線を引いて交わらせる", "頂点と辺の中点を結んで交わらせる"], say: ["それで見つかるのは外心だよ。", "それで見つかるのは重心だよ。"], go: 1 }],
+        build: [
+          { ask: "3つの辺から等しい距離にある点は？", pick: ["内心", "外心", "重心", "垂心"], say: ["外心から等しいのは、3つの頂点までの距離だよ。", "重心は中線の交点だよ。", "垂心は垂線の交点だよ。"] },
+          { ask: "その点は、何を引いて見つける？", pick: ["3つの角の二等分線", "3つの辺の垂直二等分線", "3本の中線", "頂点から辺への3本の垂線"], say: ["それは外心だよ。", "それは重心だよ。", "それは垂心だよ。"], go: 1 }],
+        write: [
+          { ask: "選ぶ点と、見つけ方の組み合わせは？", pick: ["内心（角の二等分線の交点）", "外心（辺の垂直二等分線の交点）", "重心（中線の交点）", "内心（中線の交点）"], say: ["外心から等しいのは、3つの頂点までの距離だよ。", "重心から辺までの距離は、ふつうばらばらだよ。", "点の名前は合っているよ。見つけ方が、ちがう点のものだね。"], go: 1 }],
+        why: "3つの辺から等しい距離にあるのは内心。角の二等分線の交点で、その距離が内接円の半径になる。外心は、3つの頂点から等しい点。" }
+    },
+
+    "5-1": {
+      demo: { q: "△ABC の辺 BC、CA、AB 上に点 D、E、F があり、AD、BE、CF が1点で交わる。AF:FB=3:2、BD:DC=1:2 のとき、CE:EA を求めよ。", fig: geo(ceva(3, 2, 1, 2), [...CEVA, "=AF ③", "=FB ②", "=BD ①", "=DC ②"], ["AF:o", "FB:o", "BD:o", "DC:o", "CE:o", "EA:o"], ["=CE ④", "=EA ③"], { lab: LC }), talk: [
+        ["mio", "3本の線が1点で交わっているね。こういうときは、チェバの定理が使えるよ。"],
+        [1, "mio", "A→F→B→D→C→E→A と、三角形を1周する。$AF/FB×BD/DC×CE/EA=1$ だよ。"],
+        [2, "mio", "$3/2×1/2×CE/EA=1$ だから $CE/EA=4/3$。CE:EA=4:3 だね。", "smile"]] },
+      set: [
+        { q: "図で、AD、BE、CF は1点で交わり、F は辺 AB の中点である。BD:DC=3:2 のとき、CE:EA を求めよ。", card: "ceva", fig: geo(ceva(1, 1, 3, 2), [...CEVA, "=AF ①", "=FB ①", "=BD ③", "=DC ②"], ["CE:o", "EA:o"], ["=CE ②", "=EA ③"], { lab: LC }),
+          steps: [
+            { ask: "チェバの定理の式は？", pick: ["$AF/FB×BD/DC×CE/EA=1$", "$AF/FB×DC/BD×CE/EA=1$", "$AF/FB+BD/DC+CE/EA=1$"], say: ["A→F→B→D→C→E→A の順に、1周しよう。", "足すのではなく、かけるよ。"], go: 1 },
+            { ask: "$3/2$ に何をかけると 1 になる？", pick: ["$2/3$", "$3/2$", "$-3/2$"], say: ["$3/2×3/2$ は $9/4$ になるよ。", "長さの比なので、マイナスにはならないよ。"], line: "$CE/EA=2/3$" },
+            { ask: "比で答えよう。", fill: "CE:EA = [2]:[3]", tip: "$CE/EA=2/3$ は、CE が2、EA が3という意味だよ。", go: 2 }],
+          build: [
+            { ask: "$CE/EA$ を $x$ として、式を作ろう。", kind: "rel", ans: "3/2×x=1", parts: ["3/2", "2/3", "×x", "=1", "=0", "+x"], tip: "$AF/FB=1$、$BD/DC=3/2$ だよ。", line: "$3/2×x=1$", go: 1 },
+            { ask: "比で答えよう。", fill: "CE:EA = [2]:[3]", tip: "$x=2/3$ だから、CE が2、EA が3だよ。", go: 2 }],
+          write: [{ ask: "いちばん簡単な整数の比で答えよう。", fill: "CE:EA = [2]:[3]", tip: "チェバの定理。中点だから $AF/FB=1$ だよ。", go: 2 }],
+          why: "$AF/FB×BD/DC×CE/EA=1$ に入れて $1×3/2×CE/EA=1$。$CE/EA=2/3$ なので、CE:EA=2:3。" },
+        { q: "図で、AD、BE、CF は1点で交わる。AF:FB=2:5、BD:DC=3:4 のとき、CE:EA を求めよ。", card: "ceva", fig: geo(ceva(2, 5, 3, 4), [...CEVA, "=AF ②", "=FB ⑤", "=BD ③", "=DC ④"], ["CE:o", "EA:o"], ["=CE ⑩", "=EA ③"], { lab: LC }), talk: ["roku", "ぐるっと1周デス〜。出発は A、着くのも A デス。"],
+          steps: [
+            { ask: "比を式に入れると？", pick: ["$2/5×3/4×CE/EA=1$", "$5/2×3/4×CE/EA=1$", "$2/5×4/3×CE/EA=1$"], say: ["AF:FB=2:5 だから $AF/FB=2/5$ だよ。", "BD:DC=3:4 だから $BD/DC=3/4$ だよ。"], line: "$2/5×3/4×CE/EA=1$", go: 1 },
+            { ask: "分かっている2つをかけて、約分しよう。", fill: "$2/5×3/4=$[3/10]", keys: ["/"], tip: "$6/20$ を、2で約分しよう。", line: "$3/10×CE/EA=1$" },
+            { ask: "比で答えよう。", fill: "CE:EA = [10]:[3]", tip: "$3/10$ に何をかけると 1 になる？ 分子と分母を入れかえた数だよ。", go: 2 }],
+          build: [
+            { ask: "$CE/EA$ を $x$ として、式を作ろう。", kind: "rel", ans: "2/5×3/4×x=1", parts: ["2/5", "5/2", "×3/4", "×4/3", "×x", "=1"], tip: "分子と分母は、1周する順番どおりにならべよう。", line: "$2/5×3/4×x=1$", go: 1 },
+            { ask: "比で答えよう。", fill: "CE:EA = [10]:[3]", tip: "$3/10×x=1$ になるよ。", go: 2 }],
+          write: [{ ask: "いちばん簡単な整数の比で答えよう。", fill: "CE:EA = [10]:[3]", tip: "$2/5×3/4×CE/EA=1$ だよ。", go: 2 }],
+          why: "$2/5×3/4×CE/EA=1$ より $3/10×CE/EA=1$。$CE/EA=10/3$ なので、CE:EA=10:3。" },
+        { q: "図で、AD、BE、CF は1点で交わる。AF:FB=4:3、CE:EA=1:2 のとき、BD:DC を求めよ。", card: "ceva", fig: geo(ceva(4, 3, 3, 2), [...CEVA, "=AF ④", "=FB ③", "=CE ①", "=EA ②"], ["BD:o", "DC:o"], ["=BD ③", "=DC ②"], { lab: LC }),
+          steps: [
+            { ask: "分からないのは、どの部分？", pick: ["$BD/DC$", "$CE/EA$", "$AF/FB$"], say: ["CE:EA=1:2 と分かっているよ。", "AF:FB=4:3 と分かっているよ。"], line: "$4/3×BD/DC×1/2=1$", go: 1 },
+            { ask: "分かっている2つをかけて、約分しよう。", fill: "$4/3×1/2=$[2/3]", keys: ["/"], tip: "$4/6$ を、2で約分しよう。", line: "$2/3×BD/DC=1$" },
+            { ask: "比で答えよう。", fill: "BD:DC = [3]:[2]", tip: "$2/3$ の分子と分母を入れかえた数だよ。", go: 2 }],
+          build: [
+            { ask: "$BD/DC$ を $x$ として、式を作ろう。", kind: "rel", ans: "4/3×x×1/2=1", parts: ["4/3", "3/4", "×x", "×1/2", "×2", "=1"], tip: "AF:FB=4:3、CE:EA=1:2 を、そのままの順で分数にしよう。", line: "$4/3×x×1/2=1$", go: 1 },
+            { ask: "比で答えよう。", fill: "BD:DC = [3]:[2]", tip: "$2/3×x=1$ になるよ。", go: 2 }],
+          write: [{ ask: "いちばん簡単な整数の比で答えよう。", fill: "BD:DC = [3]:[2]", tip: "$4/3×BD/DC×1/2=1$ だよ。", go: 2 }],
+          why: "$4/3×BD/DC×1/2=1$ より $2/3×BD/DC=1$。$BD/DC=3/2$ なので、BD:DC=3:2。" },
+        { q: "直線が、△ABC の辺 AB、CA と点 F、E で交わり、辺 BC の延長と点 D で交わる。AF:FB=3:2、BD:DC=5:3 のとき、CE:EA を求めよ。", card: "menelaus", fig: geo(mene(3, 2, 2, 3), [...MENE, "=AF ③", "=FB ②"], ["BD:o"], ["=CE ② -", "=EA ⑤"], { lab: LM }), talk: ["mio", "今度は1本の直線が、三角形を横切る形。メネラウスの定理だよ。式の形は、チェバの定理と同じなんだ。"],
+          steps: [
+            { ask: "BD は、どこからどこまで？", pick: ["B から、C を通りこして D まで", "B から C まで", "C から D まで"], say: ["それは BC。D は、辺の外にあるよ。", "それは DC だよ。"], go: 1 },
+            { ask: "メネラウスの定理に入れると？", pick: ["$3/2×5/3×CE/EA=1$", "$3/2×3/5×CE/EA=1$", "$2/3×5/3×CE/EA=1$"], say: ["BD:DC=5:3 だから $BD/DC=5/3$ だよ。", "AF:FB=3:2 だから $AF/FB=3/2$ だよ。"], line: "$3/2×5/3×CE/EA=1$" },
+            { ask: "$3/2×5/3=5/2$ だから、比は？", fill: "CE:EA = [2]:[5]", tip: "$5/2×CE/EA=1$ だよ。", go: 2 }],
+          build: [
+            { ask: "$CE/EA$ を $x$ として、式を作ろう。", kind: "rel", ans: "3/2×5/3×x=1", parts: ["3/2", "2/3", "×5/3", "×3/5", "×x", "=1"], tip: "A→F→B→D→C→E→A の順だよ。", line: "$3/2×5/3×x=1$", go: 1 },
+            { ask: "比で答えよう。", fill: "CE:EA = [2]:[5]", tip: "$5/2×x=1$ になるよ。", go: 2 }],
+          write: [{ ask: "いちばん簡単な整数の比で答えよう。", fill: "CE:EA = [2]:[5]", tip: "$3/2×5/3×CE/EA=1$ だよ。", go: 2 }],
+          why: "メネラウスの定理より $3/2×5/3×CE/EA=1$。$5/2×CE/EA=1$ なので、CE:EA=2:5。" },
+        { q: "直線が、△ABC の辺 AB、CA と点 F、E で交わり、辺 BC の延長と点 D で交わる。AF:FB=2:3、BC:CD=3:2 のとき、CE:EA を求めよ。", card: "menelaus", fig: geo(mene(2, 3, 3, 2), [...MENE, "=AF ②", "=FB ③", "=BC ③", "=CD ②"], ["BD:o"], ["=CE ③ -", "=EA ⑤"], { lab: { ...LM, C: [-1, 13] } }), talk: ["ao", "あれ？ 書いてある比が BD:DC じゃなくて、BC:CD だ。このまま入れたら、だめだよね。"],
+          steps: [
+            { ask: "まず BD:DC に直そう。BD=BC+CD だよ。", fill: "BD:DC = [5]:[2]", tip: "BC が3、CD が2なら、BD は $3+2$ だね。", go: 1 },
+            { ask: "メネラウスの定理に入れると？", pick: ["$2/3×5/2×CE/EA=1$", "$2/3×3/2×CE/EA=1$", "$3/2×5/2×CE/EA=1$"], say: ["$3/2$ は $BC/CD$。使うのは $BD/DC$ だよ。", "AF:FB=2:3 だから $AF/FB=2/3$ だよ。"], line: "$2/3×5/2×CE/EA=1$" },
+            { ask: "$2/3×5/2=5/3$ だから、比は？", fill: "CE:EA = [3]:[5]", tip: "$5/3×CE/EA=1$ だよ。", go: 2 }],
+          build: [
+            { ask: "BD:DC に直そう。", fill: "BD:DC = [5]:[2]", tip: "BD は、BC と CD を合わせた長さだよ。", go: 1 },
+            { ask: "$CE/EA$ を $x$ として、式を作ろう。", kind: "rel", ans: "2/3×5/2×x=1", parts: ["2/3", "×3/2", "×5/2", "×x", "=1"], tip: "$BD/DC=5/2$ を使おう。" },
+            { ask: "比で答えよう。", fill: "CE:EA = [3]:[5]", tip: "$5/3×x=1$ になるよ。", go: 2 }],
+          write: [{ ask: "いちばん簡単な整数の比で答えよう。", fill: "CE:EA = [3]:[5]", tip: "式に入れるのは BD:DC。BD=BC+CD で直してから使おう。", go: 2 }],
+          why: "BD=BC+CD なので BD:DC=5:2。$2/3×5/2×CE/EA=1$ より $CE/EA=3/5$。CE:EA=3:5。" }
+      ],
+      real: { q: "天幕の三角形 ABC で、AF:FB=2:3、BD:DC=2:1 となる点 F、D に綱を留めた。3本目の綱 BE も同じ点で交わるように、長さ 14 m の辺 CA 上に点 E をとる。CE の長さを求めよ。", card: "ceva", fig: old(1), talk: ["mio", "地面の長さは測ってある。CA は14m。E をどこに留めるか、比で考えてみて。"],
+        steps: [
+          { ask: "3本が1点で交わるための式は？", pick: ["$2/3×2/1×CE/EA=1$", "$3/2×2/1×CE/EA=1$", "$2/3×1/2×CE/EA=1$"], say: ["AF:FB=2:3 だから $AF/FB=2/3$ だよ。", "BD:DC=2:1 だから $BD/DC=2/1$ だよ。"] },
+          { ask: "$4/3×CE/EA=1$ だから、比は？", fill: "CE:EA = [3]:[4]", tip: "$4/3$ の分子と分母を入れかえた数が $CE/EA$ だよ。", line: "CE:EA=3:4" },
+          { ask: "CA=14 m を 3:4 に分けると、CE は？", pick: ["6 m", "8 m", "7 m", "10.5 m"], say: ["それは EA の長さだよ。", "3:4 だから、まん中ではないよ。", "$14×3/4$ ではなく、全体を $3+4$ に分けるよ。"], go: 1 }],
+        build: [
+          { ask: "$CE/EA$ を $x$ として、式を立てよう。", kind: "rel", ans: "2/3×2×x=1", parts: ["2/3", "3/2", "×2", "×1/2", "×x", "=1"], tip: "$AF/FB=2/3$、$BD/DC=2$ だよ。", line: "$2/3×2×x=1$" },
+          { ask: "比を出して、CA=14 を分けよう。", fill: "CE:EA = [3]:[4]、CE = [6] m", tip: "$4/3×x=1$ だよ。CE は、7つ分のうちの3つ分。", go: 1 }],
+        write: [
+          { ask: "$CE/EA$ を $x$ として、チェバの定理の式を立てよう。", kind: "rel", ans: "2/3×2×x=1", keys: ["x", "×", "/", "=", "(", ")"], tip: "$AF/FB×BD/DC×x=1$ だよ。", line: "$2/3×2×x=1$" },
+          { ask: "CE の長さは？", fill: "CE = [6] m", tip: "$x=3/4$ だから CE:EA=3:4。CA=14 を分けよう。", go: 1 }],
+        why: "$2/3×2/1×CE/EA=1$ より CE:EA=3:4。$CE=14×3/7=6$ m。" }
+    },
+
+    "5-2": {
+      demo: { q: "四角形 ABCD は円に内接している。∠A=75°、∠D=112° のとき、∠B と ∠C の大きさを求めよ。", fig: (() => { const p = ring({ A: 130, B: 264, C: 354, D: 54 }); return geo(p, ["○o 1", "△ABCD", "∠DAB 75°", "∠ADC 112°"], ["∠DCB 105°"], ["∠ABC 68°"], { pad: 14 }); })(), talk: [
+        ["mio", "4つの頂点が、同じ円の上にあるね。向かい合う角を足すと、いつも 180° になるんだよ。"],
+        [1, "mio", "∠A の向かいは ∠C。∠C=180°-75°=105° だね。"],
+        [2, "mio", "∠D の向かいは ∠B。∠B=180°-112°=68°。向かいどうしを組にするのがこつだよ。", "smile"]] },
+      set: [
+        { q: "3点 A、B、P は、点 O を中心とする円の周上にある。∠AOB=136° のとき、∠APB の大きさを求めよ。ただし、∠APB は小さいほうの弧 AB に対する円周角とする。", card: "j-circ", fig: geo({ ...ring({ A: 202, B: 338, P: 80 }), O: [0, 0] }, ["○o 1", "OA", "OB", "PA", "PB", "•O", "∠AOB 136° 12", "∠APB ？ 10"], ["!∠APB", "∠APB 68° 10"], { pad: 14, lab: { O: [13, 7] } }), talk: ["roku", "中学校で出た、円周角デス〜。ひさしぶりの再会デスネ。"],
+          steps: [
+            { ask: "円周角は、中心角の何倍？", pick: ["$1/2$ 倍", "2 倍", "同じ"], say: ["大きいのは、中心角のほうだよ。", "等しいのは、同じ弧に対する円周角どうしだよ。"], line: "∠APB=∠AOB×$1/2$" },
+            { ask: "計算しよう。", fill: "∠APB = [68]°", tip: "136 を 2 で割ろう。", go: 1 }],
+          build: [
+            { ask: "∠APB を求める式を作ろう。", kind: "calc", lead: "∠APB=", ans: "136×1/2", parts: ["136", "180", "×1/2", "×2", "-136"], tip: "円周角は、中心角の半分だよ。", line: "∠APB=136°×$1/2$" },
+            { ask: "計算しよう。", fill: "∠APB = [68]°", tip: "136 を 2 で割ろう。", go: 1 }],
+          write: [{ ask: "角の大きさを入れよう。", fill: "∠APB = [68]°", tip: "円周角は、同じ弧に対する中心角の半分だよ。", go: 1 }],
+          why: "円周角は、同じ弧に対する中心角の半分。∠APB=136°÷2=68°。" },
+        { q: "四角形 ABCD は円に内接している。∠B=106° のとき、∠D の大きさを求めよ。", card: "inscribedquad", fig: (() => { const p = ring({ A: 170, B: 236, C: 318, D: 66 }); return geo(p, ["○o 1", "△ABCD", "∠ABC 106° 12", "∠ADC ？"], ["!∠ADC", "∠ADC 74°"], { pad: 14 }); })(),
+          steps: [
+            { ask: "∠B と向かい合う角は？", pick: ["∠D", "∠A", "∠C"], say: ["∠A は、∠B のとなりだよ。", "∠C は、∠B のとなりだよ。"], line: "∠B+∠D=180°" },
+            { ask: "計算しよう。", fill: "∠D = 180°-106° = [74]°", tip: "180 から 106 を引こう。", go: 1 }],
+          build: [
+            { ask: "∠D を求める式を作ろう。", kind: "calc", lead: "∠D=", ans: "180-106", parts: ["180", "360", "-106", "+106", "90"], tip: "向かい合う角の和は 180° だよ。", line: "∠D=180°-106°" },
+            { ask: "計算しよう。", fill: "∠D = [74]°", tip: "180 から 106 を引こう。", go: 1 }],
+          write: [{ ask: "角の大きさを入れよう。", fill: "∠D = [74]°", tip: "向かい合う角の和は 180° だよ。", go: 1 }],
+          why: "円に内接する四角形の、向かい合う角の和は 180°。∠D=180°-106°=74°。" },
+        { q: "四角形 ABCD は円に内接している。辺 BC の延長上に点 E をとる。∠A=78° のとき、∠DCE の大きさを求めよ。", card: "inscribedquad", fig: (() => { const p = ring({ A: 128, B: 214, C: 326, D: 10 }), E = div(p.B, p.C, 1.5, -.5); return geo({ ...p, E }, ["○o 1", "△ABCD", "CE", "∠DAB 78°", "∠DCE ？"], ["∠BCD 102° 12"], ["!∠DCE", "∠DCE 78°"], { pad: 14, lab: { C: [0, -13], E: [11, 0] } }); })(), talk: ["ao", "四角形の外にはみ出した角だ。これも、∠A とつながってるのかな？"],
+          steps: [
+            { ask: "先に、∠A と向かい合う角を求めよう。", fill: "∠BCD = [102]°", tip: "向かい合う角の和は 180° だよ。", line: "∠BCD=180°-78°=102°", go: 1 },
+            { ask: "B、C、E は一直線。∠DCE は？", fill: "∠DCE = 180°-102° = [78]°", tip: "一直線の角は 180° だよ。", line: "∠DCE=180°-102°" , go: 2 },
+            { ask: "∠DCE と ∠A の関係は？", pick: ["等しい", "和が 180°", "和が 90°"], say: ["78° と 78° だから、和は 180° ではないね。", "78° と 78° をくらべてみよう。"] }],
+          build: [
+            { ask: "∠BCD を求める式を作ろう。", kind: "calc", lead: "∠BCD=", ans: "180-78", parts: ["180", "360", "-78", "+78", "90"], tip: "向かい合う角の和は 180° だよ。", line: "∠BCD=180°-78°=102°", go: 1 },
+            { ask: "∠DCE を求めよう。", fill: "∠DCE = [78]°", tip: "B、C、E は一直線。180° から引こう。", go: 2 }],
+          write: [{ ask: "角の大きさを入れよう。", fill: "∠DCE = [78]°", tip: "∠A と向かい合う ∠BCD を先に出して、一直線の 180° から引こう。", go: 2 }],
+          why: "∠BCD=180°-78°=102°、∠DCE=180°-102°=78°。外がわの角は、その内角の向かいの角 ∠A と等しくなる。" },
+        { q: "△ABC の内接円が、辺 BC、CA、AB と、それぞれ点 P、Q、R で接している。AB=9、BC=8、CA=7 のとき、AR の長さを求めよ。", card: "tangentlen", fig: geo({ ...TT, P: TP, Q: TQ, R: TR, o: I5 }, ["△ABC", "○o " + len(I5, TP), "•P", "•Q", "•R"], ["=AR x", "=AQ x", "=BR 9-x", "=CQ 7-x", "=BP 9-x", "=CP 7-x"], ["AR:o", "@x = 4"], { pad: 21, lab: { P: [0, 11], Q: [-11, -6], R: [11, -7] } }), talk: ["mio", "円の外の1点から引いた2本の接線は、長さが同じ。頂点 A、B、C のそれぞれで使えるよ。"],
+          steps: [
+            { ask: "AR=$x$ とする。AR と同じ長さは？", pick: ["AQ", "BR", "CQ"], say: ["B から引いた接線の長さは、A からとは別だよ。", "C から引いた接線の長さだよ。"], line: "AR=AQ=$x$" },
+            { ask: "BP と CP を、$x$ の式で表そう。", fill: "BP=BR=9-[x]、CP=CQ=7-[x]", tip: "AB=9 から AR を引くと BR だね。", go: 1 },
+            { ask: "BC=8 だから、式は？", pick: ["$(9-x)+(7-x)=8$", "$(9-x)-(7-x)=8$", "$x+x=8$"], say: ["BC は、BP と CP を合わせた長さだよ。", "BC の上にあるのは、B と C から引いた接線だよ。"], line: "$16-2x=8$" },
+            { ask: "解こう。", fill: "AR = [4]", tip: "$2x=8$ になるよ。", go: 2 }],
+          build: [
+            { ask: "AR=$x$ として、BC の長さの式を作ろう。", kind: "rel", ans: "(9-x)+(7-x)=8", parts: ["(9-x)", "+(7-x)", "-(7-x)", "+x", "=8", "=16"], tip: "BP=9-$x$、CP=7-$x$ だよ。", line: "$(9-x)+(7-x)=8$", go: 1 },
+            { ask: "解こう。", fill: "AR = [4]", tip: "$16-2x=8$ だよ。", go: 2 }],
+          write: [{ ask: "AR の長さを入れよう。", fill: "AR = [4]", tip: "AR=AQ=$x$ とすると、BP=9-$x$、CP=7-$x$ だよ。", go: 2 }],
+          why: "AR=AQ=$x$ とすると、BP=9-$x$、CP=7-$x$。$(9-x)+(7-x)=8$ より $x=4$。" },
+        { q: "△ABC は円に内接し、直線 AT は点 A で円に接している。∠BAT=64°、∠ABC=70° のとき、∠BAC の大きさを求めよ。", card: "tanchord", fig: geo(tan, ["○o 1", "sT", "△ABC", "•A", "∠TAB 64° 22", "∠ABC 70° 13", "∠BAC ？ 30"], ["∠ACB 64° 14"], ["!∠BAC", "∠BAC 46° 30"], { pad: 13, lab: { A: [0, -11], T: [6, -11] } }), talk: ["roku", "接線と弦の間の角は、遠くの円周角とふたごデス〜。"],
+          steps: [
+            { ask: "∠BAT と等しい角は？", pick: ["∠ACB", "∠ABC", "∠BAC"], say: ["弦 AB の向こうにある円周角をさがそう。", "∠BAC は、弦 BC に対する円周角だよ。"], line: "∠ACB=∠BAT=64°", go: 1 },
+            { ask: "三角形の内角の和は 180°。", fill: "∠BAC = 180°-70°-64° = [46]°", tip: "70 と 64 を足すと 134 だよ。", go: 2 }],
+          build: [
+            { ask: "接弦定理で、∠ACB を求めよう。", fill: "∠ACB = [64]°", tip: "接線と弦 AB の間の角と等しいよ。", go: 1 },
+            { ask: "∠BAC を求める式を作ろう。", kind: "calc", lead: "∠BAC=", ans: "180-70-64", parts: ["180", "90", "-70", "-64", "+64", "+70"], tip: "三角形の内角の和を使おう。", line: "∠BAC=180°-70°-64°" },
+            { ask: "計算しよう。", fill: "∠BAC = [46]°", tip: "70 と 64 を足すと 134 だよ。", go: 2 }],
+          write: [{ ask: "角の大きさを入れよう。", fill: "∠BAC = [46]°", tip: "接弦定理で ∠ACB が分かるよ。あとは内角の和だね。", go: 2 }],
+          why: "接弦定理より ∠ACB=∠BAT=64°。内角の和から ∠BAC=180°-70°-64°=46°。" }
+      ],
+      real: { q: "4本の柱 A、B、C、D が、同じ円の周上にこの順でならぶようにしたい。∠A=85°、∠B=100° のとき、∠C の大きさを求めよ。", card: "inscribedquad", fig: old(2), talk: ["ao", "柱をかかえて準備OK！ C での角が何度になるところに立てればいい？"],
+        steps: [
+          { ask: "∠C を求めるのに使う角は？", pick: ["∠A", "∠B", "∠A と ∠B の両方"], say: ["∠B の向かいは、∠D だよ。", "使うのは、向かい合う1つだけだよ。"] },
+          { ask: "式を立てよう。", pick: ["85°+∠C=180°", "100°+∠C=180°", "85°+∠C=360°"], say: ["100° は ∠B。C のとなりの角だよ。", "360° は、4つの角を全部足したときだよ。"], line: "85°+∠C=180°" },
+          { ask: "計算しよう。", fill: "∠C = [95]°", tip: "180 から 85 を引こう。", go: 1 }],
+        build: [
+          { ask: "∠C を求める式を作ろう。", kind: "calc", lead: "∠C=", ans: "180-85", parts: ["180", "360", "-85", "-100", "+85"], tip: "∠C と向かい合う角は、どれかな？", line: "∠C=180°-85°" },
+          { ask: "計算しよう。", fill: "∠C = [95]°", tip: "180 から 85 を引こう。", go: 1 }],
+        write: [
+          { ask: "∠C を求める式を書こう。（° は付けなくてよい）", kind: "calc", ans: "180-85", keys: ["+", "-", "×", "/", "(", ")"], pre: "∠C=", tip: "∠C と向かい合う角は、どれかな？", line: "∠C=180°-85°" },
+          { ask: "計算しよう。", fill: "∠C = [95]°", tip: "180 から 85 を引こう。", go: 1 }],
+        why: "4点が同じ円の上にあるのは、向かい合う角の和が 180° のとき。∠C の向かいは ∠A なので、180°-85°=95°。" }
+    },
+
+    "5-3": {
+      demo: { q: "円の2つの弦 AB、CD が点 P で交わっている。PA=4、PB=6、PC=3 のとき、PD の長さを求めよ。", fig: power(cross(4, 6, 3, 8, 65), ["AB", "CD", "•P", "=PA 4", "=PB 6 -", "=PC 3 -", "=PD ？"], ["PA:o", "PB:o"], ["!=PD", "=PD 8"], { pad: 14, lab: { P: [11, -9] } }), talk: [
+        ["mio", "円の中で、2本の弦が交わっているね。P からの長さのかけ算が、いつも等しくなるんだよ。"],
+        [1, "mio", "$PA×PB=4×6=24$。もう1本も、かけると 24 になるはず。"],
+        [2, "mio", "$3×PD=24$ だから、PD=8。これが方べきの定理だよ。", "smile"]] },
+      set: [
+        { q: "円の2つの弦 AB、CD が点 P で交わっている。PA=5、PB=8、PC=4 のとき、PD の長さを求めよ。", card: "power", fig: power(cross(5, 8, 4, 10, 70), ["AB", "CD", "•P", "=PA 5", "=PB 8 -", "=PC 4 -", "=PD ？"], ["PA:o", "PB:o"], ["!=PD", "=PD 10"], { pad: 14, lab: { P: [11, -9] } }),
+          steps: [
+            { ask: "方べきの定理の式は？", pick: ["PA×PB=PC×PD", "PA+PB=PC+PD", "PA×PC=PB×PD"], say: ["足し算ではなく、かけ算だよ。", "同じ直線の上にある2つを、組にしよう。"], line: "$5×8=4×PD$", go: 1 },
+            { ask: "計算しよう。", fill: "$40=4×PD$ より、PD = [10]", tip: "40 を 4 で割ろう。", go: 2 }],
+          build: [
+            { ask: "PD を $x$ として、式を作ろう。", kind: "rel", ans: "5×8=4×x", parts: ["5", "×8", "×4", "=4", "=8", "×x", "+x"], tip: "同じ弦の上の2つを、かけ算にしよう。", line: "$5×8=4x$", go: 1 },
+            { ask: "解こう。", fill: "PD = [10]", tip: "$40=4x$ だよ。", go: 2 }],
+          write: [{ ask: "PD の長さを入れよう。", fill: "PD = [10]", tip: "PA×PB=PC×PD だよ。", go: 2 }],
+          why: "$PA×PB=PC×PD$ より $5×8=4×PD$。PD=10。" },
+        { q: "円の外の点 P を通る2直線が、円とそれぞれ A、B と C、D で交わっている。PA=4、PB=10、PC=5 のとき、PD の長さを求めよ。", card: "power", fig: power(fan(4, 10, 5, 8, 40), ["PB", "PD", "•P", "=PA 4", "=PC 5"], ["PB:o"], ["PD:o", "@PD = 8"], { pad: 15, lab: { A: [-8, 11], B: [4, 12], C: [-5, -12], D: [8, -11] } }), talk: ["ao", "今度は P が円の外だ。でも、使う式は同じなんだって！"],
+          steps: [
+            { ask: "PB は、どこからどこまでの長さ？", pick: ["P から B まで", "A から B まで", "P から A まで"], say: ["それは AB。方べきの定理では、どれも P から測るよ。", "それは PA だよ。"], line: "$4×10=5×PD$", go: 1 },
+            { ask: "計算しよう。", fill: "$40=5×PD$ より、PD = [8]", tip: "40 を 5 で割ろう。", go: 2 }],
+          build: [
+            { ask: "PD を $x$ として、式を作ろう。", kind: "rel", ans: "4×10=5×x", parts: ["4", "×10", "×6", "=5", "×x", "+x"], tip: "PA×PB=PC×PD。どれも P からの長さだよ。", line: "$4×10=5x$", go: 1 },
+            { ask: "解こう。", fill: "PD = [8]", tip: "$40=5x$ だよ。", go: 2 }],
+          write: [{ ask: "PD の長さを入れよう。", fill: "PD = [8]", tip: "P が外にあっても、PA×PB=PC×PD だよ。", go: 2 }],
+          why: "P が円の外にあっても $PA×PB=PC×PD$。$4×10=5×PD$ より PD=8。" },
+        { q: "円の外の点 P を通る2直線が、円とそれぞれ A、B と C、D で交わっている。PA=5、AB=7、PC=4 のとき、PD の長さを求めよ。", card: "power", fig: power(fan(5, 12, 4, 15, 34), ["PB", "PD", "•P", "=PA 5", "=AB 7 -", "=PC 4"], ["PB:o"], ["PD:o", "@PD = 15"], { pad: 15, lab: { A: [-9, 9], B: [0, 12], C: [10, -10], D: [9, -9] } }), talk: ["mio", "書いてある長さに気をつけて。AB は、P から測った長さではないよ。"],
+          steps: [
+            { ask: "PB を求めよう。", fill: "$PB=PA+AB=$[12]", tip: "5 と 7 を足そう。", line: "$PB=5+7=12$", go: 1 },
+            { ask: "方べきの定理に入れると？", pick: ["$5×12=4×PD$", "$5×7=4×PD$", "$5×12=4+PD$"], say: ["7 は AB の長さ。P からの長さを使おう。", "右がわも、かけ算だよ。"], line: "$5×12=4×PD$" },
+            { ask: "計算しよう。", fill: "PD = [15]", tip: "60 を 4 で割ろう。", go: 2 }],
+          build: [
+            { ask: "PD を $x$ として、式を作ろう。", kind: "rel", ans: "5×12=4×x", parts: ["5", "×7", "×12", "=4", "=7", "×x", "+x"], tip: "PB=PA+AB だよ。", line: "$5×12=4x$", go: 1 },
+            { ask: "解こう。", fill: "PD = [15]", tip: "$60=4x$ だよ。", go: 2 }],
+          write: [{ ask: "PD の長さを入れよう。", fill: "PD = [15]", tip: "使うのは P からの長さ。PB=PA+AB を先に出そう。", go: 2 }],
+          why: "$PB=5+7=12$。$PA×PB=PC×PD$ より $5×12=4×PD$、PD=15。" },
+        { q: "円の外の点 P から引いた接線の接点を T、P を通る直線と円の交点を A、B とする。PA=3、PB=12 のとき、PT の長さを求めよ。", card: "powertan", fig: power(touch(3, 12, 5), ["PB", "PT", "•P", "•T", "=PA 3", "=PT ？"], ["PB:o"], ["!=PT", "PT:o", "=PT 6"], { pad: 15, lab: { A: [3, -12], B: [10, -9], T: [-9, 9], P: [-10, -5] } }), talk: ["mio", "接線では、2つの交点が重なって1つになった、と考えるよ。だから、同じ長さを2回かけるんだ。"],
+          steps: [
+            { ask: "接線があるときの式は？", pick: ["PA×PB=PT²", "PA×PB=PT", "PA×AB=PT²"], say: ["PT を2回かけるよ。", "PB は、P から B までの長さ。AB ではないよ。"], line: "$PT²=3×12$", go: 1 },
+            { ask: "計算しよう。", fill: "$PT²=$[36]", tip: "3×12 だよ。", line: "$PT²=36$" },
+            { ask: "PT は長さだから、プラスの数だよ。", fill: "PT = [6]", tip: "2乗して 36 になる数だよ。", go: 2 }],
+          build: [
+            { ask: "PT を $x$ として、式を作ろう。", kind: "rel", ans: "x²=3×12", parts: ["x²", "2x", "=3", "×12", "×9", "+12"], tip: "PT²=PA×PB だよ。", line: "$x²=3×12$", go: 1 },
+            { ask: "$x>0$ だよ。", fill: "PT = [6]", tip: "2乗して 36 になる数だよ。", go: 2 }],
+          write: [{ ask: "PT の長さを入れよう。", fill: "PT = [6]", tip: "PT²=PA×PB だよ。", go: 2 }],
+          why: "$PT²=PA×PB=3×12=36$。PT>0 なので PT=6。" },
+        { q: "円の2つの弦 AB、CD が点 P で交わっている。PA=3、PB=8、CD=10 で、PC<PD のとき、PC の長さを求めよ。", card: "power", fig: power(cross(3, 8, 4, 6, 62), ["AB", "CD", "•P", "=PA 3", "=PB 8"], ["=PC x -", "=PD 10-x -"], ["PC:o", "@x = 4"], { pad: 14, lab: { P: [11, -9] } }), talk: ["ao", "分かっているのは CD 全体の長さだけ？ PC を $x$ とおけば、式が作れそう！"],
+          steps: [
+            { ask: "PC=$x$ とすると、PD は？", pick: ["$10-x$", "$10+x$", "$10x$"], say: ["PC と PD を合わせて 10 だよ。", "全体の 10 から、PC の分を引こう。"], line: "$3×8=x(10-x)$", go: 1 },
+            { ask: "整理すると、どんな2次方程式になる？", pick: ["$x²-10x+24=0$", "$x²+10x+24=0$", "$x²-10x-24=0$"], say: ["$24=10x-x²$ を、左に集めよう。", "$24=10x-x²$ の 24 は、もとから左にあるよ。"], line: "$(x-4)(x-6)=0$" },
+            { ask: "$x=4$ と $x=6$ のうち、PC<PD に合うのは？", fill: "PC = [4]", tip: "PC が 6 だと、PD は 4 になってしまうよ。", go: 2 }],
+          build: [
+            { ask: "PC を $x$ として、式を作ろう。", kind: "rel", ans: "3×8=x(10-x)", parts: ["3", "×8", "=x", "(10-x)", "(10+x)", "+10"], tip: "PD=10-$x$ だよ。", line: "$3×8=x(10-x)$", go: 1 },
+            { ask: "整理して因数分解すると？", kind: "factor", ans: "(x-4)(x-6)", parts: ["(x-4)", "(x-6)", "(x+4)", "(x+6)", "(x-3)", "(x-8)"], tip: "$x²-10x+24$ の形。足して -10、かけて 24 だよ。", line: "$(x-4)(x-6)=0$" },
+            { ask: "PC<PD に合うほうは？", fill: "PC = [4]", tip: "PC が 6 だと、PD は 4 になってしまうよ。", go: 2 }],
+          write: [
+            { ask: "PC を $x$ として、式を立てよう。", kind: "rel", ans: "3×8=x(10-x)", keys: ["x", "²", "=", "+", "-", "×", "(", ")"], tip: "PD=10-$x$ だよ。", line: "$3×8=x(10-x)$", go: 1 },
+            { ask: "解いて、PC<PD に合うほうを答えよう。", fill: "PC = [4]", tip: "$x²-10x+24=0$ を解こう。", go: 2 }],
+          why: "PC=$x$、PD=$10-x$ とすると $3×8=x(10-x)$。$x²-10x+24=0$ より $x=4$、$6$。PC<PD なので PC=4。" }
+      ],
+      real: { q: "池の外の点 P から池にふれる直線（接線）PT は 12 m である。P からまっすぐ進むと、8 m で手前の岸 A に着き、池をわたると向こう岸 B に着く。橋 AB の長さを求めよ。", card: "powertan", fig: old(3), talk: ["roku", "接線の道は12m、手前の岸までは8mデス。橋は A から B までデスヨ〜。"],
+        steps: [
+          { ask: "PB の長さを $x$ m として、式を立てよう。", pick: ["$8x=12²$", "$8x=12$", "$8+x=12²$"], say: ["接線の長さは、2乗するよ。", "PA と PB は、足すのではなくかけるよ。"], line: "$8x=12²$" },
+          { ask: "PB を求めよう。", fill: "$x=144/8=$[18]", tip: "$12²=144$ だよ。", line: "PB=18" },
+          { ask: "橋の長さは？", pick: ["10 m", "18 m", "26 m", "6 m"], say: ["それは P から B まで。橋は A から B までだよ。", "PA は足すのではなく、引くよ。", "PT ではなく、PA を引こう。"], go: 1 }],
+        build: [
+          { ask: "PB を $x$ m として、式を立てよう。", kind: "rel", ans: "8x=12²", parts: ["8", "x", "+x", "=12²", "=12", "=24"], tip: "PA×PB=PT² だよ。", line: "$8x=12²$" },
+          { ask: "$x=18$ だね。橋 AB を求める式を作ろう。", kind: "calc", lead: "AB=", ans: "18-8", parts: ["18", "12", "-8", "+8", "-12"], tip: "PB から、PA の分を引こう。", line: "$AB=18-8$" },
+          { ask: "橋の長さは？", fill: "AB = [10] m", tip: "18-8 だよ。", go: 1 }],
+        write: [
+          { ask: "PB を $x$ m として、式を立てよう。", kind: "rel", ans: "8x=12²", keys: ["x", "²", "=", "+", "-", "×", "(", ")"], tip: "PA×PB=PT² だよ。", line: "$8x=12²$" },
+          { ask: "橋 AB の長さは？", fill: "AB = [10] m", tip: "$x$ は P から B まで。橋は A からだよ。", go: 1 }],
+        why: "$PA×PB=PT²$ より $8×PB=144$、PB=18。橋は $AB=18-8=10$ m。" }
+    },
+
+    "5-4": {
+      demo: { q: "立方体 ABCD-EFGH で、辺 AB と平行な辺、ねじれの位置にある辺は、それぞれ何本あるか。", fig: geo(cube, [...EDGES, "AB:o"], ["DC:o", "EF:o", "HG:o"], ["CG:g", "DH:g", "EH:g", "FG:g"], { skew: true, pad: 15, lab: CORNER }), talk: [
+        ["mio", "空間の2本の直線は、「平行」「交わる」「ねじれの位置」のどれかになるよ。"],
+        [1, "mio", "AB と平行なのは、DC、EF、HG の3本。向きが同じだね。"],
+        [2, "mio", "のこりで、AB と交わらない CG、DH、EH、FG の4本がねじれの位置。平行でも交わりもしない、という意味だよ。", "smile"]] },
+      set: [
+        { q: "立方体 ABCD-EFGH で、2直線 AB、EG のなす角を求めよ。", card: "perpplane", fig: geo(cube, [...EDGES, "AB:o", "EG:o"], ["AC:o"], ["∠BAC 45° 24"], { skew: true, pad: 15, lab: { ...CORNER, B: [10, -8] } }), talk: ["ao", "AB と EG って、はなれてるよ？ 交わってないのに、角度があるの？"],
+          steps: [
+            { ask: "はなれた2直線の角は、平行に動かして考える。EG と平行なのは？", pick: ["AC", "BD", "AG"], say: ["BD は、もう1本の対角線。EG とは向きがちがうよ。", "AG は、立方体の中を通る線だよ。"], line: "EG と AC は平行", go: 1 },
+            { ask: "だから、求めるのは ∠BAC。△ABC はどんな三角形？", pick: ["直角二等辺三角形", "正三角形", "3辺の長さがみなちがう三角形"], say: ["AC は正方形の対角線。辺より長いよ。", "AB と BC は、立方体の辺だから等しいよ。"] },
+            { ask: "角の大きさは？", fill: "[45]°", tip: "正方形の角 90° を、対角線が半分に分けるよ。", go: 2 }],
+          build: [
+            { ask: "EG と平行な線分は？", pick: ["AC", "BD", "AG", "AH"], say: ["BD は、もう1本の対角線だよ。", "AG は、立方体の中を通る線だよ。", "AH は、左の面の対角線だよ。"], go: 1 },
+            { ask: "なす角は ∠BAC。何度？", fill: "[45]°", tip: "正方形の角を、対角線が半分に分けるよ。", go: 2 }],
+          write: [{ ask: "角の大きさを入れよう。", fill: "[45]°", tip: "EG を、上の面の AC まで平行に動かして考えよう。", go: 2 }],
+          why: "EG と AC は平行なので、なす角は ∠BAC に等しい。AC は正方形 ABCD の対角線なので 45°。" },
+        { q: "立方体 ABCD-EFGH で、辺 AE が平面 EFGH に垂直であることをいうには、何を示せばよいか。", card: "perpplane", fig: geo(cube, [...EDGES, "AE:o"], ["EF:o", "EH:o"], ["⊥AEF"], { skew: true, pad: 15, lab: CORNER }),
+          steps: [
+            { ask: "平面の上の直線を、何本調べればよい？", pick: ["交わる2本", "1本", "平行な2本"], say: ["1本だけだと、その線のまわりにかたむくことがあるよ。", "同じ向きの2本では、1本だけのときと同じだよ。"] },
+            { ask: "点 E で交わる2本は？", pick: ["EF と EH", "EF と HG", "AB と AD"], say: ["EF と HG は平行。交わらないよ。", "それは、上の面の直線だよ。"], go: 1 },
+            { ask: "示すことは？", pick: ["AE⊥EF、AE⊥EH", "AE⊥EF だけ", "AE⊥EF、AE⊥HG"], say: ["もう1本、向きのちがう直線が必要だよ。", "EF と HG は平行だから、足りないよ。"], go: 2 }],
+          build: [{ ask: "示すことは？", pick: ["AE⊥EF、AE⊥EH", "AE⊥EF だけ", "AE⊥EF、AE⊥HG", "AE=EF"], say: ["もう1本、向きのちがう直線が必要だよ。", "EF と HG は平行だから、足りないよ。", "長さが同じでも、垂直とはかぎらないよ。"], go: 2 }],
+          write: [{ ask: "示すことは？", pick: ["AE⊥EF、AE⊥EH", "AE⊥EF だけ", "AE⊥EF、AE⊥HG", "AE⊥AB、AE⊥AD"], say: ["もう1本、向きのちがう直線が必要だよ。", "EF と HG は平行だから、足りないよ。", "AB と AD は、平面 EFGH の上にないよ。"], go: 2 }],
+          why: "平面の上の、交わる2直線に垂直なら、その平面に垂直。EF と EH は点 E で交わるので、AE⊥EF、AE⊥EH を示せばよい。" },
+        { q: "へこみのない多面体がある。頂点の数は 10、面の数は 7 である。辺の数を求めよ。", card: "euler", fig: geo(prism, ["△vwxyz", "av", "bw", "cx", "dy", "ez", "△abcde"], ["@10 - e + 7 = 2"], ["@辺は 15 本"], { skew: true, pad: 16 }), talk: ["roku", "図は、頂点10、面7の立体のひとつデス〜。数えてもいいデスが、式だと一瞬デスヨ。"],
+          steps: [
+            { ask: "オイラーの多面体定理は？", pick: ["（頂点）-（辺）+（面）= 2", "（頂点）+（辺）-（面）= 2", "（頂点）-（辺）-（面）= 2"], say: ["引くのは、辺の数だけだよ。", "面の数は、足すよ。"], line: "$10-e+7=2$", go: 1 },
+            { ask: "$17-e=2$ だね。", fill: "辺の数 $e=$[15]", tip: "17 から何を引くと 2 になる？", go: 2 }],
+          build: [
+            { ask: "辺の数を $x$ として、式を作ろう。", kind: "rel", ans: "10-x+7=2", parts: ["10", "-x", "+x", "+7", "-7", "=2"], tip: "引くのは、辺の数だけだよ。", line: "$10-x+7=2$", go: 1 },
+            { ask: "解こう。", fill: "辺は [15] 本", tip: "$17-x=2$ だよ。", go: 2 }],
+          write: [{ ask: "辺の数を入れよう。", fill: "辺は [15] 本", tip: "（頂点）-（辺）+（面）= 2 だよ。", go: 2 }],
+          why: "オイラーの多面体定理より $10-e+7=2$。辺は 15 本。五角柱は、この数に合う立体のひとつ。" },
+        { q: "正十二面体は、12 枚の正五角形でできていて、1つの頂点に 3 枚の面が集まる。辺の数と頂点の数を求めよ。", card: "edges", fig: { k: "table", rows: [["", "ばらばらの数", "共有する面", "本当の数"], ["辺", "", "", ""], ["頂点", "", "", ""]], head: true, side: true, w: [2, 4, 3.4, 3], add: [{ put: [[1, 1, "5×12"], [2, 1, "5×12"]] }, { put: [[1, 2, "÷2"], [1, 3, "30"]], mark: [[1, 3]] }, { put: [[2, 2, "÷3"], [2, 3, "20"]], mark: [[2, 3]] }] },
+          steps: [
+            { ask: "面をばらばらにすると、辺は全部で何本？", fill: "$5×12=$[60]", tip: "正五角形の辺は5本。それが12枚分だよ。", go: 1 },
+            { ask: "1本の辺を、2枚の面が共有しているよ。", fill: "辺は $60÷2=$[30] 本", tip: "60 の半分だよ。", go: 2 },
+            { ask: "1つの頂点には、3枚の面が集まるよ。", fill: "頂点は $60÷3=$[20] 個", tip: "ばらばらの角も 60 個。3つずつまとまるよ。", go: 3 }],
+          build: [
+            { ask: "辺の数を求める式を作ろう。", kind: "calc", lead: "", ans: "5×12/2", parts: ["5", "×12", "÷2", "÷3", "×2"], tip: "1本の辺を、2枚の面が共有しているよ。", line: "辺は 30 本", go: 2 },
+            { ask: "頂点の数を求める式を作ろう。", kind: "calc", lead: "", ans: "5×12/3", parts: ["5", "×12", "÷2", "÷3", "×3"], tip: "1つの頂点に、3枚の面が集まるよ。" },
+            { ask: "計算しよう。", fill: "頂点は [20] 個", tip: "60 を 3 で割ろう。", go: 3 }],
+          write: [{ ask: "辺の数と頂点の数を入れよう。", fill: "辺は [30] 本、頂点は [20] 個", tip: "ばらばらに数えると、どちらも $5×12$。何枚の面で共有している？", go: 3 }],
+          why: "$5×12=60$。辺は2枚の面が共有するので $60÷2=30$ 本、頂点は3枚が集まるので $60÷3=20$ 個。$20-30+12=2$ で、オイラーの定理にも合う。" },
+        { q: "1辺が 6 の立方体の、6つの面の対角線の交点を頂点とする正八面体がある。この正八面体の体積を求めよ。", card: "polyhedra", fig: geo(inside, [...EDGES.map(e => e.slice(0, 2).toLowerCase() + ":d"), "pr", "ps", "pt", "pu", "qr", "qs", "qt", "qu", "rs", "st", "tu", "ur", "=ef 6"], ["△rstu"], ["pq:o", "@高さ 3 の四角錐が2つ"], { skew: true, pad: 16 }), talk: ["mio", "まん中で上下に切ると、同じ四角錐が2つ。底面と高さが分かれば、体積が出せるよ。"],
+          steps: [
+            { ask: "切り口の正方形は、対角線の長さが 6。面積は？", fill: "$6×6÷2=$[18]", tip: "対角線が垂直な四角形の面積は、対角線×対角線÷2 だよ。", line: "底面積 18", go: 1 },
+            { ask: "四角錐1つの高さは？", fill: "$6÷2=$[3]", tip: "上下の頂点の間は、立方体の1辺と同じ 6。その半分だよ。", line: "高さ 3", go: 2 },
+            { ask: "体積の式は？", pick: ["$1/3×18×3×2$", "$18×3×2$", "$1/3×18×3$"], say: ["錐の体積には $1/3$ がつくよ。", "四角錐は、上と下に2つあるよ。"] },
+            { ask: "計算しよう。", fill: "体積は [36]", tip: "$18×3×2=108$。それを 3 で割ろう。" }],
+          build: [
+            { ask: "切り口の正方形の面積は？（対角線の長さは 6）", fill: "[18]", tip: "対角線×対角線÷2 だよ。", line: "底面積 18", go: 1 },
+            { ask: "高さ 3 の四角錐が2つ。体積の式を作ろう。", kind: "calc", ans: "1/3×18×3×2", parts: ["1/3", "×18", "×3", "×6", "×2"], tip: "錐の体積は $1/3$×底面積×高さ。それが2つ分だよ。", go: 2 },
+            { ask: "計算しよう。", fill: "体積は [36]", tip: "$18×3×2=108$。それを 3 で割ろう。" }],
+          write: [
+            { ask: "体積を求める式を書こう。", kind: "calc", ans: "1/3×18×3×2", keys: ["×", "/", "(", ")", "+", "-"], tip: "上下に切ると、底面積 18、高さ 3 の四角錐が2つだよ。", go: 2 },
+            { ask: "体積を入れよう。", fill: "体積は [36]", tip: "$1/3×18×3×2$ を計算しよう。" }],
+          why: "切り口の正方形の面積は $6×6÷2=18$。高さ 3 の四角錐2つ分なので、$1/3×18×3×2=36$。" }
+      ],
+      real: { q: "正五角形 12 枚と正六角形 20 枚を、辺どうしでつなげて、へこみのない立体の灯籠をつくる。骨組みの棒（辺）は全部で何本か。", card: "edges", fig: old(4), talk: ["ao", "五角形12枚と六角形20枚！ となりの面と、棒をいっしょに使うんだよね？"],
+        steps: [
+          { ask: "面をばらばらにすると、辺は何本？", fill: "$5×12+6×20=$[180]", tip: "$60+120$ だよ。", line: "$5×12+6×20=180$" },
+          { ask: "1本の棒は、何枚の面で使う？", pick: ["2枚", "3枚", "1枚"], say: ["3枚が集まるのは、頂点のほうだよ。", "辺どうしでつなげるから、となりの面と共有するよ。"], line: "$180÷2$" },
+          { ask: "棒は全部で？", pick: ["90本", "180本", "60本", "32本"], say: ["共有している分を、2回数えているよ。", "3 で割ると、頂点の数になるよ。", "32 は、面の数だよ。"], go: 1 }],
+        build: [
+          { ask: "棒の数を求める式を作ろう。", kind: "calc", ans: "(5×12+6×20)/2", parts: ["(", "5×12", "+6×20", ")", "÷2", "÷3", "×2"], tip: "ばらばらの辺を全部足してから、共有する分で割ろう。", line: "$(5×12+6×20)÷2$" },
+          { ask: "計算しよう。", fill: "棒は [90] 本", tip: "$180÷2$ だよ。", go: 1 }],
+        write: [
+          { ask: "棒の数を求める式を書こう。", kind: "calc", ans: "(5×12+6×20)/2", keys: ["×", "/", "(", ")", "+", "-"], tip: "ばらばらの辺を全部足してから、共有する分で割ろう。", line: "$(5×12+6×20)÷2$" },
+          { ask: "計算しよう。", fill: "棒は [90] 本", tip: "$180÷2$ だよ。", go: 1 }],
+        why: "ばらばらに数えると $5×12+6×20=180$。1本の辺を2枚の面が共有するので、$180÷2=90$ 本。" }
+    }
+  });
+}
