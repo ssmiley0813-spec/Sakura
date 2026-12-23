@@ -52,10 +52,10 @@ const Drill = (() => {
       function step() {
         s = list[at]; miss = 0; val = s.parts ? [] : ""; const now = q(".work-now"), count = list.length > 1 ? `<span class="work-count" aria-label="${list.length}つのうち${at + 1}つ目">${list.map((_, i) => `<i class="${i < at ? "done" : i === at ? "on" : ""}"></i>`).join("")}</span>` : "";
         now.className = "work-now"; let body;
-        if (s.pick) body = `<div class="work-picks${s.pick.some(o => o.replace(/[$\\]/g, "").length > 13) ? " long" : ""}">${mix(s.pick.map((_, i) => i)).map(i => `<button type="button" data-pick="${i}">${T(s.pick[i])}</button>`).join("")}</div>`;
+        if (s.pick) body = `<div class="work-picks${s.pick.some(o => o.replace(/[$\\]/g, "").length > 13) ? " long" : ""}${s.pick.some(o => o.split("$").some((t, i) => i % 2 && t.replace(/\\frac|\\sqrt|[\\{}]/g, "").length > 15)) ? " tall" : ""}">${mix(s.pick.map((_, i) => i)).map(i => `<button type="button" data-pick="${i}">${T(s.pick[i])}</button>`).join("")}</div>`;
         else if (s.fill) {
           slots = [...s.fill.matchAll(/\[([^\]]*)\]/g)].map(m => ({ ans: m[1], v: "" })); cur = 0; let n = 0;
-          const letters = [...new Set(slots.flatMap(x => x.ans.match(/[a-z]/g) || []))]; if (s.keys) letters.splice(0, 99, ...s.keys); else if (letters.length) letters.push("x");
+          const letters = [...new Set(slots.flatMap(x => x.ans.match(/[a-z]/g) || []))]; if (s.keys) letters.splice(0, 99, ...s.keys); else if (letters.length) letters.push("x"); else if (slots.some(x => /[√/.]/.test(x.ans))) letters.push("√", "/", "."); // どれか1つだけを出すと、答えの形がわかってしまう
           body = `<p class="work-fill">${chunks(s.fill).map(c => `<span>${c.split(/\[[^\]]*\]/).map((t, i, all) => T(t) + (i < all.length - 1 ? `<button type="button" class="blank" data-slot="${n++}"></button>` : "")).join("")}</span>`).join("")}</p>${fewKeys(letters)}`;
         } else if (s.parts) body = `<div class="work-line" aria-live="polite"></div><div class="work-parts">${mix(s.parts.map((_, i) => i)).map(i => `<button type="button" data-part="${i}">${F(s.parts[i])}</button>`).join("")}</div><div class="work-row"><button type="button" data-key="⌫" class="del">1つもどす</button><button type="button" data-go class="go">こたえる</button></div>`;
         else body = `<div class="work-line" tabindex="-1" aria-live="polite"></div>${fullKeys(s)}`;
@@ -92,7 +92,9 @@ const Drill = (() => {
           const fits = (v, a) => !!Judge.check(/[a-zα-ω]/.test(a) ? "expand" : "num", a, v).ok; let ok = slots.map(x => fits(x.v, x.ans));
           if (s.any && !ok.every(Boolean)) { const rest = slots.map(x => x.ans); ok = slots.map(x => { const k = rest.findIndex(a => fits(x.v, a)); if (k < 0) return false; rest.splice(k, 1); return true; }); }
           if (ok.every(Boolean)) return right();
-          slot.querySelectorAll(".blank").forEach((b, i) => b.classList.toggle("miss", !ok[i])); const k = ok.indexOf(false); cur = k; wrong(s.tip);
+          slot.querySelectorAll(".blank").forEach((b, i) => b.classList.toggle("miss", !ok[i])); const k = ok.indexOf(false); cur = k;
+          if (!s.any) { const how = slots.map((x, i) => ok[i] || /[a-zα-ω]/.test(x.ans) ? {} : Judge.check("num", x.ans, x.v)), m = how.find(r => r.form); if (m && how.every((r, i) => ok[i] || r.form)) { wrong(m.msg, true); return draw(); } } // 値は合っていて、書き方だけちがう
+          wrong(s.tip);
           slots.forEach((x, i) => { if (!ok[i]) x.v = ""; });
           if (miss > 2) q(".work-note p").innerHTML += ` ${T(`正しくは ${slots.map(x => `$${x.ans}$`).join("、")}。入れて、先へ進もう。`)}`;
           return draw();

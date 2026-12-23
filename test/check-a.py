@@ -164,4 +164,39 @@ def pt(k, want):
 M = lambda v, i: [-q if j == i else q for j, q in enumerate(v)]
 pt(1, M((4, 3), 1)); pt(3, (3, 5, 4)); pt(4, M((5, 2, 4), 1)); norm = lambda *v: sp.sqrt(sum(q * q for q in v)); test(norm(6, 8) == 10, "7-3 例題"); answer("7-3", 2, "2√5"); test(norm(2, 4) == 2 * sp.sqrt(5), "7-3 2"); answer("7-3", 5, norm(2, 4, 4)); answer("7-3", "real", norm(2, 3, 6))
 
+# 惑星7の空らんを、段階ごとに全部。値は問題の数だけから計算する
+def euclid(a, b): # 互除法の余りの列
+    r = []
+    while b: a, b = b, a % b; r.append(b)
+    return r
+def blanks(k, i, steps, build=(), write=()):
+    P = (D[k]["set"] + [D[k]["real"]])[i - 1]
+    for lv, want in (("steps", steps), ("build", build), ("write", write)):
+        got = [v for s in P.get(lv) or [] if "fill" in s for v in fills(s)]; want = [str(v) for v in want]; test(got == want, f"{k} {i} {lv} の空らん: {got} ≠ {want}")
+one = lambda v: ([v],) * 3; b2 = lambda v: bin(v)[2:]; halves = lambda v: [(v >> j) for j in range(v.bit_length())]
+nine = next(v for v in range(10) if (520 + v) % 9 == 0); root_n = next(v for v in range(1, 200) if math.isqrt(150 * v) ** 2 == 150 * v)
+blanks("7-0", 1, *one(nine)); blanks("7-0", 2, [84 // 2, 84 // 4, 84 // 12]); c = len(divs(48)); blanks("7-0", 3, [sum(16 % 2 ** j == 0 for j in range(9)), len(divs(3)), c], [c], [c])
+blanks("7-0", 4, *one(gcd(36, 60))); blanks("7-0", 5, *one(lcm(18, 24))); blanks("7-0", 6, [root_n, math.isqrt(150 * root_n)], [root_n], [root_n]); blanks("7-0", 7, *one(lcm(12, 18)))
+blanks("7-1", 1, *[divmod(100, 7)] * 3); g = gcd(135, 60); blanks("7-1", 2, [135 % 60, g], [g], [g]); r = euclid(253, 161); g = gcd(253, 161); blanks("7-1", 3, r[:-1] + [g], r + [g], [g])
+blanks("7-1", 4, [4], [7, 4], [7, 4]); y = (5 * 2 - 1) // 3; blanks("7-1", 5, [y, 3, 5], [y, 3, 5], [y, 3, 2, 5, y]); r = euclid(437, 323); g = gcd(437, 323); blanks("7-1", 6, r[1:-1] + [g], r + [g], [g])
+blanks("7-2", 1, *one(int("10101", 2))); blanks("7-2", 2, [20 - 16], b2(20), [b2(20)]); h = halves(45); blanks("7-2", 3, [h[2], h[1] % 2, h[3], h[2] % 2, h[4], h[3] % 2, h[4] % 2, h[5] % 2], [v % 2 for v in h] + [b2(45)], [b2(45)])
+v = int("212", 3); blanks("7-2", 4, [2 * 9, 1 * 3, 2, v], [v], [v]); a, b = int("1011", 2), int("110", 2); blanks("7-2", 5, [a, b], [a, b, *b2(a + b)], [b2(a + b)]); blanks("7-2", 6, [22 - 16], b2(22), [b2(22)])
+sq = lambda *v: sum(q * q for q in v); blanks("7-3", 1, [-3], [4, -3]); blanks("7-3", 2, [sq(2, 4)]); blanks("7-3", 3, [3, 5, 4], [3, 5, 4]); blanks("7-3", 4, [-2], [5, -2, 4])
+L = math.isqrt(sq(2, 4, 4)); blanks("7-3", 5, [sq(2, 4, 4), L], [L], [L]); L = math.isqrt(sq(2, 3, 6)); blanks("7-3", 6, [sq(2, 3, 6), L], [L], [L])
+
+# 惑星5と6の、途中の空らん。(任務, 問, 段階, 何手目) → 問題の数だけから計算した値
+def mid(k, i, lv, j, *want):
+    P = (D[k]["set"] + [D[k]["real"]])[i - 1]; got = fills(P[lv][j - 1]); test(got == [str(v) for v in want], f"{k} {i} {lv} {j}: {got} ≠ {want}")
+two = lambda t: sum(a + b == t for a in range(1, 7) for b in range(1, 7)); coin = lambda t: sum(bin(v).count("1") == t for v in range(8)); ratio = lambda a, b: (sp.Rational(a, b).p, sp.Rational(a, b).q)
+mid("6-0", 1, "steps", 1, two(9), two(10)); mid("6-0", 1, "steps", 2, two(11), two(12)); mid("6-0", 2, "steps", 1, 5); mid("6-0", 5, "steps", 1, 2 + 1)
+T1, T2 = [[[int(v) for v in r if re.fullmatch(r"\d+", str(v))] for r in D["6-3"]["set"][q]["fig"]["rows"]] for q in (0, 1)]; girls = next(j for j, r in enumerate(D["6-3"]["set"][0]["fig"]["rows"]) if "女子" in r); boys = next(j for j, r in enumerate(D["6-3"]["set"][1]["fig"]["rows"]) if "男子" in r)
+head = D["6-3"]["set"][0]["fig"]["rows"][0]; bike = next(j for j, v in enumerate(head) if "自転車" in v)
+cell = lambda q, r, c: D["6-3"]["set"][q]["fig"]["rows"][r][c]
+mid("6-3", 1, "steps", 1, cell(0, girls, -1)); mid("6-3", 1, "steps", 2, cell(0, girls, bike)); mid("6-3", 2, "steps", 2, cell(1, boys, bike)); test(all(sum(r[:-1]) == r[-1] for r in T1 + T2 if r), "6-3 の表の計")
+for lv in ("steps", "build", "write"): mid("6-3", 6, lv, 1, 600 * 2 // 100, 400 * 7 // 100)
+mid("6-4", 2, "steps", 1, 1, 2, 3); mid("6-4", 3, "steps", 1, coin(1), coin(2))
+mid("5-0", 2, "steps", 1, 30, 25); mid("5-0", 3, "steps", 2, 24 * 2, 31 * 2); mid("5-0", 3, "build", 1, 24 * 2, 31 * 2); mid("5-0", 4, "steps", 2, *ratio(12, 8))
+mid("5-1", 5, "steps", 1, 3 + 2, 2); mid("5-1", 5, "build", 1, 3 + 2, 2); mid("5-1", 5, "steps", 3, *ratio(3 * 2, 2 * 5)); mid("5-1", 6, "steps", 2, *ratio(3 * 1, 2 * 2))
+mid("5-2", 3, "steps", 1, 180 - 78); mid("5-2", 5, "build", 1, 64); mid("5-3", 3, "steps", 1, 5 + 7); mid("5-3", 4, "steps", 2, 3 * 12); mid("5-4", 5, "build", 1, 6 * 6 // 2)
+
 print(f"数学A: 確かめた数 {n}、合わないもの {len(bad)}"); [print(" ", m) for m in bad[:60]]; sys.exit(bool(bad))
