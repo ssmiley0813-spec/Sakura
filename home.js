@@ -8,7 +8,7 @@
    品物は1つずつなので、同じ物は1つの部屋にだけ置ける。船内は、すべての科目で共通。
    goal: true の品物は、その惑星の任務をすべて解決すると買える */
 const SHOPS = [
-  { name: "歯車横丁", talk: ["mio", "歯車もレンガも、この星の職人の手作りだよ。{name}の気に入ったものを選びな。", "smile"], items: [
+  { name: "歯車横丁", talk: ["mio", "歯車もレンガも、この星の職人の手作りだよ。{name}の気に入ったものを選んでね。", "smile"], items: [
     { id: "gearclock", kind: "wall", name: "歯車の時計", price: 80, text: "かみ合った歯車が、こつこつ時をきざむ。" },
     { id: "teapot", kind: "floor", name: "蒸気ティーサーバー", price: 100, text: "工場の蒸気でわかす、あつあつのお茶。" },
     { id: "blockshelf", kind: "floor", name: "x² ブロックの棚", price: 150, text: "x²、x、1 の3種類のブロックを、種類ごとに片づけられる。" },
@@ -22,7 +22,7 @@ const SHOPS = [
     { id: "venn", kind: "rug", w: 2, h: 2, name: "ベン図のラグ", price: 150, text: "円の重なりが「A かつ B」。上に家具も置ける。" },
     { id: "forest", kind: "paper", name: "霧の森の壁", price: 150, text: "もみの木が霧の中にならぶ、静かな壁。" },
     { id: "lighthouse", kind: "floor", name: "灯台のミニチュア", price: 200, goal: true, text: "霧の港の灯台を、そのまま小さくした。" } ] },
-  { name: "浜辺のマーケット", talk: ["ao", "ソファ！ とつげきして、ぼふーんって座りたい！", "smile"], items: [
+  { name: "浜辺のマーケット", talk: ["ao", "ソファだ！ ぼふーんって座ってみたいな！", "smile"], items: [
     { id: "palm", kind: "floor", name: "ヤシの木", price: 100, text: "南の浜辺から届いた、元気なヤシの木。" },
     { id: "hoop", kind: "floor", name: "ボール投げゴール", price: 150, text: "ボールの通り道は放物線。いちばん高い所が頂点。" },
     { id: "sofa", kind: "floor", w: 2, name: "放物線ソファ", price: 200, text: "背もたれが、上に凸の放物線になっている。" },
@@ -281,10 +281,10 @@ const Home = (() => {
   const owned = () => [...STARTER, ...GOODS.filter(x => data().own.includes(x.id)), ...EXTRA.filter(x => x.got())];
   const LINES = () => {
     const h = data(), n = h.own.length, can = GOODS.some((x, k) => !h.own.includes(x.id) && x.price <= coins() && (!x.goal || chapterDone(SHOPS.findIndex(s => s.items.includes(x))))), stored = GOODS.some(x => h.own.includes(x.id) && ["floor", "wall", "rug"].includes(x.kind) && whereIs(x.id) < 0), fresh = ROOMS.findIndex((_, k) => isNew(k));
-    if (fresh > 0) return ["ao", `船に新しい部屋「${ROOMS[fresh].name}」ができてる！ 上のボタンから、とつげきー！`, "smile"];
+    if (fresh > 0) return ["ao", `船に新しい部屋「${ROOMS[fresh].name}」ができてる！ 上のボタンから、見に行こう！`, "smile"];
     if (stored) return ["roku", "まだ箱に入ったままの品物がありマス〜。「もようがえ」で飾りマショウ。"];
     if (!state.done.length) return ["mio", "ここが私たちの船、ORBIT だよ。困りごとを1つ解決するたびに、100コイン。好きな船に育てていこう。", "smile"];
-    if (can) return ["ao", `コインが${coins().toLocaleString("ja-JP")}枚！ 惑星のお店に、とつげきー！`, "smile"];
+    if (can) return ["ao", `コインが${coins().toLocaleString("ja-JP")}枚！ 惑星のお店に、行ってみよう！`, "smile"];
     if (n >= GOODS.length) return ["roku", "お店の品物が、ぜんぶそろいマシタ〜！ 宇宙一ゆかいな船デス。"];
     return n ? ["mio", "ずいぶん{name}らしい船になってきたね。次の任務で、またコインをためよう。", "smile"] : ["mio", "もう1つ困りごとを解決すれば、次の買い物ができるよ。"];
   };
@@ -338,7 +338,7 @@ const Home = (() => {
     <section class="win"><h2 class="win-head">惑星${PLANETS[ci].name}のお店「${s.name}」<span class="tag">${s.items.filter(x => h.own.includes(x.id)).length}/${s.items.length} 購入ずみ</span></h2><canvas class="shop-front" width="320" height="100" data-anim="shop" aria-hidden="true"></canvas><div class="win-body"><div class="talks">${talkRow(params.say || s.talk)}</div>
     <ul class="shelf">${s.items.map(x => { const own = h.own.includes(x.id), locked = x.goal && !chapterDone(ci), short = x.price - have; return `<li class="${own ? "own" : ""} ${locked ? "locked" : ""}">${pic(x.id, x.kind)}<div><h3>${x.name}${x.goal ? `<span class="rare">限定品</span>` : ""}</h3><p>${x.text}</p><small>${KIND[x.kind]}${(x.w || 1) * (x.h || 1) > 1 ? `・${(x.w || 1) * (x.h || 1)}マス` : ""}</small></div>${own ? `<button class="btn sub" data-place="${x.id}">船内で飾る</button>` : locked ? `<button class="btn" disabled>任務をぜんぶ解決すると買える</button>` : `<button class="btn" data-buy="${x.id}" ${short > 0 ? "disabled" : ""}>${short > 0 ? `${yen(x.price)}（あと${short.toLocaleString("ja-JP")}）` : `${yen(x.price)}で買う`}</button>`}</li>`; }).join("")}</ul></div></section></div>`;
   }
-  const THANKS = [["roku", "お買い上げデス〜！ ワタシが、そっと運びマス。……あ、ダイジョーブ、落としてマセン。"], ["mio", "いい買い物だね。どこに飾るか、考えるのも楽しいよ。", "smile"], ["ao", "やったー！ {me}の船に、全速前進で運ぶー！", "smile"]];
+  const THANKS = [["roku", "お買い上げデス〜！ ワタシが、そっと運びマス。……あ、ダイジョーブ、落としてマセン。"], ["mio", "いい買い物だね。どこに飾るか、考えるのも楽しいよ。", "smile"], ["ao", "やった！ {me}の船に、大事に運ぶね！", "smile"]];
 
   function startEdit(id) { edit = { id: null, turn: 0 }; if (id) take(id, ITEMS[id].kind); }
   function take(id, kind) { data(); const h = spot(); if (kind === "paper" || kind === "tile") { h[slotOf(kind)] = id; edit.id = null; save(); } else { edit.id = edit.id === id ? null : id; edit.turn = h.put[id]?.[2] || 0; } }

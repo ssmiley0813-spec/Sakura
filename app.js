@@ -138,7 +138,7 @@ function missionScene(ci, li, onSolve) {
     const order = shuffled(choices.length);
     return { ask: [text, order.map(i => choices[i]), order.indexOf(right)], pick: pick && ((i, root) => pick(order[i], root)),
       ok: i => [answer(choices[order[i]], true), ...ok(order[i], ["mio", `正解は「${choices[right]}」。${why}`, "smile"])],
-      ng: (i, miss) => [answer(choices[order[i]], false), ...ng(order[i], miss), ...(miss > 1 ? [["mio", `いっしょに確かめよう。正解は「${choices[right]}」。${why}`], ["mio", "わかったら、もう一度選んでみな。"]] : [])] };
+      ng: (i, miss) => [answer(choices[order[i]], false), ...ng(order[i], miss), ...(miss > 1 ? [["mio", `いっしょに確かめよう。正解は「${choices[right]}」。${why}`], ["mio", "わかったら、もう一度選んでみて。"]] : [])] };
   };
   const prep = stageQuestions(ci, li, l.slice(2)).flatMap((x, n) => [
     { head: `準備 ${n + 1}/3｜${l[0]}` }, QTALK[key][n],
@@ -150,7 +150,7 @@ function missionScene(ci, li, onSolve) {
     ng: i => [["n", say[i]], any(TALK.wrong), { fig: [ci, li] }]
   });
   return { title: `依頼${li + 1}｜${m.place}`, quit: "惑星にもどる", steps: [{ bg: `job${key}`, lines: [
-    ...(isDone(ci, li) ? [["mio", `「${m.place}」は、もう解決ずみだよ。復習するかい？`, "smile"], { choice: [["はじめから解く", []], ["本番だけ解く", [], "real"]] }] : []),
+    ...(isDone(ci, li) ? [["mio", `「${m.place}」は、もう解決ずみだよ。復習する？`, "smile"], { choice: [["はじめから解く", []], ["本番だけ解く", [], "real"]] }] : []),
     ...m.talk, ["n", m.why], ...prep,
     { mark: "real", do: fx => { fx.step = 3; } }, { head: `本番${stars(m)}｜${m.place}`, fig: [ci, li] }, QTALK[key][3], real
   ] }] };

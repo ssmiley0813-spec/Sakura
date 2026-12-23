@@ -63,7 +63,7 @@
     art(name, t) { person(12, 21, colorOf(Number(name)), t * .5); },
     panel() {
       const v = visit(), who = visitors(), gifts = Home.data().gifts || [];
-      return `<div class="talks">${talkRow(["mio", "今日のお客さんだよ。{name}に会いに、遠くから来てくれたんだ。話しかけてみな。", "smile"])}</div>
+      return `<div class="talks">${talkRow(["mio", "今日のお客さんだよ。{name}に会いに、遠くから来てくれたんだ。話しかけてみよう。", "smile"])}</div>
       <ul class="guest-list">${who.map(ci => `<li>${art(ci, 24, 24, 0, 0)}<div><b>${nameOf(ci)}</b><small>惑星${PLANETS[ci].name}</small></div><button class="btn sub" data-act="talk" data-arg="${ci}">${v.met.includes(ci) ? "もう一度話す" : "話す"}</button></li>`).join("")}</ul>
       <div class="guest-say" aria-live="polite">${told ? `<b>${nameOf(told.ci)}</b><p>${esc(chat(told.ci, told.gift))}</p>${told.gift ? `<button class="btn" data-act="flag" data-arg="${told.ci}">「${PLANETS[told.ci].name}の記念旗」を飾る</button>` : ""}` : ""}</div>
       <p class="note">来るお客さんは、日替わりです。もらった記念旗 ${gifts.length}/${PLANETS.filter(Boolean).length}</p>`;
@@ -97,7 +97,7 @@
   const newStones = () => ({ key: "stones", left: 0, start: 0, turn: "", log: [], strong: g.strong ?? false, over: "" });
   function racePage() {
     const lanes = Array.from({ length: 11 }, (_, k) => k + 2);
-    return game("race", `<div class="talks">${talkRow(!g.pick ? ["roku", "2から12の宇宙船が出走しマス〜。サイコロ2個の和と同じ番号の船が、1マス進みマス。どの船を応援しマスカ？"] : g.win ? (g.win === g.pick ? ["ao", `やったー！ 応援してた${g.win}番が、いっちばん乗りー！`, "smile"] : ["ao", `ああーっ、${g.win}番に先をこされたー！ もう1回！`, "shock"]) : ["ao", `いけー、${g.pick}番！ 全速前進ー！`, "smile"])}</div>
+    return game("race", `<div class="talks">${talkRow(!g.pick ? ["roku", "2から12の宇宙船が出走しマス〜。サイコロ2個の和と同じ番号の船が、1マス進みマス。どの船を応援しマスカ？"] : g.win ? (g.win === g.pick ? ["ao", `やった！ 応援してた${g.win}番が、いちばん乗り！`, "smile"] : ["ao", `ああっ、${g.win}番に先をこされちゃった。もう1回！`, "shock"]) : ["ao", `がんばれ、${g.pick}番！`, "smile"])}</div>
     <div class="race-dice" aria-live="polite">${g.dice ? `${die(g.dice[0])}${die(g.dice[1])}<b>和は ${g.dice[0] + g.dice[1]}</b>` : "<span>先に5マス進んだ船の勝ち</span>"}</div>
     <ol class="race">${lanes.map(n => `<li class="${n === g.pick ? "mine" : ""} ${n === g.win ? "win-lane" : ""}">${!g.pick ? `<button data-act="race-pick" data-arg="${n}" aria-label="${n}番を応援する">${n}</button>` : `<b>${n}</b>`}<div class="track"><i style="left:${g.at[n] / GOAL * 100}%"><img src="${imgSrc("ship-s")}" alt=""></i></div>${g.win ? `<small>${ways(n)}通り</small>` : `<small>${g.at[n]}/${GOAL}</small>`}</li>`).join("")}</ol>
     ${g.win ? `<div class="why"><h3>どうして差がつくの？</h3><p>サイコロ2個の目の出方は、全部で 6×6＝36通り。和が7になるのは (1,6)、(2,5)、(3,4)、(4,3)、(5,2)、(6,1) の6通りで、確率は 6/36＝1/6。和が2になるのは (1,1) の1通りだけ。右の数が、その和になる出方の数です。</p><p>それでも、7がいつも勝つとは限りません。確率は「起こりやすさ」で、1回ごとの結果は決められないからです。</p></div><button class="btn wide" data-act="again">もう一度レースをする</button>` : g.pick ? `<div class="row"><button class="btn" data-act="race-roll" ${g.run ? "disabled" : ""}>サイコロをふる</button><button class="btn sub" data-act="race-run" ${g.run ? "disabled" : ""}>最後まで続けてふる</button></div>` : ""}`);
@@ -106,7 +106,7 @@
   const rate = ([win, all]) => all ? `${all}回中 ${win}回（${Math.round(win / all * 100)}%）` : "まだ0回";
   function boxesPage() {
     const end = g.last >= 0, won = end && g.last === g.star, other = [0, 1, 2].find(k => k !== g.pick && k !== g.shown);
-    const say = end ? (won ? ["ao", "星、みーっけ！ とつげき大成功！", "smile"] : ["ao", `からっぽー！ 星は箱${g.star + 1}だったかー！`, "shock"]) : g.pick < 0 ? ["roku", "星が入っている箱は、1つだけデス〜。まずは1つ、選んでクダサイ。どこに星があるか、ワタシは知ってマス。"] : ["roku", `では、残りの2つから、からっぽの箱${g.shown + 1}を開けマス〜。箱${g.pick + 1}のままにするか、箱${other + 1}に変えるか、選べマス。`];
+    const say = end ? (won ? ["ao", "星、見つけた！ 大成功！", "smile"] : ["ao", `からっぽだ！ 星は箱${g.star + 1}だったのか。`, "shock"]) : g.pick < 0 ? ["roku", "星が入っている箱は、1つだけデス〜。まずは1つ、選んでクダサイ。どこに星があるか、ワタシは知ってマス。"] : ["roku", `では、残りの2つから、からっぽの箱${g.shown + 1}を開けマス〜。箱${g.pick + 1}のままにするか、箱${other + 1}に変えるか、選べマス。`];
     return game("boxes", `<div class="talks">${talkRow(say)}</div><div class="boxes">${[0, 1, 2].map(k => { const open = k === g.shown || end; return `<button class="box3 ${open ? "open" : ""} ${k === (end ? g.last : g.pick) ? "mine" : ""}" data-act="box" data-arg="${k}" ${g.pick >= 0 ? "disabled" : ""} aria-label="箱${k + 1}${open ? (k === g.star ? "、星" : "、からっぽ") : ""}"><span>${open ? (k === g.star ? "★" : "") : "？"}</span><b>箱${k + 1}</b></button>`; }).join("")}</div>
     ${g.pick >= 0 && !end ? `<div class="row"><button class="btn sub" data-act="box-end" data-arg="stay">箱${g.pick + 1}のまま</button><button class="btn sub" data-act="box-end" data-arg="swap">箱${other + 1}に変える</button></div>` : end ? `<button class="btn wide" data-act="again">もう一度遊ぶ</button>` : ""}
     <h3>これまでの結果</h3><ul class="tally"><li><b>そのまま</b>${rate(g.tally.stay)}</li><li><b>変える</b>${rate(g.tally.swap)}</li></ul>
@@ -115,7 +115,7 @@
   }
   function stonesPage() {
     const mine = g.turn === "me", rest = g.left % 4;
-    const say = !g.start ? ["roku", "1回に取れるのは、1個から3個までデス〜。最後の1個を取ったほうが勝ち。石の数を見て、先か後かを選んでクダサイ。"] : g.over === "me" ? ["roku", "ま、負けマシタ〜！ {name}、おみごとデス。", "shock"] : g.over ? ["roku", "ワタシの勝ちデス〜。最後の1個、いただきマシタ。"] : mine ? ["mio", `あと${g.left}個。ロクに何個残せばいいか、考えてみな。`] : ["roku", "ムムム、考え中デス〜。"];
+    const say = !g.start ? ["roku", "1回に取れるのは、1個から3個までデス〜。最後の1個を取ったほうが勝ち。石の数を見て、先か後かを選んでクダサイ。"] : g.over === "me" ? ["roku", "ま、負けマシタ〜！ {name}、おみごとデス。", "shock"] : g.over ? ["roku", "ワタシの勝ちデス〜。最後の1個、いただきマシタ。"] : mine ? ["mio", `あと${g.left}個。ロクに何個残せばいいか、考えてみよう。`] : ["roku", "ムムム、考え中デス〜。"];
     return game("stones", `<div class="talks">${talkRow(say)}</div><div class="stones" role="img" aria-label="星石 残り${g.left || g.next}個">${Array.from({ length: g.start || g.next }, (_, k) => `<i class="${g.start && k >= g.left ? "gone" : ""}"></i>`).join("")}</div>
     <p class="stone-count" aria-live="polite"><b>残り ${g.start ? g.left : g.next}個</b>${g.log.length ? `　${g.log.slice(-2).join("、")}` : ""}</p>
     ${!g.start ? `<div class="row strength" role="group" aria-label="ロクの強さ">${[[false, "のんびりロク"], [true, "本気のロク"]].map(([v, l]) => `<button class="btn ${g.strong === v ? "" : "sub"}" data-act="strong" data-arg="${v ? 1 : ""}" aria-pressed="${g.strong === v}">${l}</button>`).join("")}</div><div class="row"><button class="btn sub" data-act="stone-start" data-arg="me">先に取る</button><button class="btn sub" data-act="stone-start" data-arg="roku">ロクに先をゆずる</button></div>`
@@ -128,7 +128,7 @@
   const again = { race: newRace, boxes: newBoxes, stones: () => ({ ...newStones(), next: 13 + roll(9) }) };
   Home.addRoom({
     name: "遊戯室", course: 1, fixed: [[1, 0], [3, 0], [5, 0]], shut: { L: [], R: [1, 2, 3, 4, 5] },
-    promise: ["ao", "ここ、ゲームの部屋になるんだって！ 確率のゲームで、ロクに勝つぞー！", "smile"],
+    promise: ["ao", "ここ、ゲームの部屋になるんだって！ 確率のゲームで、ロクと勝負だ！", "smile"],
     back(t) { for (let n = 0; n < 16; n++) { const a = .5 + n * .4, z = 43 - Math.abs(Math.sin(a * 1.9)) * 4, [x, y] = P(a, 0, z); R(INK, x - 1, y - 1, 5, 4); R((n + Math.floor(t * 2)) % 3 ? ["#ffd36d", "#ff8fa8", "#6de2ff"][n % 3] : "#fff", x, y, 3, 2); } },
     solids: t => Object.values(GAMES).map((q, n) => ({ a: [1 + n * 2, 0, 2 + n * 2, 1], f: () => { const k = kit(1 + n * 2, 0, 0); k.box(.1, .1, .9, .6, 0, 34, q.color); k.box(.1, .55, .9, .85, 0, 13, shade(q.color, .85), "#3a3054"); k.face(.6, .18, 16, .82, 29, INK); k.face(.6, .24, 17, .76, 28, "#14234a"); const w = Math.floor(t * 3 + n) % 4; k.face(.6, .3 + w * .1, 19, .4 + w * .1, 23, "#8ff4ff"); k.face(.6, .5, 24, .62, 26, "#ffd36d"); k.face(.6, .18, 30, .82, 33, "#fff6d6"); k.dot(.35, .7, 14, 1, "#ff5d6c"); k.dot(.6, .7, 14, 1, "#ffd36d"); } })),
     panel: () => `<div class="talks">${talkRow(["roku", "遊戯室へヨウコソ〜！ コインはいりマセン。何回でも遊べマス。"])}</div><ul class="game-list">${Object.entries(GAMES).map(([k, q]) => `<li><button data-act="play" data-arg="${k}" style="--c:${q.color}"><b>${q.name}</b><small>${q.text}</small></button></li>`).join("")}</ul>`,
@@ -180,7 +180,7 @@
     art(name, t) { const [s, f] = name.split(","); R("#d9f1e4", 0, 0, 48, 48); R("#c8683a", 15, 38, 18, 8); R("#e0885a", 13, 36, 22, 3); if (s !== "") plant(23, 36, Number(s), Number(f), t); },
     panel() {
       const h = Home.data(), list = pots(), p = list[bed], have = Home.coins(), left = p && PLANTS[p.s].days - age(p);
-      return `<div class="talks">${talkRow(list.some(q => q && ripe(q)) ? ["ao", "育ってる育ってる！ すごーい、とつげきして見てくる！", "smile"] : list.some(Boolean) ? ["mio", "あわてなくていいよ。明日になれば、また少し育ってる。"] : ["roku", "鉢が6つありマス〜。種を植えたら、あとは日がたつのを待つだけデス。"])}</div>
+      return `<div class="talks">${talkRow(list.some(q => q && ripe(q)) ? ["ao", "育ってる！ すごいね、近くで見てくるよ。", "smile"] : list.some(Boolean) ? ["mio", "あわてなくていいよ。明日になれば、また少し育ってる。"] : ["roku", "鉢が6つありマス〜。種を植えたら、あとは日がたつのを待つだけデス。"])}</div>
       <ul class="pots">${list.map((q, n) => `<li><button data-act="bed" data-arg="${n}" class="${n === bed ? "active" : ""}" aria-pressed="${n === bed}">${art(q ? `${q.s},${growth(q)}` : ",0", 48, 48, 0, 0)}<small>${!q ? "空き" : ripe(q) ? "そだった！" : `あと${PLANTS[q.s].days - age(q)}日`}</small></button></li>`).join("")}</ul>
       ${p ? `<div class="bed"><h3>${bed + 1}番の鉢：${PLANTS[p.s].name}</h3><p>${PLANTS[p.s].text}</p>${ripe(p) ? `<button class="btn wide" data-act="harvest">鉢ごと船内に飾れるようにする</button>` : `<p class="note">植えてから${age(p)}日。あと${left}日で育ちます。</p>`}</div>`
         : `<div class="bed"><h3>${bed + 1}番の鉢に植える種</h3><ul class="seeds">${PLANTS.map((q, s) => `<li>${art(`${s},1`, 48, 48, 0, 0)}<div><b>${q.name}</b><p>${q.text}</p><small>${q.days}日で育つ${h.grown?.includes(s) ? "・育てたことがある" : ""}</small></div><button class="btn" data-act="sow" data-arg="${s}" ${have < q.price ? "disabled" : ""}>${Home.yen(q.price)}</button></li>`).join("")}</ul></div>`}
@@ -212,7 +212,7 @@
     solids: t => [{ a: [2, 0, 5, 1], f: () => { prism(2.05, .1, 4.95, .7, 0, 11, "#d9cfe8", "#3a3054"); for (let n = 0; n < 12; n++) { const [x, y] = P(2.25 + n * .22, .4, 11); R(["#ffd36d", "#71edb5", "#ff7d8e"][(n + Math.floor(t * 3)) % 3], x, y, 2, 1); } const [x, y] = P(4.5, .4, 11); R(INK, x - 1, y - 9, 2, 9); for (let q = 0; q < 6; q++) line(q < 2 ? "#fff" : "#cbbfdc", x - 8 + q, y - 16 + q, x + 4 + q * .4, y - 9 + q * .3 - 6 + q, 2); disc(x + 3, y - 17, 2, Math.floor(t * 2) % 2 ? "#ff7d8e" : "#ffe27a"); } }],
     panel() {
       const d = daily(), [ci, li] = d.key.split("-").map(Number), [text, choices, right, why] = questionOf(d.key), pick = pickBy(today() + 99), order = choices.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = pick(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
-      return `<div class="talks">${talkRow(d.ok ? ["roku", "今日の通信は、ばっちり解読デス〜！ 明日もお待ちしてマス。"] : missed.length ? ["mio", "おしいね。下の考え方を読んで、もう一度選んでみな。"] : ["roku", `惑星${PLANETS[ci].name}から、通信が届きマシタ〜。今日の1問デス。`])}</div>
+      return `<div class="talks">${talkRow(d.ok ? ["roku", "今日の通信は、ばっちり解読デス〜！ 明日もお待ちしてマス。"] : missed.length ? ["mio", "おしいね。下の考え方を読んで、もう一度選んでみよう。"] : ["roku", `惑星${PLANETS[ci].name}から、通信が届きマシタ〜。今日の1問デス。`])}</div>
       <p class="daily-from">${COURSES[courseOf(ci)].name}「${chapters[ci].title}」｜${chapters[ci].lessons[li][0]}</p><p class="daily-q">${rich(text)}</p>
       <div class="daily-a">${order.map(i => `<button class="answer ${d.ok && i === right ? "correct" : missed.includes(i) ? "wrong" : ""}" data-act="answer" data-arg="${i}" ${d.ok || missed.includes(i) ? "disabled" : ""}>${rich(choices[i])}</button>`).join("")}</div>
       ${d.ok || missed.length ? `<div class="why" role="status"><h3>${d.ok ? "正解！" : "考え方"}</h3><p>${rich(why)}</p></div>` : ""}
