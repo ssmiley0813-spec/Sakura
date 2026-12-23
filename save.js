@@ -54,6 +54,7 @@ const Save = (() => {
     // コードで運ぶ項目(上のほかに、形を確かめて足すもの)。course=選んでいる科目 0〜3、at=科目ごとの現在地 { 科目: 惑星の番号 }
     if ([0, 1, 2, 3].includes(r.course)) s.course = r.course; else delete s.course;
     if (isObj(r.at)) s.at = Object.fromEntries(Object.entries(r.at).filter(([k, v]) => /^[0-3]$/.test(k) && Number.isInteger(v) && v >= 0 && v < 16)); else delete s.at;
+    s.read = list(r.read).filter(isLesson); // データベースで読んだ項目(columns.js)
     return s;
   }
   const fresh = () => ({ done: [], xp: 0, log: [], scenes: [], story: 3 });
