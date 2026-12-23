@@ -171,7 +171,7 @@ Formula.add(String.raw`
 式: $a^{2}-2ab+b^{2}=(a-b)^{2}$
 意味: 展開の公式を、右から左へ使う。2乗の引き算は、和と差の積になる。
 例: $x^{2}-81=x^{2}-9^{2}=(x+9)(x-9)$
-例: $x^{2}+12x+36=(x+6)^{2}$
+例: $x^{2}+16x+64=(x+8)^{2}$
 注意: $a^{2}-b^{2}$ は $(a-b)^{2}$ ではない。
 
 # facsum 因数分解の公式(2) 足してかけて
@@ -207,6 +207,16 @@ Formula.add(String.raw`
 意味: √ の中が「2乗の数×残り」に分けられたら、2乗の分だけ外に出せる。
 例: $\sqrt{45}=\sqrt{9×5}=3\sqrt{5}$
 注意: 足し算はできない。$\sqrt{9}+\sqrt{16}=7$ だが、$\sqrt{9+16}=5$。
+
+# rdenom 分母の有理化
+使う: 分母にある √ を、なくしたいとき
+式: $\frac{b}{\sqrt{a}}=\frac{b\sqrt{a}}{a}$
+式: $\frac{1}{\sqrt{a}+\sqrt{b}}=\frac{\sqrt{a}-\sqrt{b}}{a-b}$
+条件: $a>0$、$b>0$。下の式は $a≠b$
+意味: 分母と分子に、同じ数をかける。値は変わらない。分母が √ の足し算なら、真ん中の符号を変えたものをかける。
+例: $\frac{10}{\sqrt{5}}=\frac{10×\sqrt{5}}{\sqrt{5}×\sqrt{5}}=\frac{10\sqrt{5}}{5}=2\sqrt{5}$
+例: $\frac{4}{\sqrt{7}+\sqrt{3}}=\frac{4(\sqrt{7}-\sqrt{3})}{7-3}=\sqrt{7}-\sqrt{3}$
+注意: 分母だけにかけると、値が変わってしまう。かならず分子にもかける。
 
 # ration 有理数と無理数
 使う: 分数で表せる数か、どうかを見分けるとき
@@ -259,7 +269,7 @@ Formula.add(String.raw`
 @ 0-0 deg like const j-pow ← 1 2 3 1
 @ 0-1 polyadd expand1 expand2 j-dist j-minus ← 1 1 3 2
 @ 0-2 facsq facsum tasuki common ← 1 2 3 2
-@ 0-3 root rootcalc ration abs ← 2 3 4 2
+@ 0-3 root rootcalc ration abs rdenom ← 2 3 4 2
 @ 0-4 ineqword ineqsolve ineqprop ineqsign j-eq ← 1 2 4 1
 
 == 1
