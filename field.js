@@ -62,7 +62,7 @@ const Field = (() => {
     else if (kind === "cactus") { R("#3f8f5e", x - 1, y - 11, 4, 12); R("#5bb87a", x - 1, y - 11, 1, 12); R("#3f8f5e", x - 5, y - 8, 4, 2); R("#3f8f5e", x - 5, y - 11, 2, 4); R("#3f8f5e", x + 3, y - 5, 4, 2); R("#3f8f5e", x + 5, y - 8, 2, 4); }
     else { box(x, y, 5, 6, "#a7adc4"); R("#ffd36d", x - 1, y - 9, 3, 3); }
   }
-  const FOLK = { ao: ["#2f3a78", "#ff8a3d", "#27406f"], mio: ["#f08a3c", "#4b9a86", "#5a4638"], roku: null };
+  const FOLK = { ao: ["#2f3a78", "#ff8a3d", "#27406f"], mio: ["#9c2140", "#ff8a3d", "#d8621c"], roku: null };
   function person(x, y, who, t, pal, flip) {
     const b = Math.floor(t * 6) % 2; y -= b; R("#00000033", x - 3, y + b, 7, 1);
     if (who === "roku") { R("#2b2140", x - 4, y - 11, 9, 11); R("#c9d6e6", x - 3, y - 10, 7, 9); R("#27406f", x - 2, y - 8, 5, 3); R("#71edb5", x - 1, y - 7, 1, 1); R("#71edb5", x + 1, y - 7, 1, 1); R("#ffd36d", x, y - 13, 1, 2); return; }
