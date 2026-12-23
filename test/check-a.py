@@ -33,6 +33,10 @@ def equalities(t, at):
     for m in re.findall(r"\$([^$]*)\$", t):
         for part in re.split(r"[、：]| より |→", m):
             v = [q for q in part.split("=") if q.strip()]
+            if part == "1+1=10" and at.startswith("7-2"): test(bin(1 + 1) == "0b10", at); continue  # 二進法
+            if at.startswith("7-") and re.search(r"[×+]$", part): continue  # 「437=323×（商）」のような形の説明
+            d = re.fullmatch(r"(\d+)÷(\d+)=(\d+)", part)
+            if d and at.startswith("7-2"): test(int(d[1]) // int(d[2]) == int(d[3]), f"{at}: {part}"); continue  # 商と余り
             if len(v) < 2: continue
             v = [q for q in v if re.search(r"\d", q) and not re.search(r"[A-BD-OQ-Za-zα-ω∩_\\ぁ-んァ-ヶ一-龠≦<>~]|(?<!\d)[CP]|[CP](?!\d)", q)]
             for q in v[1:]:
@@ -51,6 +55,7 @@ for key, M in D.items():
             final = (P.get(level) or [{"kind": P.get("kind"), "ans": P.get("ans")}])
             got = [fills(s) for s in final if "fill" in s] + [[s["ans"]] for s in final if s.get("ans") and s.get("kind") not in ("rel", "calc", "factor")]
             last[level] = got[-1] if got else None
+        if key[0] == "7": continue  # 惑星7は書き方(素因数の形、1けたずつの空らん、座標)が段階でちがうので、下で1問ずつ確かめる
         if last["steps"] and last["write"] and "pick" not in P["steps"][-1]: test(set(last["steps"]) & set(last["write"]) or any(set(last["write"]) >= set(x) for x in [last["steps"]]), f"{at}: 段階で答えがちがう {last}")
         if last["build"] and last["write"]: test(set(last["build"]) <= set(last["write"]) or set(last["write"]) <= set(last["build"]), f"{at}: 段階で答えがちがう {last}")
 
@@ -140,5 +145,23 @@ for k, F in enumerate([D["6-4"]["demo"]] + D["6-4"]["set"]):
     for s in F["fig"]["add"]:
         for i, j, v in s.get("put", []): rows[i][j] = v
     cols = list(zip(*rows))[1:]; test(sum(Fr(c[1]) for c in cols) == 1 and all(Fr(c[0]) * Fr(c[1]) == Fr(c[2]) for c in cols), f"6-4 {k} の表")
+
+# 数学と人間の活動。総当たりで求める
+divs = lambda v: [d for d in range(1, v + 1) if v % d == 0]; gcd = lambda a, b: max(set(divs(a)) & set(divs(b))); lcm = lambda a, b: next(v for v in range(1, a * b + 1) if v % a == 0 and v % b == 0)
+answer("7-0", 1, next(v for v in range(10) if (520 + v) % 9 == 0)); test(sum((520 + v) % 9 == 0 for v in range(10)) == 1, "7-0 1 の答えが1つ"); test(sp.factorint(126) == {2: 1, 3: 2, 7: 1}, "7-0 例題"); test(sp.factorint(84) == {2: 2, 3: 1, 7: 1}, "7-0 2"); answer("7-0", 2, "2²×3×7")
+answer("7-0", 3, len(divs(48))); answer("7-0", 4, gcd(36, 60)); answer("7-0", 5, lcm(18, 24)); answer("7-0", 6, next(v for v in range(1, 99) if math.isqrt(150 * v) ** 2 == 150 * v)); answer("7-0", "real", lcm(12, 18))
+answer("7-1", 1, list(divmod(100, 7))); test(gcd(119, 51) == 17, "7-1 例題"); answer("7-1", 2, gcd(135, 60)); answer("7-1", 3, gcd(253, 161)); answer("7-1", "real", gcd(323, 437)); test((323 // 19, 437 // 19) == (17, 23), "7-1 本番")
+box = lambda f: {(a, b) for a in range(-60, 61) for b in range(-60, 61) if f(a, b)}; line_ = lambda f: {f(k) for k in range(-99, 99) if max(map(abs, f(k))) <= 60}
+test(box(lambda x, y: 4 * x == 7 * y) == line_(lambda k: (7 * k, 4 * k)), "7-1 4"); answer("7-1", 4, [4]); test(box(lambda x, y: 5 * x - 3 * y == 1) == line_(lambda k: (3 * k + 2, 5 * k + 3)), "7-1 5"); answer("7-1", 5, [3, 5])
+test(int("1110", 2) == 14, "7-2 例題"); answer("7-2", 1, int("10101", 2)); answer("7-2", 4, int("212", 3)); test(int("1011", 2) == 11 and int("110", 2) == 6, "7-2 5")
+def bits(k, v): # 1けたずつの空らんは、つなげて読む
+    P = D["7-2"]["real"] if k == "real" else D["7-2"]["set"][k - 1]
+    for level in ("steps", "build", "write"): s = P[level][-1]; got = s["pick"][0].strip("$") if "pick" in s else "".join(fills(s)); test(int(got, 2) == v and got == bin(v)[2:], f"7-2 {k} {level}: {got}")
+bits(2, 20); bits(3, 45); bits(5, 17); bits("real", 22)
+rem = [v for v in fills(D["7-2"]["set"][2]["build"][0]) + fills(D["7-2"]["set"][2]["build"][1])]; test(rem == ["1", "0", "1", "1", "0", "1"], "7-2 3 の余り")
+def pt(k, want):
+    P = D["7-3"]["set"][k - 1]; test(P["write"][0]["ans"].strip("()").split(",") == [str(v) for v in want], f"7-3 {k}"); test(fills(P["build"][0]) == [str(v) for v in want], f"7-3 {k} build")
+M = lambda v, i: [-q if j == i else q for j, q in enumerate(v)]
+pt(1, M((4, 3), 1)); pt(3, (3, 5, 4)); pt(4, M((5, 2, 4), 1)); norm = lambda *v: sp.sqrt(sum(q * q for q in v)); test(norm(6, 8) == 10, "7-3 例題"); answer("7-3", 2, "2√5"); test(norm(2, 4) == 2 * sp.sqrt(5), "7-3 2"); answer("7-3", 5, norm(2, 4, 4)); answer("7-3", "real", norm(2, 3, 6))
 
 print(f"数学A: 確かめた数 {n}、合わないもの {len(bad)}"); [print(" ", m) for m in bad[:60]]; sys.exit(bool(bad))
