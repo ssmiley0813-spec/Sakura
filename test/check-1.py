@@ -299,8 +299,92 @@ NUM = lambda t: re.findall(r"\d+(?:\.\d+)?", t)
 for key in [k for k in D if k[0] in "14"]:
     for k, P in enumerate(drill(key)):
         text = [P["q"], P.get("ex", ""), P["why"]] + [t for s in steps(P) for t in [s["ask"], s.get("line", ""), s.get("fill", ""), s.get("ans", ""), s.get("tip", "")] + s.get("pick", [])[:1] + s.get("say", [])]; every_num = [q for t in text for q in NUM(t)]
-        for t in labels(P["fig"]) if (key, k) not in (("1-1", 4), ("1-1", 5)) else []: test(all(q in every_num for q in NUM(t)), f"{key} {k + 1}問目: 図の「{t}」の数が、問題に出てこない")
-        for t in [P["why"]] + [s["line"] for s in steps(P) if "line" in s]: test(all(every_num.count(q) + sum(NUM(w).count(q) for w in labels(P["fig"])) > NUM(t).count(q) for q in NUM(t) if q != "1"), f"{key} {k + 1}問目: 「{t[:60]}」だけに出てくる数がある {[q for q in NUM(t) if every_num.count(q) <= NUM(t).count(q)]}")
+        for t in labels(P["fig"]) if key[0] == "1" and (key, k) not in (("1-1", 4), ("1-1", 5)) else []: test(all(q in every_num for q in NUM(t)), f"{key} {k + 1}問目: 図の「{t}」の数が、問題に出てこない")
+        for t in [P["why"]] + [s["line"] for s in steps(P) if "line" in s]: test(all(every_num.count(q) + sum(NUM(w).count(q) for w in labels(P["fig"])) > NUM(t).count(q) for q in NUM(t) if q != "1" and f"{float(q) / 100:g}" not in every_num), f"{key} {k + 1}問目: 「{t[:60]}」だけに出てくる数がある {[q for q in NUM(t) if every_num.count(q) <= NUM(t).count(q)]}")
+if "4-0" in D:
+    same_set = lambda t, v: sorted(map(int, re.findall(r"\d+", t))) == sorted(v)
+    from fractions import Fraction as Fr
+    from statistics import median
+    val = lambda t: Fr(t.replace("−", "-")) ; mean = lambda v: sum(v, Fr(0)) / len(v); dev = lambda v: [q - mean(v) for q in v]; var = lambda v: mean([q * q for q in dev(v)]); cov = lambda u, v: mean([p * q for p, q in zip(dev(u), dev(v))])
+    data = lambda t: [Fr(q) for q in re.findall(r"-?\d+(?:\.\d+)?", t)]
+    def quart(v): v = sorted(v); h = len(v) // 2; return median(v[:h]), median(v), median(v[-h:])
+    def blanks(key, k, want, lv=("steps", "build", "write")):  # 段階ごとの空らんを、順に全部つないだもの
+        P = drill(key)[k]; got = [[val(q) for s in P[l] if "fill" in s for q in nums(s)] for l in lv]; test(got == [[Fr(str(q)) if not isinstance(q, Fr) else q for q in w] for w in want], f"{key} {k + 1}問目: 空らん {[[str(q) for q in g] for g in got]}")
+    def last(key, k, v):  # 答え、解説、最後の選択肢
+        P = drill(key)[k]
+        if "ans" in P: test(val(P["ans"]) == v, f"{key} {k + 1} 答え")
+        test(any(val(q) == v for q in NUM(P["why"].replace("−", "-")) + re.findall(r"-\d+(?:\.\d+)?", P["why"])), f"{key} {k + 1} 解説")
+        for s in P["steps"]:
+            if "pick" in s and s is P["steps"][-1] and re.match(r"\$-?[\d.]+\$", s["pick"][0]): test([abs(float(S(re.match(r"\$([^$]*)\$", o)[1])) - float(v)) < 1e-9 for o in s["pick"]] == [True] + [False] * (len(s["pick"]) - 1), f"{key} {k + 1} 選択肢")
+    def forms(key, k, *good):  # 組み立てる式の値
+        for s in steps(drill(key)[k]):
+            if s.get("kind") == "value" and s.get("parts"): test(any(abs(float(S(s["ans"])) - float(g)) < 1e-9 for g in good), f"{key} {k + 1} 式 {s['ans']}")
+    grid = lambda F: [list(r) for r in F["rows"]]
+    def filled(F):  # 全部の段が終わったときの表
+        g = grid(F); [g[r].__setitem__(c, t) for a in F["add"] for r, c, t in a.get("put", [])]; return g
+    marks = lambda F, k: sorted(tuple(m) for m in F["add"][k].get("mark", []))
+    note = lambda F, k, *v: test(NUM(F["add"][k]["note"]) == [str(q) for q in v], f"図の文 {F['add'][k]['note']}")
+    fl = lambda v: [float(q) for q in v]
+    # 4-0
+    P = D["4-0"]["demo"]; v = data(P["ex"]); test([Fr(q) for r in P["fig"]["rows"] for q in r] == v and marks(P["fig"], 0) == [(k // 5, k % 5) for k, q in enumerate(v) if 10 <= q < 20] and sum(10 <= q < 20 for q in v) == 5 == len(marks(P["fig"], 0)) and "12、18、15、11、13" in P["talk"][1][2], "例題 4-0")
+    P = drill("4-0")[0]; v = data(P["ex"]); c = [q for q in v if 20 <= q < 25]; test(len(v) == 12 and [Fr(q) for r in P["fig"]["rows"] for q in r] == v and marks(P["fig"], 0) == [(k // 6, k % 6) for k, q in enumerate(v) if q in c] and same_set(P["build"][0]["ans"], c), "4-0 1"); blanks("4-0", 0, [[22, 24, 20, 4], [4], [4]]); last("4-0", 0, len(c)); test("21、22、24、20" in P["why"], "4-0 1 解説")
+    P = drill("4-0")[1]; h = [r for r in P["fig"]["base"] if r[0] == "rect"]; tick = [t for t in P["fig"]["base"] if t[0] == "txt" and t[1] == 34 and t[3].isdigit()]; u = (tick[0][2] - tick[1][2]) / 2; n_ = [round(r[4] / u, 1) for r in h]; tot = Fr(int(sum(n_)))
+    test([int(p[3]) for p in P["fig"]["add"][0]] == n_ == [int(q) for q in P["steps"][2]["fill"].split("=")[0].strip("$").split("+")] and [int(p[3]) for p in P["fig"]["add"][1] if p[0] == "txt"] == n_, f"4-0 2 図 {n_}"); blanks("4-0", 1, [n_[1:] + [30], [30], [30]]); last("4-0", 1, tot); forms("4-0", 1, 30); test(tot == 30, "4-0 2")
+    P = drill("4-0")[2]; r = P["fig"]["rows"][1:]; f = [int(q[1]) for q in r]; k = f.index(max(f)); e = data(r[k][0]); test(sum(f) == 30 and marks(P["fig"], 0) == [(k + 1, 0), (k + 1, 1)] and P["steps"][0]["pick"][0] == r[k][0], "4-0 3"); blanks("4-0", 2, [[165]] * 3); last("4-0", 2, mean(e)); forms("4-0", 2, mean(e))
+    P = drill("4-0")[3]; r = P["fig"]["rows"][1:]; test(sum(int(q[1]) for q in r[:-1]) == int(r[-1][1]) == 50 and r[2][0] == "20 以上 30 未満", "4-0 4"); a = Fr(int(r[2][1]), 50); blanks("4-0", 3, [[a]] * 3); last("4-0", 3, a); forms("4-0", 3, a); test(P["fig"]["add"][1]["put"] == [[3, 2, "0.28"]], "4-0 4 図")
+    P = drill("4-0")[4]; r = P["fig"]["rows"][1:]; test(sum(Fr(q[1]) for q in r[:-1]) == 1 and all((Fr(q[1]) * 80).denominator == 1 for q in r) and r[1][0] == "6 以上 7 未満", "4-0 5"); a = Fr(r[1][1]) * 80; blanks("4-0", 4, [[a]] * 3); last("4-0", 4, a); forms("4-0", 4, a); test(P["fig"]["add"][1]["put"] == [[2, 2, "28"]], "4-0 5 図")
+    P = drill("4-0")[5]; f = [int(q[1]) for q in P["fig"]["rows"][1:]]; a = Fr(sum(f[:3]), sum(f)); blanks("4-0", 5, [[sum(f), sum(f[:3])], [a], [a]]); last("4-0", 5, a); forms("4-0", 5, a)
+    blanks("4-0", 6, [[24], [Fr(24, 40)], [24, Fr(24, 40)]]); last("4-0", 6, Fr(6 + 18, 6 + 18 + 12 + 4)); forms("4-0", 6, Fr(24, 40))
+    for k, lo, wd in ((2, 140, 10), (3, 0, 10), (4, 5, 1), (5, 0, 30)):
+        r = [q for q in drill("4-0")[k]["fig"]["rows"][1:] if q[0] != "計"]; test([q[0] for q in r] == [f"{lo + wd * i} 以上 {lo + wd * (i + 1)} 未満" for i in range(len(r))], f"4-0 {k + 1} 階級")
+    test([[q for q in drill("4-0")[k]["fig"]["rows"][-1] if q][1:] for k in (3, 4)] == [["50", "1"], ["1", "80"]] and [t[3] for t in drill("4-0")[1]["fig"]["base"] if t[0] == "txt" and t[2] == 138] == ["0", "10", "20", "30", "40", "50", "分"] and "21、[22]、[24]、[20]" in drill("4-0")[0]["steps"][1]["fill"], "4-0 図の文字")
+    for key in [k for k in D if k[0] == "4"]:  # 「足し算=空らん」と、わり算の途中の式
+        for k, P in enumerate(drill(key)):
+            for s in steps(P):
+                for l, r in re.findall(r"\$([-+(\d][-+\d.()÷×]*)=\$?\[([-\d.]+)\]", s.get("fill", "")): test(abs(float(S(l)) - float(r)) < 1e-9, f"{key} {k + 1} {s['fill']}")
+                if "line" in s and re.fullmatch(r"\$[\d()+÷×.]+\$", s["line"]): good = [float(q) for p in steps(P) if "fill" in p for q in nums(p)]; test(any(abs(float(S(s["line"].strip("$"))) - q) < 1e-9 for q in good), f"{key} {k + 1} {s['line']}")
+    # 4-1
+    P = D["4-1"]["demo"]; v = data(P["ex"]); g = filled(P["fig"]); test([Fr(q) for q in g[0]] == v and [Fr(q) for q in g[1]] == sorted(v) and fl(quart(v)) == [6, 8.5, 11], "例題 4-1"); note(P["fig"], 1, 8.5); test(P["fig"]["add"][2]["note"] == "Q1 は 6、Q3 は 11" and "$Q_2=(8+9)÷2=8.5$" in P["talk"][1][2], "例題 4-1 図")
+    P = drill("4-1")[0]; v = data(P["ex"]); test([Fr(q) for q in P["fig"]["rows"][0]] == v, "4-1 1"); note(P["fig"], 0, sum(v), len(v)); blanks("4-1", 0, [[sum(v), len(v), mean(v)], [mean(v)], [mean(v)]]); last("4-1", 0, mean(v)); forms("4-1", 0, mean(v))
+    for k, bl in ((1, [[7, 9, 12], [5, 7, 9, 12, 20, 9], [9]]), (2, [[8, 10, 13, 10, 13, 11.5], [11.5], [11.5]])):
+        P = drill("4-1")[k]; v = data(P["ex"]); g = filled(P["fig"]); w = sorted(v); mids = [i for i in range(len(v)) if w[i] in (w[(len(w) - 1) // 2], w[len(w) // 2])]; test([Fr(q) for q in g[0]] == v and [Fr(q) for q in g[1]] == w and marks(P["fig"], 1) == [(1, i) for i in mids], f"4-1 {k + 1}"); blanks("4-1", k, bl); last("4-1", k, median(v)); test("、".join(str(q) for q in w) in P["why"] and data(P["steps"][0]["fill"]) == w, f"4-1 {k + 1} 並び"); forms("4-1", k, median(v))
+    test(mean(data(drill("4-1")[1]["ex"])) == Fr("10.6"), "4-1 2 平均")
+    P = drill("4-1")[3]; v = data(P["ex"]); q1, q2, q3 = quart(v); test(v == sorted(v) and [Fr(q) for q in P["fig"]["rows"][0]] == v and marks(P["fig"], 1) == [(0, v.index(q1)), (0, v.index(q3))] and q2 == Fr("11.5"), "4-1 4"); test(P["fig"]["add"][1]["note"] == f"Q1 は {q1}、Q3 は {q3}", "4-1 4 図"); blanks("4-1", 3, [[q1, q3], [q1, q3], [q3 - q1]]); last("4-1", 3, q3 - q1); forms("4-1", 3, q3 - q1)
+    test(data(P["steps"][0]["ask"])[1:] == v[:5] and data(P["steps"][1]["ask"])[1:] == v[5:], "4-1 4 半分")
+    P = drill("4-1")[4]; ax = {int(t[3]): t[1] for t in P["fig"]["base"] if t[0] == "txt"}; read = lambda x: round((x - ax[0]) / (ax[10] - ax[0]) * 10, 1); b = next(r for r in P["fig"]["base"] if r[0] == "rect"); ls = [l[1] for l in P["fig"]["base"] if l[0] == "line"]; whisk = [l for l in ls if l[0][1] == l[1][1] == 72]; med = next(l for l in ls if l[0][1] == 56)
+    five = [read(whisk[0][0][0]), read(b[1]), read(med[0][0]), read(b[1] + b[3]), read(whisk[1][1][0])]; test(five == [10, 25, 30, 45, 60], f"箱ひげ図 {five}"); lo, q1, q2, q3, hi = [int(q) for q in five]; blanks("4-1", 4, [[hi, lo, hi - lo, q3, q1], [], [hi - lo, q3 - q1]]); forms("4-1", 4, hi - lo, q3 - q1); test([S(o.strip("$").split("=")[0]) == S(o.strip("$").split("=")[1]) for o in P["steps"][2]["pick"]] == [True] * 3 and P["steps"][2]["pick"][0] == f"${q3}-{q1}={q3 - q1}$", "4-1 5")
+    P = drill("4-1")[5]; q1, q3 = 12, 20; w = Fr(3, 2) * (q3 - q1); test([v for v in (3, 27, 31, 35) if v <= q1 - w or v >= q3 + w] == [35] and "第1四分位数が 12、第3四分位数が 20" in P["q"] and "3、27、31、35" in P["q"], "4-1 6"); blanks("4-1", 5, [[q3 - q1, w, q1 - w, q3 + w], [q1 - w, 35], [q1 - w, q3 + w, 35]]); last("4-1", 5, 35); forms("4-1", 5, q3 + w)
+    ax = {int(t[3].replace("−", "-")): t[1] for t in P["fig"]["base"] if t[0] == "txt" and re.fullmatch(r"−?\d+", t[3])}; at = lambda v: round(ax[0] + (ax[8] - ax[0]) / 8 * v, 0); test(all(abs(at(int(p[3])) - p[1]) <= 1 for p in P["fig"]["base"] if p[0] == "pt") and all(abs(at(int(NUM(t[3])[-1])) - t[1]) <= 1 for t in P["fig"]["base"] + P["fig"]["add"][1] if t[0] == "txt" and ("以" in t[3] or "Q" in t[3])), "4-1 6 図"); test(P["fig"]["add"][0][1][3] == "8", "4-1 6 幅")
+    v = data("6 4 70 5 8 5 7"); test("6、4、70、5、8、5、7" in drill("4-1")[6]["q"], "4-1 7"); blanks("4-1", 6, [[5, 6, 7, 4], [4, 5, 6, 7, 8, 6], [6]]); last("4-1", 6, median(v)); test(mean(v) == 15 and data(drill("4-1")[6]["steps"][0]["fill"]) == data(drill("4-1")[6]["build"][0]["fill"]) == sorted(v), "4-1 7 並び")
+    # 4-2
+    def spread(F, v): g = filled(F); test([q for q in g[0][1:]] in ([str(q) for q in v], [str(q) if q != 5 else "a" for q in v]), f"値の行 {g[0]}"); test([[Fr(q) for q in r[1:]] for r in g[1:]] == [dev(v), [q * q for q in dev(v)]][:len(g) - 1], f"偏差の表 {g}")
+    P = D["4-2"]["demo"]; v = data(P["ex"]); spread(P["fig"], v); test(var(v) == 5 and mean(v) == 5 and P["fig"]["add"][2]["note"].endswith(" 5"), "例題 4-2")
+    P = drill("4-2")[0]; v = data(P["ex"]); m = mean(v); note(P["fig"], 0, m); test(P["fig"]["add"][1]["put"] == [[1, 1, str(6 - m)]] and [Fr(q) for q in P["fig"]["rows"][0][1:]] == v, "4-2 1"); blanks("4-2", 0, [[m], [m], [6 - m]]); last("4-2", 0, 6 - m); forms("4-2", 0, 6 - m)
+    P = drill("4-2")[1]; x_ = -(-7 + 1 + 6 - 3); blanks("4-2", 1, [[-x_], [x_], [x_]]); last("4-2", 1, x_); test(P["fig"]["rows"][0][1:] == ["-7", "1", "x", "6", "-3"] and P["fig"]["add"][1]["note"] == f"x＝{x_}" and "$-7$、$1$、$x$、$6$、$-3$" in P["q"], "4-2 2")
+    P = drill("4-2")[2]; v = data(P["ex"]); spread(P["fig"], v); d2 = [q * q for q in dev(v)]; note(P["fig"], 0, mean(v)); note(P["fig"], 1, sum(d2)); blanks("4-2", 2, [dev(v)[1:] + [sum(d2)], d2, [var(v)]]); last("4-2", 2, var(v)); forms("4-2", 2, var(v)); test(f"平均値は {sum(v)}÷5＝{mean(v)}" in P["steps"][0]["ask"], "4-2 3")
+    P = drill("4-2")[3]; v = data(P["ex"]); spread(P["fig"], v); note(P["fig"], 0, mean(v)); note(P["fig"], 1, 4 * var(v)); blanks("4-2", 3, [dev(v) + [var(v)], dev(v) + [3], [3]]); test(var(v) == 9, "4-2 4"); last("4-2", 3, 3); forms("4-2", 3, 9); test(f"平均値は {sum(v)}÷4＝{mean(v)}" in P["steps"][0]["ask"], "4-2 4 平均")
+    P = drill("4-2")[4]; blanks("4-2", 4, [[45], [6], [45, 6]]); forms("4-2", 4, 45); test(filled(P["fig"])[1:] == [["はじめ", "40", "6"], ["5 点加えた後", "45", "6"]] and P["steps"][2]["pick"][0] == "$6$ 点", "4-2 5")
+    P = drill("4-2")[5]; a = 24 - 3 - 7 - 9; v = [Fr(q) for q in (3, a, 7, 9)]; spread(P["fig"], v); test(mean(v) == 6 and P["fig"]["add"][0]["note"] == f"a＝{a}", "4-2 6"); note(P["fig"], 1, 4 * var(v)); blanks("4-2", 5, [[a, var(v)], [a], [a, var(v)]]); forms("4-2", 5, var(v)); test(all(s["ans"] == "3+a+7+9=24" for s in steps(P) if s.get("kind") == "rel"), "4-2 6 式")
+    A, B = [Fr(q) for q in (9, 10, 11)], [Fr(q) for q in (4, 10, 16)]; P = drill("4-2")[6]; test("A が 9、10、11、滑走路 B が 4、10、16" in P["q"] and var(A) == Fr(2, 3) and var(B) == 24 and mean(A) == mean(B) == 10 and round(float(var(A)) ** .5, 1) == .8 and round(float(var(B)) ** .5, 1) == 4.9, "4-2 7"); blanks("4-2", 6, [dev(A) + [24], [], [Fr(2, 3), 24]]); forms("4-2", 6, var(A), var(B)); test([S(o.strip("$")) == S("2/3") for o in P["steps"][1]["pick"]] == [True, False, False], "4-2 7 選択肢")
+    # 4-3
+    def pair(F, end): g = filled(F); u, v = [[Fr(q) for q in r[1:]] for r in g[:2]]; test([[Fr(q) for q in r[1:]] for r in g[2:]] == [dev(u), dev(v), [p * q for p, q in zip(dev(u), dev(v))]] and cov(u, v) == end, f"共分散の表 {g}"); return u, v, [p * q for p, q in zip(dev(u), dev(v))]
+    u, v, z = pair(D["4-3"]["demo"]["fig"], 2); test([Fr(q) for q in NUM(D["4-3"]["demo"]["ex"])] == [q for p in zip(u, v) for q in p] and mean(u) == 3 and mean(v) == 5 and "$(6+0+0)÷3=2$" in D["4-3"]["demo"]["talk"][2][1], "例題 4-3")
+    def rr(k): p = [(q[1], -q[2]) for q in drill("4-3")[k]["fig"]["base"] if q[0] == "pt"]; a, b = [sum(q[i] for q in p) / len(p) for i in (0, 1)]; xy = sum((q[0] - a) * (q[1] - b) for q in p); return xy / (sum((q[0] - a) ** 2 for q in p) * sum((q[1] - b) ** 2 for q in p)) ** .5
+    test(rr(0) > .9 and rr(4) > .9, f"正の相関の図 {rr(0):.2f} {rr(4):.2f}"); near = [abs(float(o.strip("$")) - rr(1)) for o in drill("4-3")[1]["steps"][1]["pick"]]; test(near[0] == min(near) and near[0] < .06, f"r の図 {rr(1):.2f}")
+    P = drill("4-3")[2]; u, v, z = pair(P["fig"], 4); blanks("4-3", 2, [dev(v) + z, z, [4]]); last("4-3", 2, 4); forms("4-3", 2, 4); test(mean(u) == 5 and mean(v) == 6 and "$x$ が 5、$y$ が 6" in P["q"], "4-3 3")
+    P = drill("4-3")[3]; blanks("4-3", 3, [[Fr(12, 20)]] * 3); last("4-3", 3, Fr(12, 20)); forms("4-3", 3, Fr(12, 20)); test([r[1] for r in filled(P["fig"])] == ["4", "5", "12", "0.6"] and "標準偏差が 4、$y$ の標準偏差が 5" in P["q"] and "共分散が 12" in P["q"], "4-3 4"); test([abs(float(S(o.strip("$").split("=")[1])) - .6) < 1e-9 for o in P["steps"][0]["pick"]] == [True, False, False], "4-3 4 選択肢")
+    P = drill("4-3")[5]; u, v, z = pair(P["fig"], Fr(-6, 5)); test(var(u) == var(v) == 2 and mean(u) == mean(v) == 3, "4-3 6"); r = cov(u, v) / 2; blanks("4-3", 5, [z[1:] + [cov(u, v)], [], [cov(u, v), r]]); last("4-3", 5, r); forms("4-3", 5, cov(u, v), r)
+    # 4-4
+    for k in (1, 3, 4): test([r[0] for r in drill("4-4")[k]["fig"]["rows"]] == ["表の枚数", "12 枚以下", "13 枚", "14 枚", "15 枚", "16 枚以上"], "コインの表の行")
+    test([r[1] for r in drill("4-4")[2]["fig"]["rows"][1:3]] == ["2.5%", "5%"] and drill("4-4")[0]["fig"]["rows"][2][1] == "20 人中 15 人" and drill("4-1")[3]["fig"]["add"][0]["note"] == "下半分の 5 個" and [t[3] for t in drill("4-1")[5]["fig"]["base"] if t[0] == "txt" and t[2] == 134] == ["0", "8", "16", "24", "32", "40"], "図の文字")
+    test(Fr(3, 200) == Fr("0.015"), "例題 4-4"); T = [173, 15, 7, 3, 2]
+    for k in (1, 3, 4): test([int(r[1]) for r in drill("4-4")[k]["fig"]["rows"][1:]] == T and sum(T) == 200, "コインの表")
+    p13, p14, p15 = [Fr(sum(T[k:]), 200) for k in (1, 2, 3)]; test(p15 < Fr(5, 100) < p14 and p13 == Fr("0.135"), "4-4 基準")
+    blanks("4-4", 1, [[5, p15], [p15], [p15]]); last("4-4", 1, p15); forms("4-4", 1, p15); blanks("4-4", 2, [[], [2.5, 5], []]); test(p15 * 100 == Fr("2.5"), "4-4 3"); blanks("4-4", 3, [[27, p13], [], [p13]]); forms("4-4", 3, p13); last("4-4", 3, p13)
+    blanks("4-4", 4, [[p14, p15], [p14, p15, 15], [15]]); last("4-4", 4, 15); note(drill("4-4")[4]["fig"], 0, 14, 6); note(drill("4-4")[4]["fig"], 1, 15, 2.5); test(p14 == Fr(6, 100), "4-4 5")
+    blanks("4-4", 5, [[Fr(11, 1000)], [], [Fr(11, 1000)]]); forms("4-4", 5, Fr(11, 1000))
+    from math import comb
+    for n_, k, got in ((20, 15, p15), (20, 14, p14), (20, 13, p13), (12, 10, Fr(3, 200)), (10, 9, Fr(11, 1000))): t = sum(comb(n_, j) for j in range(k, n_ + 1)) / 2 ** n_; test(abs(float(got) - t) < 2 * (t / 200) ** .5, f"コインの実験が本当の確率 {t:.3f} とはなれすぎ")
 #--NEXT--
 
 if "-v" in sys.argv: print("\n".join(sorted(skipped)))

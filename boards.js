@@ -170,14 +170,14 @@ const Boards = (() => {
   });
 
   /* table: 表やカード。{ k: "table", rows: [["階級", "度数"], ["0〜10", "4"], …], head: 1 行目の色を変えるなら true, side: 1 列目の色を変えるなら true, w: [列の幅の割合…], full: 横いっぱいに広げるなら true, note: 下の文,
-     add: [{ put: [[行, 列, "文字"], …], mark: [[行, 列], …], note: "文" }, …] }。空の場所は "" にして、put で入れる */
+     add: [{ put: [[行, 列, "文字"], …], mark: [[行, 列], …], note: "文", clear: 前の段の色を消すなら true }, …] }。空の場所は "" にして、put で入れる */
   add("table", ({ rows, head, side, w, full, note = "", add: more = [] }) => {
     const n = rows.length, cols = rows[0].length, r = w || Array(cols).fill(1), all = r.reduce((s, v) => s + v, 0), wide = full ? 280 : Math.min(280, cols * 64 * (w ? 1.4 : 1)), W = r.map(v => v / all * wide), L = i => 150 - wide / 2 + W.slice(0, i).reduce((s, v) => s + v, 0), low = note || more.some(s => s.note), H = Math.min(34, (low ? 122 : 142) / n), top = ((low ? 128 : 150) - H * n) / 2;
     const cell = (i, j, s) => auto(s, L(j) + W[j] / 2, top + H * (i + .5), Math.min(15, H * .62, W[j] / Math.max(1, [...String(s)].reduce((q, ch) => q + (ch.charCodeAt(0) > 255 ? 1.08 : .6), 0)) * .94));
     const box = (i, j, c) => `<rect x="${L(j).toFixed(1)}" y="${(top + H * i).toFixed(1)}" width="${W[j].toFixed(1)}" height="${H.toFixed(1)}" fill="${c}" stroke="${INK}" stroke-width="1.3"/>`, foot = s => auto(s, 150, 139, 13);
     return { draw: rows.map((q, i) => q.map((_, j) => box(i, j, head && !i || side && !j ? COL[1] : "#fff")).join("")).join("") + more.map((s, i) => g("m" + i, 0, 0, (s.mark || []).map(([a, b]) => box(a, b, COL[0])).join(""), false)).join("")
       + rows.map((q, i) => q.map((s, j) => s === "" ? "" : cell(i, j, s)).join("")).join("") + g("note", 0, 0, note ? foot(note) : "") + more.map((s, i) => g("a" + i, 0, 0, (s.put || []).map(p => cell(...p)).join("") + (s.note ? foot(s.note) : ""), false)).join(""),
-      stages: more.map((s, i) => async ui => { if (s.note) { ui.set("note", { opacity: 0 }); more.slice(0, i).forEach((q, k) => { if (q.note) ui.el("a" + k).lastChild.setAttribute("opacity", 0); }); } await Promise.all([show(ui, "m" + i, 350), show(ui, "a" + i, 450)]); }) };
+      stages: more.map((s, i) => async ui => { if (s.note) { ui.set("note", { opacity: 0 }); more.slice(0, i).forEach((q, k) => { if (q.note) ui.el("a" + k).lastChild.setAttribute("opacity", 0); }); } if (s.clear) more.slice(0, i).forEach((_, k) => ui.set("m" + k, { opacity: 0 })); await Promise.all([show(ui, "m" + i, 350), show(ui, "a" + i, 450)]); }) };
   });
 
   /* 図の種類を足す道具。Boards.add("種類", 図 => ({ draw: SVG の中身, stages: [ui => 動き, …] }))。boards.js は直さず、drills-*.js の中で足す。
