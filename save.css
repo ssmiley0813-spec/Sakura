@@ -1,5 +1,5 @@
 /* セーブデータの画面、確認の窓、タイトルのボタン */
-.save-btn { flex: none; height: 34px; padding: 0 10px; border: 2px solid #6a78c4; border-radius: 6px; background: #0a1130; color: #fff; font: 13px var(--pixel); } .save-btn:hover { background: #1d2a66; }
+.save-btn { flex: none; height: 34px; padding: 0 10px; border: 2px solid var(--edge); border-radius: 6px; background: var(--chip); color: #fff; font: 13px var(--pixel); } .save-btn:hover { background: #1d2a66; }
 [data-screen="save"] .roadmap, [data-screen="save"] .tabs, [data-screen="save"] .save-btn { display: none; }
 .save-page { max-width: 1000px; margin-inline: auto; }
 .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start; } .slot.now { box-shadow: 0 0 0 4px var(--gold); } .slot.now .win-head { background: #b9480f; }

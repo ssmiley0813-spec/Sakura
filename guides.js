@@ -1,5 +1,5 @@
 /* 操作の案内。画面を初めて開いたとき、説明する場所だけを明るく残し、ほかを暗くして短く説明する。
-   足すとき: GUIDES に1つ書くだけ。「記録」の見返す一覧にも自動で出る。
+   足すとき: GUIDES に1つ書くだけ。「設定」の見返す一覧にも自動で出る。
    title=一覧の名前  on=出す画面  when=出す条件(省略可)  steps=[光らせる場所, セリフ]  also=いっしょに説明ずみにする案内  open=見返すときに開く画面
    1回の画面の切り替えで出る案内は1つだけで、上にあるものが先。見た案内は state.guides に残る。
    前からの記録で説明ずみにする分は、save.js の guidesOf が決める。 */
@@ -20,11 +20,11 @@ const GUIDES = {
     [".room-tabs", ["roku", "科目の任務をぜんぶ解決すると、基地の部屋が1つ増えますも。鍵のついたボタンを押すと、どんな部屋か、のぞけますも。"]] ] },
   save: { title: "セーブと引き継ぎ", on: "home", when: () => state.done.length, open: () => go("home", { room: 0 }, true), steps: [
     [".save-btn", ["mio", "任務を解決したり、買い物をしたりすると、自動でセーブされる。自分で残したいときは、このボタンだよ。"]],
-    ["#tabs [data-nav=log]", ["mio", "データは3つまで持てる。別の端末に引き継ぐときは、「記録」のいちばん下から、セーブデータの一覧を開いてね。"]] ] },
+    ["#tabs [data-nav=set]", ["mio", "データは3つまで持てる。別の端末に引き継ぐときは、「設定」のいちばん上から、セーブデータの一覧を開いてね。"]] ] },
   chat: { title: "仲間に話しかける", on: "home", when: () => has(".touch"), open: () => go("home", { room: 0 }, true), steps: [
     [".ship", ["roku", "歩いている仲間に触れると、なにか話しますも。タンタにも、どうぞですも。", "smile"]] ] },
   sound: { title: "音の入り切り", on: "home", open: () => go("home", { room: 0 }, true), steps: [
-    ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできますも。音の大きさは「記録」で変えられますも。"]] ] },
+    ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできますも。音の大きさは「設定」で変えられますも。"]] ] },
   map: { title: "地図の見方", on: "map", also: ["chip", "back"], open: () => go("map", { pick: here() }, true), steps: [
     ["#roadmap", ["mio", "上にあるのが冒険のロードマップ。小さい{name}が立っている所が、いまいる場所だよ。「つづきへ」を押すと、次の任務がある町へすぐ行ける。"]],
     ["[data-land]", ["ao", "町をタップすると、困りごとが見られる！ 行き先が決まったら、このボタンか、もう一度タップで出発しよう！ どの町から行ってもいいんだって。", "smile"]] ] },
@@ -59,9 +59,13 @@ const GUIDES = {
     [".db-card", ["roku", `任務を1つ解決すると、カードが1枚開きますも。その数学が、世の中のどこで使われているかを読めますも。下の「${DB.tab}」に NEW が付いたら、増えた合図ですも。`]],
     [".db-find", ["roku", "カードが増えたら、ことばや分野でさがせますも。タンタのじまんの検索ですも！"]] ] },
   log: { title: "記録でできること", on: "log", open: () => go("log", {}, true), steps: [
+    [".unit-list", ["mio", "どの単元をどこまで解決したか、ここで見られるよ。下の冒険日記では、見た場面をもう一度見られるからね。"]] ] },
+  setting: { title: "設定でできること", on: "set", open: () => go("set", {}, true), steps: [
+    [".save-in", ["mio", "名前や音の大きさは、この「設定」で変えられるよ。いちばん上がセーブデータだよ。"]],
     [".profile", ["mio", "名前と見た目は、ここでいつでも変えられるよ。"]],
+    ["#backColor", ["mio", "うしろの背景の色も、4つから選べるよ。目が楽な色や、好きな色にしてみて。", "smile"]],
     ["#guideList", ["roku", "タンタたちの案内を忘れたら、ここから何度でも見返してくださいも。"]] ] },
-  saves: { title: "セーブデータの使い方", on: "save", when: () => state.player, open: () => go("save", { from: "log" }, true), steps: [
+  saves: { title: "セーブデータの使い方", on: "save", when: () => state.player, open: () => go("save", { from: "set" }, true), steps: [
     [".slot", ["mio", "データは3つ。「はじめから」や「消す」を押すと、前の記録はもどせない。きょうだいや友だちと使うときは、別のデータにしてね。"]],
     [".save-in", ["roku", "別の端末へ引っこすときは、前の端末で「書き出す」、新しい端末でここに読み込みますも。"]] ] }
 };
@@ -84,6 +88,7 @@ const Guide = (() => {
     const at = h.b + g + k + e <= H ? [x, h.b + g] : h.t - g - k >= e ? [x, h.t - g - k] : h.r + g + w + e <= W ? [h.r + g, y] : h.l - g - w >= e ? [h.l - g - w, y] : null;
     let [left, top] = at || [x, H - k - e];
     if (!at && Math.min(h.b, top - g) - h.t >= 60) h.b = Math.min(h.b, top - g);
+    else if (!at && W < H) h.b = Math.min(h.b, top - g); // とても小さい縦の画面では、横に置くと細くなりすぎるので、吹き出しを優先する
     else if (!at) {
       const n = Math.min(360, W * .46), right = h.l + h.r < W * 1.1; el.style.width = `${n}px`;
       left = right ? W - n - e : e; top = Math.max(e, (H - el.offsetHeight) / 2); if (right) h.r = Math.min(h.r, left - g); else h.l = Math.max(h.l, left + n + g);
@@ -122,7 +127,7 @@ const Guide = (() => {
   function next() { if (now || has("dialog[open]")) return; for (const [id, g] of Object.entries(GUIDES)) if (g.on === screen && !state.guides.includes(id) && (!g.when || g.when()) && start(id)) return; }
   const on = () => !!now;
   async function again(id) { if (busy) return; close(); await GUIDES[id].open(); start(id); }
-  const panel = () => `<section class="win" id="guideList"><h2 class="win-head">案内を見返す</h2><div class="win-body"><p>えらぶと、その画面を開いて、もう一度案内します。秘密基地を直すチュートリアルは、下の冒険日記から見られます。</p><div class="guide-list">${Object.entries(GUIDES).filter(([id]) => !["sound", "star", "chip", "back"].includes(id)).map(([id, g]) => `<button class="btn sub" data-guide="${id}">${g.title}</button>`).join("")}</div></div></section>`;
+  const panel = () => `<section class="win" id="guideList"><h2 class="win-head">案内を見返す</h2><div class="win-body"><p>えらぶと、その画面を開いて、もう一度案内します。秘密基地を直すチュートリアルは、「記録」の冒険日記から見られます。</p><div class="guide-list">${Object.entries(GUIDES).filter(([id]) => !["sound", "star", "chip", "back"].includes(id)).map(([id, g]) => `<button class="btn sub" data-guide="${id}">${g.title}</button>`).join("")}</div></div></section>`;
   function click(d) { if (d.guide) { again(d.guide); return true; } if (d.coach !== undefined) { show(Number(d.coach)); return true; } return false; }
   document.addEventListener("keydown", e => { if (e.key === "Escape" && now && !has("dialog[open]")) close(); });
   return { next, close, on, panel, click };

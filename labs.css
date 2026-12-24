@@ -1,5 +1,5 @@
 /* ラボの一覧と、1つのラボの画面。中身は labs.js */
-.labs .lab-total { display: inline-block; margin-left: 8px; padding: 1px 10px; border-radius: 4px; background: #0a1130; color: var(--gold); }
+.labs .lab-total { display: inline-block; margin-left: 8px; padding: 1px 10px; border-radius: 4px; background: var(--chip); color: var(--gold); }
 .lab-course { margin-top: 6px; color: var(--gold); font: 20px var(--pixel); }
 .lab-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .lab-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: left; border: 3px solid var(--line); border-radius: 8px; background: var(--paper); } .lab-card:hover { background: #fff; border-color: var(--orange); }
@@ -22,7 +22,7 @@
 .lab-stage .knob:not(.held) .halo { animation: knob 1.4s ease-in-out infinite alternate; } @keyframes knob { to { fill: #ef7d2d11; } }
 
 .lab-room { display: grid; gap: 12px; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); grid-template-areas: "head head" "stage goal" "stage found" "stage read" "stage ."; grid-template-rows: auto auto auto auto 1fr; align-items: start; }
-.lab-room > header { grid-area: head; display: flex; align-items: center; gap: 12px; color: #fff; } .lab-room > header div { flex: 1; min-width: 0; } .lab-room h1 { font: 23px/1.3 var(--pixel); } .lab-room header p { font-size: 13px; color: #cdd7ff; } .lab-room header .btn { flex: none; padding: 8px 12px; font-size: 14px; color: var(--ink); }
+.lab-room > header { grid-area: head; display: flex; align-items: center; gap: 12px; color: #fff; } .lab-room > header div { flex: 1; min-width: 0; } .lab-room h1 { font: 23px/1.3 var(--pixel); } .lab-room header p { font-size: 13px; color: var(--on); } .lab-room header .btn { flex: none; padding: 8px 12px; font-size: 14px; color: var(--ink); }
 .lab-goal { grid-area: goal; } .lab-stage { grid-area: stage; } .lab-found { grid-area: found; } .lab-found:empty { display: none; } .lab-read { grid-area: read; }
 .lab-tabs { display: grid; grid-template-columns: repeat(3, 1fr) 1.35fr; background: var(--paper2); border-bottom: 3px solid var(--line); } .lab-tabs button { min-height: 42px; padding: 6px 2px; border: 0; border-right: 2px solid #dccba0; background: none; font: 14px var(--pixel); } .lab-tabs button:last-child { border: 0; } .lab-tabs .done { color: #1f7d47; } .lab-tabs .active { background: var(--gold); color: var(--ink); }
 .lab-q { padding: 12px 14px; font-size: 16px; font-weight: 700; line-height: 1.65; }

@@ -1,5 +1,5 @@
 /* 画面の本体。画面は1つずつ切り替わります: title(タイトル) → course(科目) → home(秘密基地) → map(地図) → planet(町) 。任務は、会話の画面(Scene)で進みます。
-   ほかに shop(お店) lab(ラボ) quest(タンタのデータベース。中身は columns.js) log(記録) save(セーブデータ)。秘密基地とお店は home.js、ラボは labs.js、会話シーンは scenes.js、町の絵は field.js、町と任務の中身は planets.js。 */
+   ほかに shop(お店) lab(ラボ) quest(タンタのデータベース。中身は columns.js) log(記録) set(設定) save(セーブデータ)。秘密基地とお店は home.js、ラボは labs.js、会話シーンは scenes.js、町の絵は field.js、町と任務の中身は planets.js。 */
 const state = Save.first(); // いま遊んでいるセーブデータ。切り替えると中身が入れ替わる(save.js)
 applyPlayer(state.player);
 function setPlayer(p) { state.player = { body: "girl", ...state.player, ...p }; state.player.name = cleanName(state.player.name); applyPlayer(state.player); save(); }
@@ -75,10 +75,10 @@ function roadTemplate() {
   return `<ol class="road" aria-label="${course().name}のロードマップ" style="--n:${list().length + 1}">${list().map(ci => [PLANETS[ci], ci]).map(([p, ci]) => `<li class="${chapterDone(ci) ? "done" : ""} ${ci === h ? "here" : ""}"><button data-road="${ci}" ${ci === h ? 'aria-current="step"' : ""}><canvas width="81" height="81" data-globe="${ci}" aria-hidden="true"></canvas>${ci === h ? `<img class="here-ship" src="${imgSrc(heroSprite())}" alt="">` : ""}<span class="road-name">${p.name}</span><span class="road-unit">${p.unit}</span><span class="road-count">${chapterDone(ci) ? "解決" : `${doneCount(ci)}/${p.missions.length}`}</span></button></li>`).join("")}<li class="goal ${allDone() ? "done" : ""}"><canvas class="goal-pic" width="81" height="81" data-goal="${courseNo()}" aria-hidden="true"></canvas><span class="road-name">${course().goal}</span><span class="road-unit">${course().token} ${foundIn()}/${list().length}</span></li></ol>
   <p class="now"><button class="course-chip" data-nav="course" aria-label="科目をえらぶ。いまは${course().name}">${course().name}<i aria-hidden="true">▼</i></button><b>いまここ</b><span>${PLANETS[h].name}の町<i class="now-unit">（${PLANETS[h].unit}）</i>　${now}</span>${m < 0 ? (allDone() || screen === "map" ? "" : `<button class="btn resume" data-nav="map">次の町へ</button>`) : screen === "planet" ? "" : `<button class="btn resume" data-resume>つづきへ</button>`}</p>`;
 }
-const NAV = [["home", "秘密基地"], ["map", "地図"], ["lab", "ラボ"], ["quest", DB.tab], ["log", "記録"]];
+const NAV = [["home", "秘密基地"], ["map", "地図"], ["lab", "ラボ"], ["quest", DB.tab], ["log", "記録"], ["set", "設定"]];
 function renderFrame() {
   app.dataset.screen = screen; Sound.screen(screen, params.ci);
-  const names = { title: "", course: "科目", home: "秘密基地", shop: "お店", map: "地図", planet: `${PLANETS[here()].name}の町`, lab: "ラボ", quest: DB.name, book: "公式集", log: "記録", save: "セーブデータ" };
+  const names = { title: "", course: "科目", home: "秘密基地", shop: "お店", map: "地図", planet: `${PLANETS[here()].name}の町`, lab: "ラボ", quest: DB.name, book: "公式集", log: "記録", set: "設定", save: "セーブデータ" };
   document.title = `${TITLE.name} 〜${TITLE.sub}〜｜${TITLE.lede}`; document.querySelector(".brand").textContent = TITLE.name;
   document.querySelector("#screenName").textContent = names[screen];
   document.querySelector("#rankLabel").textContent = rank();
@@ -111,18 +111,21 @@ function planetTemplate() {
 function logTemplate() {
   const ids = ["prologue", "tutorial", course().open, ...list().flatMap(ci => [`open${ci}`, `close${ci}`]), course().end];
   return `<div class="page"><h1>記録</h1><section class="win"><h2 class="win-head">冒険の成果<span class="tag">${rank()}</span></h2><div class="win-body"><p class="big-number">${state.xp}<small> XP　${COURSES.filter(c => c.ready).length}科目で解決 ${state.done.length}</small></p>${COURSES.map((c, k) => c.ready ? `<h3>${c.name}　${c.token} ${foundIn(k)}/${c.size}</h3><ul class="unit-list">${planetsOf(k).map(ci => [PLANETS[ci], ci]).map(([p, ci]) => `<li><span>${p.unit}</span><div class="gauge"><span style="width:${doneCount(ci) / p.missions.length * 100}%"></span><b>${doneCount(ci)}/${p.missions.length}</b></div></li>`).join("")}</ul>` : "").join("")}</div></section>
+  <section class="win"><h2 class="win-head">冒険日記（${course().name}）<span class="tag">${ids.filter(sceneOpen).length}/${ids.length}話</span></h2><div class="win-body scene-grid">${ids.map(id => sceneOpen(id) ? `<button class="scene-card" data-scene="${id}"><canvas width="320" height="180" data-still="${id}" aria-hidden="true"></canvas><span>${SCENES[id].title}</span></button>` : `<div class="scene-card locked"><div class="scene-lock">？</div><span>物語を進めるとひらく</span></div>`).join("")}</div></section>
+  <section class="win"><h2 class="win-head">秘密基地の仲間</h2><div class="win-body crew-grid">${Object.entries(CAST).map(([id, p]) => `<article class="crew"><img src="${faceSrc(id)}" alt=""><div><h3>${esc(p.name)}<small>${p.role[era]}</small></h3><p>${esc(say(p.bio[era]))}</p></div></article>`).join("")}</div></section></div>`;
+}
+function setTemplate() {
+  return `<div class="page"><h1>設定</h1>${Save.panel()}
   <section class="win"><h2 class="win-head">主人公の設定</h2><div class="win-body profile"><label>名前（8文字まで）<input id="playerName" maxlength="16" autocomplete="off" value="${state.player ? esc(CAST.ao.name) : ""}" placeholder="カイ"></label><div class="bodies">${bodyButtons()}</div><button class="btn" id="saveProfile">この設定にする</button><p>名前は、この端末のブラウザの中だけに保存されます。</p></div></section>
   ${Drill.panel()}
   ${Sound.panel()}
-  ${Guide.panel()}
-  <section class="win"><h2 class="win-head">冒険日記（${course().name}）<span class="tag">${ids.filter(sceneOpen).length}/${ids.length}話</span></h2><div class="win-body scene-grid">${ids.map(id => sceneOpen(id) ? `<button class="scene-card" data-scene="${id}"><canvas width="320" height="180" data-still="${id}" aria-hidden="true"></canvas><span>${SCENES[id].title}</span></button>` : `<div class="scene-card locked"><div class="scene-lock">？</div><span>物語を進めるとひらく</span></div>`).join("")}</div></section>
-  <section class="win"><h2 class="win-head">秘密基地の仲間</h2><div class="win-body crew-grid">${Object.entries(CAST).map(([id, p]) => `<article class="crew"><img src="${faceSrc(id)}" alt=""><div><h3>${esc(p.name)}<small>${p.role[era]}</small></h3><p>${esc(say(p.bio[era]))}</p></div></article>`).join("")}</div></section>
-  ${Save.panel()}</div>`;
+  ${Theme.panel()}
+  ${Guide.panel()}</div>`;
 }
 
 function render() {
   setEra(eraOf(courseNo())); // 数学ⅠとAは少年期、ⅡとBは青年期の絵
-  view.innerHTML = { title: titleTemplate, course: courseTemplate, home: Home.homeTemplate, shop: Home.shopTemplate, map: mapTemplate, planet: planetTemplate, lab: () => Labs.template(params), quest: Columns.template, book: () => Formula.book(params), log: logTemplate, save: Save.template }[screen]();
+  view.innerHTML = { title: titleTemplate, course: courseTemplate, home: Home.homeTemplate, shop: Home.shopTemplate, map: mapTemplate, planet: planetTemplate, lab: () => Labs.template(params), quest: Columns.template, book: () => Formula.book(params), log: logTemplate, set: setTemplate, save: Save.template }[screen]();
   renderFrame();
   document.querySelectorAll("canvas[data-globe]").forEach(x => x.getContext("2d").drawImage(Field.globe(Number(x.dataset.globe)), 0, 0));
   document.querySelectorAll("canvas[data-goal]").forEach(x => x.getContext("2d").drawImage(Goals.icon(Number(x.dataset.goal), allDone()), 0, 0));
@@ -195,7 +198,7 @@ requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (docu
 /* 操作はすべてここで受ける */
 app.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || busy) return; const d = b.dataset;
-  if (Guide.click(d) || Drill.click(d)) return;
+  if (Guide.click(d) || Drill.click(d) || Theme.click(d)) return;
   if (d.home === "edit") { Home.click(d); return Guide.next(); }
   if (Save.click(d) || Home.click(d) || Columns.click(d) || Labs.click(d)) return;
   if (d.body) { view.querySelectorAll("[data-body]").forEach(x => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", x === b); }); return; }

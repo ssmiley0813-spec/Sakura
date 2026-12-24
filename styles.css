@@ -1,13 +1,13 @@
 /* 紙のような明るい窓と、はっきりした枠線で、箱庭ゲームの画面にそろえる */
 :root {
-  --ink: #33284a; --muted: #6c5f80; --paper: #fff8e6; --paper2: #f3e6c4; --line: #4a3b66; --navy: #16204e;
+  --ink: #33284a; --muted: #6c5f80; --paper: #fff8e6; --paper2: #f3e6c4; --line: #4a3b66; --back: #3e5196; --on: #f3f3fb; --chip: rgb(12 14 44 / .62); --edge: rgb(255 255 255 / .42);
   --blue: #2f6fd0; --green: #2f9e5f; --orange: #ef7d2d; --red: #d8495a; --gold: #ffd36d;
   --cyan: #6de2ff; --amber: #ffd36d;
   --pixel: "DotGothic16", "Noto Sans JP", sans-serif;
-  font-family: "Noto Sans JP", system-ui, sans-serif; color: var(--ink); background: var(--navy);
+  font-family: "Noto Sans JP", system-ui, sans-serif; color: var(--ink); background: var(--back);
 }
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; background: var(--navy); }
+body { margin: 0; min-width: 320px; background: var(--back); }
 button, input { font: inherit; color: inherit; } button { cursor: pointer; }
 h1, h2, h3, p, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
 canvas { image-rendering: pixelated; }
@@ -18,7 +18,7 @@ canvas { image-rendering: pixelated; }
 .view { overflow-y: auto; padding: 14px 16px 18px; }
 .hud { display: flex; align-items: center; gap: 14px; padding: 8px 16px; color: #fff; font-family: var(--pixel); }
 .brand { border: 0; background: none; padding: 4px 0; font-size: 20px; color: var(--gold); }
-.screen-name { font-size: 18px; margin-right: auto; } .rank { font-size: 14px; color: #cdd7ff; } .xp { padding: 3px 10px; border-radius: 4px; background: #0a1130; color: var(--gold); font-size: 15px; }
+.screen-name { font-size: 18px; margin-right: auto; } .rank { font-size: 14px; color: var(--on); } .xp { padding: 3px 10px; border-radius: 4px; background: var(--chip); color: var(--gold); font-size: 15px; }
 
 /* ロードマップ */
 .roadmap { margin: 0 16px; border: 3px solid var(--line); border-radius: 8px; background: var(--paper); overflow: hidden; }
@@ -68,21 +68,25 @@ canvas { image-rendering: pixelated; }
 .title-copy .btn.big { margin-top: 36px; } .btn.big { padding: 14px 44px; font: 22px var(--pixel); color: var(--ink); }
 
 /* 記録 */
-.page { display: grid; gap: 14px; } .page > h1 { font: 26px var(--pixel); color: #fff; } .lede { color: #d5defc; line-height: 1.7; }
+.page { display: grid; gap: 14px; } .page > h1 { font: 26px var(--pixel); color: #fff; } .lede { color: var(--on); line-height: 1.7; }
 input[type="range"] { width: 100%; accent-color: var(--blue); }
 .big-number { font: 40px var(--pixel) !important; color: #a8420e; } .big-number small { font-size: 16px; color: var(--ink); } .unit-list li { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; margin-top: 8px; font-weight: 700; font-size: 14px; } .unit-list .gauge { margin: 0; }
 .scene-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .scene-card { padding: 0; overflow: hidden; border: 2px solid var(--line); border-radius: 6px; background: #fff; font-size: 12px; font-weight: 700; text-align: left; } .scene-card canvas { display: block; width: 100%; } .scene-card > span { display: block; padding: 7px 9px; } .scene-lock { aspect-ratio: 16/9; display: grid; place-items: center; font-size: 26px; color: #fff; background: #8b80a0; } .scene-card.locked { background: var(--paper2); color: var(--muted); }
 .crew-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .crew { display: grid; grid-template-columns: 90px 1fr; gap: 12px; align-items: center; } .crew img { width: 90px; height: 130px; object-fit: contain; } .crew h3 { margin: 0; font-size: 17px; color: var(--ink); } .crew small { margin-left: 8px; font-size: 12px; color: var(--muted); } .crew p { margin-top: 4px; font-size: 14px; line-height: 1.7; }
 
-.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); } .tabs button { position: relative; padding: 10px 4px; border: 3px solid var(--line); border-radius: 8px; background: var(--paper); box-shadow: inset 0 -4px 0 #dccba0; font: 16px var(--pixel); } .tabs em { position: absolute; top: -7px; right: 2px; padding: 0 5px; border: 2px solid var(--line); border-radius: 4px; background: #ffe27a; color: var(--ink); font: 11px/1.4 var(--pixel); } .tabs .active { background: var(--gold); box-shadow: inset 0 -4px 0 #e3a93a; }
+.tabs { display: flex; gap: 6px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); } .tabs button { flex: 1 1 auto; white-space: nowrap; position: relative; padding: 10px 4px; border: 3px solid var(--line); border-radius: 8px; background: var(--paper); box-shadow: inset 0 -4px 0 #dccba0; font: 16px var(--pixel); } .tabs em { position: absolute; top: -7px; right: 2px; padding: 0 5px; border: 2px solid var(--line); border-radius: 4px; background: #ffe27a; color: var(--ink); font: 11px/1.4 var(--pixel); } .tabs .active { background: var(--gold); box-shadow: inset 0 -4px 0 #e3a93a; }
 .toast { position: fixed; z-index: 30; top: 16px; left: 50%; max-width: calc(100vw - 24px); padding: 10px 18px; border: 3px solid var(--line); border-radius: 8px; background: var(--gold); font-weight: 700; font-size: 14px; transform: translate(-50%, -200%); transition: transform .25s; } .toast.show { transform: translate(-50%, 0); }
 /* 画面の切り替え */
 .wipe { position: fixed; z-index: 20; inset: 0; background: #0a0e2c; clip-path: circle(0 at 50% 50%); visibility: hidden; transition: clip-path .24s steps(8), visibility 0s .24s; } .wipe.on { clip-path: circle(100% at 50% 50%); visibility: visible; transition: clip-path .24s steps(8), visibility 0s; }
 
+/* 設定。背景の色は theme.js */
+.back-colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; } .back-colors button { padding: 6px; border: 3px solid var(--line); border-radius: 8px; background: #fff; font-size: 14px; font-weight: 700; } .back-colors i { display: block; height: 52px; margin-bottom: 5px; border-radius: 4px; } .back-colors [aria-pressed="true"] { background: var(--gold); } .back-colors [aria-pressed="true"] span::before { content: "✓ "; }
+@media (max-width: 600px) { .back-colors { grid-template-columns: 1fr 1fr; } }
+
 /* 会話シーン */
-.scene { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 12px; border: 0; color: #eaf3ff; background: #040817; } .scene[open] { display: grid; place-items: center; }
+.scene { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 12px; border: 0; color: #eaf3ff; background: var(--back); } .scene[open] { display: grid; place-items: center; }
 .scene-frame { width: min(960px, 100%, calc((100dvh - 268px) * 16 / 9)); min-width: min(100%, 340px); cursor: pointer; }
-.scene-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; color: #b6c3e6; font-size: 13px; } .scene-head span { margin-right: auto; } .scene-skip, .scene-quit { flex: none; padding: 8px 14px; border: 1px solid #46539b; border-radius: 99px; background: none; font-size: 13px; }
+.scene-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; color: var(--on); font-size: 13px; } .scene-head span { margin-right: auto; } .scene-skip, .scene-quit { flex: none; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 99px; background: var(--chip); font-size: 13px; }
 .scene-stage { position: relative; overflow: hidden; border: 3px solid #46539b; border-bottom: 0; } .scene-stage canvas { display: block; width: 100%; max-width: none; height: auto; margin: 0; border: 0; border-radius: 0; image-rendering: pixelated; }
 /* 立ち絵。左から、主人公、タンタ、シン、リツ(町の人とナゼナシも右の端) */
 /* 大きさと位置は、scenes.js の layout が頭の大きさをもとに決める。足もとは舞台の下にかくれる */
@@ -161,7 +165,7 @@ html:has(.scene[open]) { overflow: hidden; }
 @media (max-width: 760px) { .course-grid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .goal-pic { width: 38px; height: 38px; } .course-chip { font-size: 12px; padding: 1px 6px; } .now span { min-width: 0; } .course-units { gap: 8px; } }
 /* 音の入り切り。オフのときは、うすくして線を引く */
-.sound { display: inline-flex; gap: 6px; flex: none; } .sound button { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 34px; min-width: 34px; justify-content: center; padding: 0 8px; border: 2px solid #6a78c4; border-radius: 6px; background: #0a1130; color: #fff; font: 13px var(--pixel); } .sound svg { width: 18px; height: 18px; flex: none; fill: var(--gold); }
+.sound { display: inline-flex; gap: 6px; flex: none; } .sound button { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 34px; min-width: 34px; justify-content: center; padding: 0 8px; border: 2px solid var(--edge); border-radius: 6px; background: var(--chip); color: #fff; font: 13px var(--pixel); } .sound svg { width: 18px; height: 18px; flex: none; fill: var(--gold); }
 .sound [aria-pressed="false"] { color: #a9b2d8; border-style: dashed; } .sound [aria-pressed="false"] svg { fill: #8590bd; } .sound [aria-pressed="false"]::after { content: ""; position: absolute; left: 7px; top: 15px; width: 20px; border-top: 3px solid #ff7d8e; transform: rotate(-45deg); }
 .scene-head .sound, .scene-head .sound span { margin-right: 0; } .title-screen > .sound { position: absolute; z-index: 1; top: 14px; right: 14px; } .title-screen > .sound button { height: 42px; padding: 0 12px; font-size: 15px; } .title-screen > .sound button::after { left: 11px; top: 18px; }
 .sound-panel { display: grid; gap: 14px; justify-items: start; } .sound-panel label { width: min(320px, 100%); font-weight: 700; font-size: 14px; } .sound-panel input { display: block; margin-top: 6px; }
