@@ -1,0 +1,35 @@
+/* ストーリーを読む画面(story.js)。スマホの片手でも読めるように、縦に送るだけの1枚の紙にして、押す所は下にまとめる */
+[data-screen="story"] .roadmap, [data-screen="story"] .tabs, [data-screen="story"] .save-btn, [data-screen="story"] .rank, [data-screen="story"] .xp { display: none; }
+.app[data-screen="story"] .screen-name { visibility: visible; width: auto; }
+.app[data-screen="story"] .view { padding-bottom: 0; }
+.story-page { max-width: 720px; margin-inline: auto; padding-bottom: 18px; grid-template-columns: minmax(0, 1fr); } .story-page:has(.story-bar) { padding-bottom: 0; }
+
+/* もくじ */
+.story-resume { margin-top: 0 !important; padding-block: 14px; font-size: 18px !important; } .story-resume small { display: block; margin: 2px 0 0; font-size: 14px; }
+.story-note i, .story-list em { padding: 0 7px; border-radius: 4px; background: #6a3fb0; color: #fff; font-style: normal; font-size: 12px; font-weight: 700; } .story-list em { margin-left: 7px; }
+.story-page .win-head small { margin-right: auto; font-size: 13px; }
+.story-list li + li { border-top: 2px solid var(--paper2); }
+.story-list button { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 62px; padding: 8px 14px; border: 0; background: none; text-align: left; }
+.story-list i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--paper2); font: 14px var(--pixel); } .story-list .done i { background: var(--green); color: #fff; }
+.story-list small { color: var(--muted); font-size: 13px; } .story-list b { display: block; font-size: 16px; line-height: 1.5; }
+@media (hover: hover) { .story-list button:hover { background: #ffe9b3; } } .story-list button:active { background: #ffe9b3; }
+
+/* 本文 */
+.story-head { color: var(--on); } .story-head p { font-size: 14px; } .story-head h1 { margin-top: 4px; font: 25px/1.4 var(--pixel); color: #fff; }
+.story-text { padding: 0 16px 18px; } .story-text canvas { display: block; width: calc(100% + 32px); margin: 26px -16px 4px; aspect-ratio: 16 / 9; } .story-text canvas:first-child { margin-top: 0; }
+.story-text h2 { margin: 34px -16px 0; padding: 10px 16px; border-block: 3px solid var(--line); background: var(--blue); color: #fff; font: 18px/1.5 var(--pixel); } .story-text h2 + canvas { margin-top: 0; }
+.story-row { margin-top: 18px; scroll-margin-top: 10px; font-size: 17px; line-height: 1.85; overflow-wrap: anywhere; }
+div.story-row { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 13px; align-items: start; } .story-row img { display: block; width: 46px; height: 46px; object-fit: contain; }
+.story-row div b { display: inline-block; padding: 0 9px; border-radius: 4px; background: color-mix(in srgb, var(--who) 62%, #fff); font-size: 13px; line-height: 1.7; }
+.story-row.tell { padding-left: 13px; border-left: 4px solid #cdbde0; color: #54466c; }
+.story-row.quiz { padding: 10px 14px; border: 2px solid var(--line); border-radius: 8px; background: #fff; } .story-row.quiz b { margin-right: 10px; color: #a8420e; font-size: 14px; }
+.story-if { margin-top: 18px; padding: 2px 12px 14px; border: 2px dashed #b9a6d0; border-radius: 8px; } .story-if h3 { margin-top: 10px; color: #a8420e; font-size: 15px; line-height: 1.6; }
+.story-text summary { margin-top: 12px; padding: 9px 0; color: var(--muted); font-size: 14px; cursor: pointer; }
+.story-solve { margin-top: 20px; padding: 8px 12px; border-radius: 8px; background: #ddf1e0; color: #1f6b40; font-size: 15px; font-weight: 700; text-align: center; }
+.story-end { margin-top: 30px; color: var(--muted); font-size: 14px; text-align: center; }
+
+/* 下のボタン。いつも画面の下に出ている */
+.story-bar { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-inline: -8px; padding: 12px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--back); }
+.story-bar .btn { min-height: 48px; padding: 6px; } .story-gauge { position: absolute; inset: 0 0 auto; height: 5px; background: rgb(0 0 0 / .35); } .story-gauge span { display: block; width: 0; height: 100%; background: var(--gold); }
+/* 「記録」の画面の入り口 */
+.story-link { margin-top: 0 !important; } .story-link small { display: block; margin: 2px 0 0; }

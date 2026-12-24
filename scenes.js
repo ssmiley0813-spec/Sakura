@@ -4,7 +4,7 @@ const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const atoms = s => (s.match(/\$[^$]+\$|[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[0] === "$" && a.length > 2 ? MathText.html(a) : a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
 const rich = s => atoms(s).join("");
 const plain = s => (s.includes("$") ? MathText.read(s) : s).replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
-const imgSrc = name => `assets/${name}.png?v=k1224p`;
+const imgSrc = name => `assets/${name}.png?v=k1224v`;
 const faceSrc = who => who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(リツ、シン、町の人)は左を向いて、向かい合う
 const iconSrc = who => who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
 const EMOTE = { smile: "♪", shock: "！", serious: "…" }; // 表情のしるし
@@ -260,8 +260,10 @@ const Scene = (() => {
       show(); next.focus();
     });
   }
-  function still(canvas, id) { const keep = era; setEra(eraFor(id)); c = canvas.getContext("2d"); BG[SCENES[id].steps[0].bg](1.5); setEra(keep); }
-  return { play, still };
+  /* 背景を1枚だけかく。e は絵の時代、t は場面が始まってからの秒数 */
+  function draw(canvas, bg, e, t) { const keep = era; setEra(e); c = canvas.getContext("2d"); BG[bg](t); setEra(keep); }
+  const still = (canvas, id) => draw(canvas, SCENES[id].steps[0].bg, eraFor(id), 1.5);
+  return { play, still, draw };
 })();
 // 切り替えで画像がちらつかないよう、先に読み込んでおく。町の地図や秘密基地の絵で使う小さい絵は、sprite に入れる
 ["kid", "teen"].forEach(e => { ["girl", "boy", "mio", "shin", "kemon"].forEach(n => { ["", "-face"].forEach(x => { new Image().src = imgSrc(`${e}-${n}${x}`); }); sprite(`${e}-${n}-s`); }); ["mio-l", "shin-l"].forEach(n => { new Image().src = imgSrc(`${e}-${n}`); }); });

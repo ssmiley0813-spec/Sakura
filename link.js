@@ -106,7 +106,8 @@ const Link = (() => {
     throw new Trouble("net");
   }
   function waitIdle(n) { if (!has(n) || n !== Save.now()) return; if (idle()) sync(n); else later = setTimeout(waitIdle, 3000, n); }
-  function redraw() { if (busy) return; if (screen === "lab") return renderFrame(); const top = view.scrollTop; render(); view.scrollTop = top; }
+  function redraw() { if (busy) return; if (screen === "lab" || screen === "story") return renderFrame(); // 動かしている図と、読んでいる所はそのままにする
+    const top = view.scrollTop; render(); view.scrollTop = top; }
   // セーブのたびに呼ばれる。続けてセーブしたときは、まとめて1回にする
   function touch() { if (!has(Save.now())) return; clearTimeout(timer); timer = setTimeout(() => { timer = 0; sync(Save.now()); }, 1500); }
   // 「つづきから」の前に、合わせているとちゅうなら少しだけ待つ
