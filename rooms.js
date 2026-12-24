@@ -53,8 +53,8 @@
     back(t) {
       const done = PLANETS.map((_, ci) => ci).filter(ci => PLANETS[ci] && chapterDone(ci)), first = Math.floor(Math.max(0, t) / 14);
       ["L", "R"].forEach((side, s) => bigWindow(side, 1, 6, 10, 45, "#a4663c", () => {
-        const [x, y, w, h] = wallBox(side), c = ctx(); ["#6fb8e6", "#98cff0", "#c2e4f2", "#e8f3e4"].forEach((k, n) => R(k, x, y + n * h / 4, w, h / 4 + 1)); for (let n = 0; n < 3; n++) { const q = x + (n * 40 + t * 3) % (w + 30) - 20; R("#ffffff", q, y + 40 + n * 14, 18, 4); R("#ffffff", q + 4, y + 37 + n * 14, 9, 3); }
-        poly("#7fbf7a", [wallAt(side, 1, 17), wallAt(side, 3.4, 21), wallAt(side, 6, 16), wallAt(side, 6, 8), wallAt(side, 1, 8)]);
+        const [x, y, w, h] = wallBox(side), c = ctx(); Live.sky(t, x, y, w, h); for (let n = 0; n < 3; n++) { const q = x + (n * 40 + t * 3) % (w + 30) - 20; R(Live.cloud(), q, y + 40 + n * 14, 18, 4); R(Live.cloud(), q + 4, y + 37 + n * 14, 9, 3); }
+        poly(Live.land()[0], [wallAt(side, 1, 17), wallAt(side, 3.4, 21), wallAt(side, 6, 16), wallAt(side, 6, 8), wallAt(side, 1, 8)]);
         [2.2, 4.7].forEach((a, n) => { const k = done.length && done[(first + s * 2 + n) % done.length]; if (done.length <= s * 2 + n) return; const [gx, gy] = wallAt(side, a, 24 - n * 2), r = n ? 9 : 13; c.drawImage(Field.globe(k), Math.round(gx - r), Math.round(gy - r), r * 2, r * 2); });
       }));
       for (const side of ["L", "R"]) for (const a of [2.65, 4.3]) poly("#a4663c", [wallAt(side, a, 10), wallAt(side, a + .1, 10), wallAt(side, a + .1, 45), wallAt(side, a, 45)]);

@@ -42,6 +42,7 @@ const Save = (() => {
     // 増えた部屋の分(rooms.js)
     out.rooms = {}; for (const k of [1, 2, 3, 4]) if (isObj(h.rooms) && isObj(h.rooms[k])) out.rooms[k] = skin(h.rooms[k], { put: puts(h.rooms[k].put), wall: "", floor: "" });
     out.seen = nums(h.seen, 5); out.gifts = nums(h.gifts, 16); out.grown = nums(h.grown, 5); out.spent = count(h.spent, 999999);
+    out.season = list(h.season).filter(id => /^[a-z]{2,12}$/.test(id)); if (typeof h.bare === "boolean") out.bare = h.bare; // 季節の品物と飾り(live.js)
     out.pots = Array.from({ length: 6 }, (_, n) => { const p = Array.isArray(h.pots) && h.pots[n]; return isObj(p) && Number.isInteger(p.s) && p.s >= 0 && p.s < 5 && day(p.day) ? { s: p.s, day: p.day } : null; });
     if (isObj(h.visit) && day(h.visit.day)) out.visit = { day: h.visit.day, met: nums(h.visit.met, 16) };
     if (isObj(h.daily) && day(h.daily.day)) out.daily = { day: h.daily.day, key: /^\d{1,2}-\d-[0-2]$/.test(h.daily.key) ? h.daily.key : "", ok: h.daily.ok === true, n: count(h.daily.n, 99999) };

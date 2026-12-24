@@ -4,7 +4,7 @@
                           extra=復習でもらったコイン  rev=その日の復習の記録
    品物の kind: floor=床に置く  rug=床にしく(上に物を置ける)  wall=壁にかける  paper=壁の模様  tile=床の模様
                           rooms=増えた部屋の飾り {部屋の番号: {put, wall, floor}}(put / wall / floor は、もとからある作戦室の分)
-                          gifts、grown、pots、spent、daily、visit、seen は、増えた部屋(rooms.js)の記録
+                          gifts、grown、pots、spent、daily、visit、seen は、増えた部屋(rooms.js)の記録  season、bare は季節の品物と飾り(live.js)
    品物は1つずつなので、同じ物は1つの部屋にだけ置ける。秘密基地は、すべての科目で共通。
    goal: true の品物は、その町の任務をすべて解決すると買える */
 const SHOPS = [
@@ -281,11 +281,11 @@ const Home = (() => {
   }
   const drawItem = (id, i, j, turn, t) => (ITEMS[id].kind === "rug" ? RUG : ART)[id](kit(i, j, turn), t);
 
-  const leaf = (x, y, r, n) => { x = Math.round(x); y = Math.round(y); disc(x, y, r, ["#2f7d4f", "#2a7048", "#3a8f5a"][n % 3]); disc(x - Math.round(r * .3), y - Math.round(r * .35), Math.round(r * .5), ["#4b9d66", "#418e5c", "#5bb070"][n % 3]); };
-  function hull(t) { // 基地の外がわ。裏山の大きな木の上
-    ["#7cc4ea", "#a0d6f0", "#c6e8f2", "#e6f3e0"].forEach((s, n) => R(s, 0, n * 46, W, 46)); for (let n = 0; n < 3; n++) { const x = (n * 110 + t * (2 + n)) % (W + 80) - 60, y = 14 + n * 17; R("#ffffff", x, y, 36, 6); R("#ffffff", x + 8, y - 4, 18, 4); }
-    for (let x = 0; x < W; x += 2) { R("#8fc48a", x, 128 - Math.sin(x * .025) * 9, 2, 60); R("#7ab57c", x, 146 - Math.sin(x * .04 + 2) * 6, 2, 40); }
-    [[W / 2 - 58, 40, 24], [W / 2 - 24, 20, 22], [W / 2 + 26, 18, 24], [W / 2 + 62, 38, 23]].forEach(([x, y, r], n) => leaf(x + wave(t, .8, n), y, r, n)); R("#5f4236", W / 2 - 12, 160, 24, 30); R("#7a5846", W / 2 - 12, 160, 7, 30); [[14, 162, 24], [44, 178, 22], [W - 14, 160, 25], [W - 46, 178, 22], [2, 132, 16], [W - 2, 130, 17], [78, 190, 20], [W - 80, 190, 20]].forEach(([x, y, r], n) => leaf(x + wave(t, .7, n), y, r, n + 1));
+  const leaf = (x, y, r, n) => { const [a, b] = Live.leaf(); x = Math.round(x); y = Math.round(y); disc(x, y, r, a[n % 3]); disc(x - Math.round(r * .3), y - Math.round(r * .35), Math.round(r * .5), b[n % 3]); };
+  function hull(t) { // 基地の外がわ。裏山の大きな木の上。空や葉の色は、時間と季節で変わる(live.js)
+    const [near, far] = Live.land(), puff = Live.cloud(); Live.sky(t); Live.moon(236, 26); for (let n = 0; n < 3; n++) { const x = (n * 110 + t * (2 + n)) % (W + 80) - 60, y = 14 + n * 17; R(puff, x, y, 36, 6); R(puff, x + 8, y - 4, 18, 4); }
+    for (let x = 0; x < W; x += 2) { R(near, x, 128 - Math.sin(x * .025) * 9, 2, 60); R(far, x, 146 - Math.sin(x * .04 + 2) * 6, 2, 40); }
+    [[W / 2 - 58, 40, 24], [W / 2 - 24, 20, 22], [W / 2 + 26, 18, 24], [W / 2 + 62, 38, 23]].forEach(([x, y, r], n) => leaf(x + wave(t, .8, n), y, r, n)); R("#5f4236", W / 2 - 12, 160, 24, 30); R("#7a5846", W / 2 - 12, 160, 7, 30); [[14, 162, 24], [44, 178, 22], [W - 14, 160, 25], [W - 46, 178, 22], [2, 132, 16], [W - 2, 130, 17], [78, 190, 20], [W - 80, 190, 20]].forEach(([x, y, r], n) => leaf(x + wave(t, .7, n), y, r, n + 1)); Live.dusk(); Live.yard(t); Live.air(t);
     // 床の厚みと、壁の上のふち
     poly("#a4663c", [P(0, N), P(N, N), P(N, N, -8), P(0, N, -8)]); poly("#7d4a2a", [P(N, N), P(N, 0), P(N, 0, -8), P(N, N, -8)]); for (let n = 1; n < N; n++) { line("#6b4530", ...P(n, N), ...P(n, N, -7), 1); line("#5a3822", ...P(N, n), ...P(N, n, -7), 1); }
     const q = .3; poly("#8a5a3c", [P(-q, -q, WALL + 3), P(N, -q, WALL + 3), P(N, 0, WALL), P(0, 0, WALL)]); poly("#8a5a3c", [P(-q, -q, WALL + 3), P(0, 0, WALL), P(0, N, WALL), P(-q, N, WALL + 3)]);
@@ -293,8 +293,8 @@ const Home = (() => {
   }
   function cockpit(t) { // 大きな窓。いまいる町が見える
     const g = [[2.1, 14], [4.9, 14], [4.9, 43], [2.1, 43]].map(([i, z]) => P(i, 0, z)), f = [[1.95, 11], [5.05, 11], [5.05, 46], [1.95, 46]].map(([i, z]) => P(i, 0, z));
-    poly(INK, f); c.save(); c.beginPath(); g.forEach((p, n) => c[n ? "lineTo" : "moveTo"](...p)); c.clip(); const [x, y] = P(3.5, 0, 28); R("#8fd0f0", x - 40, y - 45, 80, 90); R("#c6e8f2", x - 40, y - 4, 80, 40);
-    R("#fff", x - 22 + (t * 2) % 40, y - 18, 14, 4); for (let n = -40; n < 40; n += 2) R("#7fbf7a", x + n, y + 10 + n * .5 - Math.sin(n * .1) * 2, 2, 40); c.drawImage(Field.globe(here()), Math.round(x - 13), Math.round(y - 12), 27, 27); c.restore();
+    poly(INK, f); c.save(); c.beginPath(); g.forEach((p, n) => c[n ? "lineTo" : "moveTo"](...p)); c.clip(); const [x, y] = P(3.5, 0, 28); Live.sky(t, x - 40, y - 45, 80, 90);
+    R(Live.cloud(), x - 22 + (t * 2) % 40, y - 18, 14, 4); const land = Live.land()[0]; for (let n = -40; n < 40; n += 2) R(land, x + n, y + 10 + n * .5 - Math.sin(n * .1) * 2, 2, 40); c.drawImage(Field.globe(here()), Math.round(x - 13), Math.round(y - 12), 27, 27); c.restore();
     poly("#8a5a3c", [P(3.43, 0, 44), P(3.57, 0, 44), P(3.57, 0, 13), P(3.43, 0, 13)]); poly("#8a5a3c", [P(2, 0, 30), P(5, 0, 30), P(5, 0, 28), P(2, 0, 28)]); edge(f);
   }
   function consoleDesk(t) { // 作戦机。ラジオと、地図と、ランプ
@@ -336,11 +336,11 @@ const Home = (() => {
     Field.draw.use(c = ctx); ox = W / 2; oy = 62; data(); const h = spot(), def = ROOMS[cur]; hull(t);
     if (!roomOpen(cur)) return shell(t);
     for (let k = N - 1; k >= 0; k--) { drawWall(h.wall, "L", k, t); drawWall(h.wall, "R", k, t); }
-    line("#8f80ae", ...P(0, 0), ...P(0, 0, WALL), 1); def.back(t); placed("wall").forEach(id => ART[id](wallKit(...h.put[id]), t));
+    line("#8f80ae", ...P(0, 0), ...P(0, 0, WALL), 1); def.back(t); placed("wall").forEach(id => ART[id](wallKit(...h.put[id]), t)); Live.hang(t);
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) drawTile(h.floor, i, j, t); placed("rug").forEach(id => drawItem(id, ...h.put[id], t));
     if (!calm.matches) walk(t); else walkers().forEach(p => { if (!open(p.i, p.j)) walk(t); });
     const list = [...def.solids(t), ...placed("floor").map(id => { const p = h.put[id], [w, d] = sizeOf(id, p[2]); return { a: [p[0], p[1], p[0] + w, p[1] + d], f: () => drawItem(id, ...p, t) }; }),
-      ...walkers().map(p => { const q = p.from ? Math.min(1, t - p.from) : 0, i = p.i + (p.ti - p.i) * q + .5, j = p.j + (p.tj - p.j) * q + .5, left = p.ti - p.i - p.tj + p.j < 0; return { a: [i - .15, j - .15, i + .15, j + .15], f: () => person(P(i, j)[0], P(i, j)[1] - (p === talk?.p && !calm.matches ? Math.max(0, Math.sin((performance.now() - talk.at) / 55)) * 4 * (performance.now() - talk.at < 340) : 0), p.who, p.from ? t : 0, null, left) }; })];
+      ...walkers().map(p => { const q = p.from ? Math.min(1, t - p.from) : 0, i = p.i + (p.ti - p.i) * q + .5, j = p.j + (p.tj - p.j) * q + .5, left = p.ti - p.i - p.tj + p.j < 0; return { a: [i - .15, j - .15, i + .15, j + .15], f: () => { const [x, y] = P(i, j), up = p === talk?.p && !calm.matches ? Math.max(0, Math.sin((performance.now() - talk.at) / 55)) * 4 * (performance.now() - talk.at < 340) : 0; person(x, y - up, p.who, p.from ? t : 0, null, left); Live.wear(p.who, x, y - up, p.from ? t : 0); } }; })];
     // 奥にある物から順に描く
     while (list.length) { let n = list.findIndex(x => !list.some(y => y !== x && y.a[0] < x.a[2] - .01 && y.a[1] < x.a[3] - .01 && (y.a[2] <= x.a[0] + .01 || y.a[3] <= x.a[1] + .01))); if (n < 0) n = 0; list.splice(n, 1)[0].f(); }
     if (edit?.id && h.put[edit.id]) mark(edit.id, t);
@@ -376,6 +376,7 @@ const Home = (() => {
   const LINES = () => {
     const h = data(), n = h.own.length, can = GOODS.some((x, k) => !h.own.includes(x.id) && x.price <= coins() && (!x.goal || chapterDone(SHOPS.findIndex(s => s.items.includes(x))))), stored = GOODS.some(x => h.own.includes(x.id) && ["floor", "wall", "rug"].includes(x.kind) && whereIs(x.id) < 0), fresh = ROOMS.findIndex((_, k) => isNew(k));
     if (fresh > 0) return ["ao", `基地に新しい部屋「${ROOMS[fresh].name}」ができてる！ 上のボタンから、見に行こう！`, "smile"];
+    const now = Live.line(id => whereIs(id) >= 0); if (now) return now; // 季節の品物が届いたとき
     if (stored) return ["roku", "まだ箱に入ったままの品物がありますも。「もようがえ」で飾りましょうも。"];
     if (!state.done.length) return ["mio", "ここが秘密基地だよ。困りごとを1つ解決するたびに、100コイン。買った物を飾って、好きな基地に育てていこう。", "smile"];
     if (can) return ["ao", `コインが${coins().toLocaleString("ja-JP")}枚！ 町のお店に、行ってみよう！`, "smile"];
@@ -399,7 +400,7 @@ const Home = (() => {
     }
     const stage = stageOf(`${edit ? spots() : `<button class="cockpit" style="${pct(...[W / 2 + 56, 66])}" data-nav="map"><span>地図へ</span></button>`}`);
     if (edit) return `<h1 class="sr">${ROOMS[cur].name}のもようがえ</h1><div class="split">${stage}${editPanel()}</div>`;
-    return `<h1 class="sr">秘密基地 ORBIT</h1>${roomTabs()}<div class="split">${stage}<section class="win"><h2 class="win-head">秘密基地 ORBIT<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">地図をひらいて出かける</button><button class="btn sub wide" data-home="edit">もようがえをする</button><button class="btn sub wide" data-nav="course">科目をえらぶ<small>いまは${course().name}</small></button><button class="btn sub wide" data-shop="${ci}">${PLANETS[ci].name}の町のお店「${SHOPS[ci].name}」</button>
+    return `<h1 class="sr">秘密基地 ORBIT</h1>${roomTabs()}<div class="split">${stage}<section class="win"><h2 class="win-head">秘密基地 ORBIT<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">地図をひらいて出かける</button><button class="btn sub wide" data-home="edit">もようがえをする</button>${Live.toggle()}<button class="btn sub wide" data-nav="course">科目をえらぶ<small>いまは${course().name}</small></button><button class="btn sub wide" data-shop="${ci}">${PLANETS[ci].name}の町のお店「${SHOPS[ci].name}」</button>
     <div class="gauge"><span style="width:${h.own.length / GOODS.length * 100}%"></span><b>集めた品物 ${h.own.length}/${GOODS.length}</b></div><details class="how"><summary>コインのもらい方</summary><ul><li>任務を初めて解決すると ${yen(10 * COIN_PER_XP)}</li><li>町の任務をぜんぶ解決すると、さらに ${yen(SHARD)}</li><li>解決ずみの任務を別の日に復習すると ${yen(REVIEW)}（1日${REVIEW_MAX}つまで）</li></ul><p>買い物をしても、XPと階級は減りません。</p></details></div></section></div>`;
   }
   function spots() { // もようがえ中にタップできるマス
@@ -439,7 +440,7 @@ const Home = (() => {
   function refresh(sel) { talk = null; const top = view.scrollTop; render(); view.scrollTop = top; const el = sel && view.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
   /* ボタンの操作。受け取ったら true を返す */
   function click(d) {
-    const h = data();
+    const h = data(); if (Live.click(d)) return true;
     if (d.room !== undefined) { go("home", { room: Number(d.room) }).then(() => view.querySelector(`[data-room="${d.room}"]`)?.focus({ preventScroll: true })); return true; }
     if (d.talk !== undefined) { talkTo(walkers()[d.talk]); return true; }
     if (d.act && cur && roomOpen(cur) && ROOMS[cur].click) { ROOMS[cur].click(d.act, d.arg); return true; }
@@ -471,7 +472,7 @@ const Home = (() => {
   function enter(name, p) { // ほかの画面に移ったら、もようがえと、おしゃべりを終える
     talk = null;
     if (!(name === "home" && p.keep)) edit = null; if (name !== "home") return;
-    data(); cur = ROOMS[p.room] ? p.room : 0; const h = state.home;
+    data(); cur = ROOMS[p.room] ? p.room : 0; const h = state.home; Live.visit();
     if (cur && roomOpen(cur)) { if (!(h.seen ||= []).includes(cur)) { h.seen.push(cur); save(); } ROOMS[cur].enter?.(p); }
   }
   /* rooms.js から部屋を足す */

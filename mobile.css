@@ -98,3 +98,5 @@ input[type="range"] { height: 36px; margin: 0; }
   .scene .scene-stage canvas { height: 100%; object-fit: cover; } .mission.has-fig .scene-fig, .mission.has-fig .scene-fig.chalk { left: 0; top: 0; width: 100% !important; height: 100% !important; transform: none; aspect-ratio: auto; border: 0; border-radius: 0; background: #fff; } .mission.has-fig .scene-fig.chalk { background: #1f4a3d; } .has-fig .scene-actor { visibility: hidden; }
   .scene-skip { left: calc(44% + 13px); width: 110px; min-height: 46px; } .scene-next { left: 140px; min-height: 46px; } .scene .scene-box, .drill .scene-box { padding-bottom: 66px; }
 }
+/* 高さの低いスマホでは、もようがえの部屋の絵を上にとめない。とめると、下の品物の一覧に指が届かない */
+@media (max-height: 520px) { .editing { position: relative; top: 0; } }

@@ -23,6 +23,8 @@ const GUIDES = {
     ["#tabs [data-nav=set]", ["mio", "データは3つまで持てる。別の端末に引き継ぐときは、「設定」のいちばん上から、セーブデータの一覧を開いてね。"]] ] },
   chat: { title: "仲間に話しかける", on: "home", when: () => has(".touch"), open: () => go("home", { room: 0 }, true), steps: [
     [".ship", ["roku", "歩いている仲間に触れると、なにか話しますも。タンタにも、どうぞですも。", "smile"]] ] },
+  live: { title: "季節と時間", on: "home", when: () => has(".cockpit"), open: () => go("home", { room: 0 }, true), steps: [
+    [".ship", ["mio", "基地の外は、本当の時間と季節に合わせて変わるよ。朝、昼、夕方、夜で、空の色がちがうんだ。行事の日には、飾りと、もらえる品物もあるからね。", "smile"]] ] },
   sound: { title: "音の入り切り", on: "home", open: () => go("home", { room: 0 }, true), steps: [
     ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできますも。音の大きさは「設定」で変えられますも。"]] ] },
   map: { title: "地図の見方", on: "map", also: ["chip", "back"], open: () => go("map", { pick: here() }, true), steps: [
