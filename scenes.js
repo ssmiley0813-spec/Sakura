@@ -4,7 +4,7 @@ const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const atoms = s => (s.match(/\$[^$]+\$|[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[0] === "$" && a.length > 2 ? MathText.html(a) : a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
 const rich = s => atoms(s).join("");
 const plain = s => (s.includes("$") ? MathText.read(s) : s).replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
-const imgSrc = name => `assets/${name}.png?v=k1224v`;
+const imgSrc = name => `assets/${name}.png?v=k1224sv`;
 const faceSrc = who => who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(リツ、シン、町の人)は左を向いて、向かい合う
 const iconSrc = who => who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
 const EMOTE = { smile: "♪", shock: "！", serious: "…" }; // 表情のしるし
@@ -175,7 +175,7 @@ const Scene = (() => {
      場面の中には、セリフと入力のほかに { head: 上の見出し }、{ fig: [章, 任務] または null }、{ mark: 目印, do: 処理 }、{ card: 公式ヒントで先に開くカード }、{ more: 続きの会話を返す関数 }、{ work: 3段階の問題 } を置ける。hint: "章-任務" があると、「公式ヒント」のボタンが出る */
   function play(id) {
     if (box) return Promise.resolve();
-    const def = typeof id === "string" ? SCENES[id] : id; setEra(eraFor(id));
+    const def = typeof id === "string" ? SCENES[id] : id; setEra(def.era || eraFor(id));
     return new Promise(resolve => {
       const back = document.activeElement;
       box = document.createElement("dialog"); box.className = `scene${def.quit ? " mission" : ""}${def.drill ? " drill" : ""}`; box.setAttribute("aria-label", def.title);
@@ -203,7 +203,7 @@ const Scene = (() => {
         if (l.card !== undefined && q(".scene-hint")) q(".scene-hint").dataset.card = l.card; // 公式ヒントで、先に開くカード(formulas.js)
       };
       const show = () => {
-        while (queue.length && (queue[0].l.head || queue[0].l.fig !== undefined || queue[0].l.mark || queue[0].l.more || queue[0].l.card !== undefined)) { const l = queue.shift().l; if (l.more) queue = l.more().map(x => ({ l: x })).concat(queue); else run(l); }
+        while (queue.length && (queue[0].l.head || queue[0].l.fig !== undefined || queue[0].l.mark || queue[0].l.more || queue[0].l.card !== undefined)) { const { l, bg: b } = queue.shift(); if (b && queue[0]) queue[0].bg ??= b; /* 背景の切り替えは、次のセリフに引きつぐ */ if (l.more) queue = l.more().map(x => ({ l: x })).concat(queue); else run(l); }
         const item = queue.shift(); if (!item) return end();
         q(".scene-box").classList.remove("asking");
         if (item.bg && item.bg !== bg) { bg = item.bg; Sound.scene(bg); t0 = performance.now(); box.querySelectorAll(".scene-actor").forEach(a => a.hidden = true); }

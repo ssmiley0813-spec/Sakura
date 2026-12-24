@@ -1,5 +1,5 @@
 /* 画面の本体。画面は1つずつ切り替わります: title(タイトル) → course(科目) → home(秘密基地) → map(地図) → planet(町) 。任務は、会話の画面(Scene)で進みます。
-   ほかに shop(お店) lab(ラボ) quest(タンタのデータベース。中身は columns.js) log(記録) set(設定) save(セーブデータ) story(ストーリーを読む。story.js)。秘密基地とお店は home.js、ラボは labs.js、会話シーンは scenes.js、町の絵は field.js、町と任務の中身は planets.js。 */
+   ほかに shop(お店) lab(ラボ) quest(タンタのデータベース。中身は columns.js) log(記録) set(設定) save(セーブデータ) story(ストーリーを見る。story.js)。秘密基地とお店は home.js、ラボは labs.js、会話シーンは scenes.js、町の絵は field.js、町と任務の中身は planets.js。 */
 const state = Save.first(); // いま遊んでいるセーブデータ。切り替えると中身が入れ替わる(save.js)
 applyPlayer(state.player);
 function setPlayer(p) { state.player = { body: "girl", ...state.player, ...p }; state.player.name = cleanName(state.player.name); applyPlayer(state.player); save(); }
@@ -91,7 +91,7 @@ function renderFrame() {
 
 /* ===== 各画面 ===== */
 function titleTemplate() {
-  return `<div class="title-screen">${Sound.buttons()}<canvas width="320" height="180" data-anim="title" aria-hidden="true"></canvas><div class="title-copy"><h1 aria-label="${TITLE.name} ${TITLE.sub}">${TITLE.logo ? `<img class="logo" src="${imgSrc(TITLE.logo)}" alt="">` : `<span aria-hidden="true">${TITLE.name}</span>`}<small aria-hidden="true">〜${TITLE.sub}〜</small></h1><p>${TITLE.lede}</p>${Save.title()}${Story.link("ストーリーだけを読む", "title-link")}</div></div>`;
+  return `<div class="title-screen">${Sound.buttons()}<canvas width="320" height="180" data-anim="title" aria-hidden="true"></canvas><div class="title-copy"><h1 aria-label="${TITLE.name} ${TITLE.sub}">${TITLE.logo ? `<img class="logo" src="${imgSrc(TITLE.logo)}" alt="">` : `<span aria-hidden="true">${TITLE.name}</span>`}<small aria-hidden="true">〜${TITLE.sub}〜</small></h1><p>${TITLE.lede}</p>${Save.title()}${Story.link("ストーリーだけを見る", "title-link")}</div></div>`;
 }
 function courseTemplate() {
   return `<div class="page"><h1>科目をえらぶ</h1><p class="lede">どの科目から始めても、あとで変えてもだいじょうぶ。名前、XP、コイン、秘密基地の品物は、すべての科目で共通です。</p><section class="course-grid">${COURSES.map((c, k) => { const n = doneIn(k), all = totalLessons(k), now = state.course === k; return `<article class="win course ${c.ready ? "" : "soon"}"><h2 class="win-head">${c.name}<span class="tag">${!c.ready ? "準備中" : allDone(k) ? "すべて解決" : !n ? "まだ" : now ? "いまの科目" : "冒険中"}</span></h2><div class="win-body"><p class="unit-name">${c.chart}</p><p>${esc(say(c.text))}</p><ol class="course-units">${c.units.map((u, i) => `<li>${c.ready ? `<canvas width="81" height="81" data-globe="${c.from + i}" aria-hidden="true"></canvas>` : `<span class="no-globe" aria-hidden="true">？</span>`}<span><b>${u}</b>${c.ready ? `<small>${PLANETS[c.from + i].name}の町　${chapterDone(c.from + i) ? "解決" : `${doneCount(c.from + i)}/${PLANETS[c.from + i].missions.length}`}</small>` : ""}</span></li>`).join("")}</ol>${c.ready ? `<div class="gauge"><span style="width:${n / all * 100}%"></span><b>解決 ${n}/${all}</b></div><button class="btn wide" data-course="${k}">${!n ? "この科目で冒険に出る" : now ? "この科目をつづける" : "この科目にもどる"}</button>` : `<button class="btn wide" disabled>この冒険は準備中です</button>`}</div></article>`; }).join("")}</section></div>`;
@@ -110,7 +110,7 @@ function planetTemplate() {
 
 function logTemplate() {
   const ids = ["prologue", "tutorial", course().open, ...list().flatMap(ci => [`open${ci}`, `close${ci}`]), course().end];
-  return `<div class="page"><h1>記録</h1>${Story.link("ストーリーを読む<small>問題を解かなくても、ぜんぶ読めます</small>", "btn wide story-link")}<section class="win"><h2 class="win-head">冒険の成果<span class="tag">${rank()}</span></h2><div class="win-body"><p class="big-number">${state.xp}<small> XP　${COURSES.filter(c => c.ready).length}科目で解決 ${state.done.length}</small></p>${COURSES.map((c, k) => c.ready ? `<h3>${c.name}　${c.token} ${foundIn(k)}/${c.size}</h3><ul class="unit-list">${planetsOf(k).map(ci => [PLANETS[ci], ci]).map(([p, ci]) => `<li><span>${p.unit}</span><div class="gauge"><span style="width:${doneCount(ci) / p.missions.length * 100}%"></span><b>${doneCount(ci)}/${p.missions.length}</b></div></li>`).join("")}</ul>` : "").join("")}</div></section>
+  return `<div class="page"><h1>記録</h1>${Story.link("ストーリーを見る<small>問題を解かなくても、ぜんぶ見られます</small>", "btn wide story-link")}<section class="win"><h2 class="win-head">冒険の成果<span class="tag">${rank()}</span></h2><div class="win-body"><p class="big-number">${state.xp}<small> XP　${COURSES.filter(c => c.ready).length}科目で解決 ${state.done.length}</small></p>${COURSES.map((c, k) => c.ready ? `<h3>${c.name}　${c.token} ${foundIn(k)}/${c.size}</h3><ul class="unit-list">${planetsOf(k).map(ci => [PLANETS[ci], ci]).map(([p, ci]) => `<li><span>${p.unit}</span><div class="gauge"><span style="width:${doneCount(ci) / p.missions.length * 100}%"></span><b>${doneCount(ci)}/${p.missions.length}</b></div></li>`).join("")}</ul>` : "").join("")}</div></section>
   <section class="win"><h2 class="win-head">冒険日記（${course().name}）<span class="tag">${ids.filter(sceneOpen).length}/${ids.length}話</span></h2><div class="win-body scene-grid">${ids.map(id => sceneOpen(id) ? `<button class="scene-card" data-scene="${id}"><canvas width="320" height="180" data-still="${id}" aria-hidden="true"></canvas><span>${SCENES[id].title}</span></button>` : `<div class="scene-card locked"><div class="scene-lock">？</div><span>物語を進めるとひらく</span></div>`).join("")}</div></section>
   <section class="win"><h2 class="win-head">秘密基地の仲間</h2><div class="win-body crew-grid">${Object.entries(CAST).map(([id, p]) => `<article class="crew"><img src="${faceSrc(id)}" alt=""><div><h3>${esc(p.name)}<small>${p.role[era]}</small></h3><p>${esc(say(p.bio[era]))}</p></div></article>`).join("")}</div></section></div>`;
 }
@@ -218,4 +218,4 @@ app.addEventListener("click", e => {
 document.querySelector("#sound").innerHTML = Sound.buttons();
 render();
 Link.boot();
-if (location.hash === "#story") go("story", {}, true); // 物語を読む画面から始める(ホーム画面やブックマーク用)
+if (location.hash === "#story") go("story", {}, true); // 物語を見る画面から始める(ホーム画面やブックマーク用)

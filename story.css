@@ -33,3 +33,5 @@ div.story-row { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 
 .story-bar .btn { min-height: 48px; padding: 6px; } .story-gauge { position: absolute; inset: 0 0 auto; height: 5px; background: rgb(0 0 0 / .35); } .story-gauge span { display: block; width: 0; height: 100%; background: var(--gold); }
 /* 「記録」の画面の入り口 */
 .story-link { margin-top: 0 !important; } .story-link small { display: block; margin: 2px 0 0; }
+/* 見方の切り替え */
+.story-mode { display: grid; grid-template-columns: 1fr 1fr; border: 3px solid var(--line); border-radius: 8px; overflow: hidden; } .story-mode button { min-height: 44px; border: 0; background: #fff; color: var(--muted); font-size: 15px; font-weight: 700; } .story-mode [aria-pressed="true"] { background: var(--ink); color: #fff; }
