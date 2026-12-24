@@ -4,8 +4,8 @@ const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const atoms = s => (s.match(/\$[^$]+\$|[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[0] === "$" && a.length > 2 ? MathText.html(a) : a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
 const rich = s => atoms(s).join("");
 const plain = s => (s.includes("$") ? MathText.read(s) : s).replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
-const imgSrc = name => `assets/${name}.png?v=k1224c`;
-const faceSrc = who => who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who));                         // 立ち絵
+const imgSrc = name => `assets/${name}.png?v=k1224d`;
+const faceSrc = who => who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(ミオ、シン、町の人)は左を向いて、向かい合う
 const iconSrc = who => who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
 const EMOTE = { smile: "♪", shock: "！", serious: "…" }; // 表情のしるし
 const emote = face => EMOTE[face] ? `<i class="emote ${face}" aria-hidden="true">${EMOTE[face]}</i>` : "";
@@ -28,7 +28,7 @@ const Folk = (() => {
     const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
     R("#8a5632", 5, 12, 30, 22); R("#b5794a", 7, 14, 26, 18); R("#4a2f22", 9, 16, 12, 14); for (let y = 17; y < 30; y += 3) R("#d9a066", 10, y, 10, 1); R("#ffe9a8", 23, 17, 8, 5); R("#d9574f", 26, 17, 1, 5); R("#f4ead8", 23, 25, 3, 3); R("#f4ead8", 28, 25, 3, 3); for (let k = 0; k < 9; k++) R("#5b6387", 27 + k * .6, 12 - k, 1, 1);
   }
-  function draw(name) {
+  function draw(name, left) { // left: 顔を左へ向ける
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), n = seedOf(name), kind = kindOf(name), at = (list, k) => list[Math.floor(n / k) % list.length];
     const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }, oval = (c, cx, cy, rx, ry) => { for (let y = -ry; y <= ry; y++) { const q = Math.round(rx * Math.sqrt(1 - (y / (ry + .5)) ** 2)); R(c, cx - q, cy + y, q * 2, 1); } };
     if (kind === "radio") radio(g); else {
@@ -45,9 +45,11 @@ const Folk = (() => {
       if (kind === "old" && n % 2) { R(h1, 7, hy - 3, 4, 7); R(h1, 29, hy - 3, 4, 7); R("#ffffff", 15, top + 3, 5, 2); } else { for (let y = 0; y < 10; y++) { const q = Math.round(13 * Math.sqrt(1 - ((10 - y) / 13) ** 2 * .9)); R(h1, 20 - q, top + y - 1, q * 2, 1); } R(h1, 7, top + 8, 4, lady ? 14 : 6); R(h1, 29, top + 8, 4, lady ? 14 : 6); for (const x of n % 2 ? [11, 18, 25] : [13, 21]) R(h1, x, top + 9, 5, 3); R(h2, 13, top + 1, 9, 2); R(h2, 11, top + 3, 4, 2); }
       if (hat === 1) { R(w2, 8, top + 5, 24, 3); for (let y = 0; y < 8; y++) R(w1, 11 - (y > 3), top - 2 + y, 18 + (y > 3) * 2, 1); R(w1, 6, top + 7, 28, 2); } if (hat === 2) { R("#f4ead8", 9, top + 5, 22, 3); R("#d8495a", 9, top + 7, 22, 1); }
       // 顔
+      if (left) g.translate(-3, 0);
       const ey = hy + 3; R("#2b2140", 14, ey, 3, 4); R("#2b2140", 23, ey, 3, 4); R("#fff", 14, ey, 1, 1); R("#fff", 23, ey, 1, 1); R("#f29a86", 11, ey + 5, 3, 2); R("#f29a86", 26, ey + 5, 3, 2); R("#b5645a", 18, ey + 7, 4, 1);
       if (kind === "old") { R(h2, 13, ey - 3, 5, 2); R(h2, 22, ey - 3, 5, 2); oval(h2, 20, ey + 9, 8, 3); R(h1, 15, ey + 11, 10, 1); R("#b5645a", 18, ey + 7, 4, 1); } else if (kind === "man" && n % 5 < 2) { R(h1, 14, ey + 6, 5, 2); R(h1, 21, ey + 6, 5, 2); }
       if (n % 4 === 2) { const k = "#4a4468"; for (const x of [12, 21]) { R(k, x, ey - 1, 7, 1); R(k, x, ey + 4, 7, 1); R(k, x, ey, 1, 4); R(k, x + 6, ey, 1, 4); } R(k, 19, ey + 1, 2, 1); }
+      g.setTransform(1, 0, 0, 1, 0, 0);
     }
     const im = g.getImageData(0, 0, W, H), on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && im.data[(y * W + x) * 4 + 3] > 0; // ふちどり
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) R("#2b2140", x, y, 1, 1);
@@ -55,7 +57,7 @@ const Folk = (() => {
   }
   const canvas = name => made[name] ||= draw(name), urls = {};
   function src(name, face) {
-    const id = name + (face ? "|f" : ""); if (urls[id]) return urls[id]; const cv = canvas(name); if (!face) return urls[id] = cv.toDataURL();
+    const id = name + (face ? "|f" : ""); if (urls[id]) return urls[id]; if (!face) return urls[id] = draw(name, true).toDataURL(); const cv = canvas(name);
     const f = document.createElement("canvas"); f.width = f.height = 38; f.getContext("2d").drawImage(cv, 1, kindOf(name) === "kid" ? 14 : 1, 38, 38, 0, 0, 38, 38); return urls[id] = f.toDataURL();
   }
   return { src, canvas };
@@ -268,5 +270,5 @@ const Scene = (() => {
   return { play, still };
 })();
 // 切り替えで画像がちらつかないよう、先に読み込んでおく。町の地図や秘密基地の絵で使う小さい絵は、sprite に入れる
-["kid", "teen"].forEach(e => { ["girl", "boy", "mio", "shin", "kemon"].forEach(n => { ["", "-face"].forEach(x => { new Image().src = imgSrc(`${e}-${n}${x}`); }); sprite(`${e}-${n}-s`); }); });
+["kid", "teen"].forEach(e => { ["girl", "boy", "mio", "shin", "kemon"].forEach(n => { ["", "-face"].forEach(x => { new Image().src = imgSrc(`${e}-${n}${x}`); }); sprite(`${e}-${n}-s`); }); ["mio-l", "shin-l"].forEach(n => { new Image().src = imgSrc(`${e}-${n}`); }); });
 ["nazenashi", "nazenashi-face"].forEach(n => { new Image().src = imgSrc(n); }); sprite("nazenashi-m");
