@@ -36,7 +36,7 @@
     ["町長のミライ", "予測には、仮定がつきもの。どんな仮定をおいたか、いっしょに伝えるのが町長の約束です。", "毎日の数は上がったり下がったり。何日分かを平均していくと、町のほんとうの動きが見えてきます。"]
   ];
   const nameOf = ci => FOLKS[ci]?.[0] || `${PLANETS[ci].name}の町の住民`;
-  const colorOf = ci => PLANETS[ci].pal.a;
+  const faceOf = ci => "@" + nameOf(ci); // 絵は mobs.js で決まる
   const visitors = () => { // 解決した町から、1日3人まで
     const all = PLANETS.map((_, ci) => ci).filter(ci => PLANETS[ci] && chapterDone(ci)), pick = pickBy(today()), out = []; while (all.length && out.length < 3) out.push(all.splice(pick(all.length), 1)[0]); return out;
   };
@@ -49,7 +49,7 @@
   Home.addRoom({
     name: "屋上の見はり台", course: 0, guests: true, fixed: [[0, 0]], shut: { L: [1, 2, 3, 4, 5], R: [1, 2, 3, 4, 5] },
     promise: ["roku", "ここは屋上の見はり台になる予定ですも。助けた町の人たちが、遊びに来られるようになりますも。"],
-    enter() { told = null; Home.setGuests(visitors().map(colorOf)); },
+    enter() { told = null; Home.setGuests(visitors().map(faceOf)); },
     back(t) {
       const done = PLANETS.map((_, ci) => ci).filter(ci => PLANETS[ci] && chapterDone(ci)), first = Math.floor(Math.max(0, t) / 14);
       ["L", "R"].forEach((side, s) => bigWindow(side, 1, 6, 10, 45, "#a4663c", () => {
@@ -60,7 +60,7 @@
       for (const side of ["L", "R"]) for (const a of [2.65, 4.3]) poly("#a4663c", [wallAt(side, a, 10), wallAt(side, a + .1, 10), wallAt(side, a + .1, 45), wallAt(side, a, 45)]);
     },
     solids: () => [{ a: [0, 0, 1, 1], f: () => { const k = kit(0, 0, 0); k.box(.3, .3, .7, .7, 0, 4, "#5b4f7c"); const [x, y] = k.p(.5, .5, 4); R(INK, x - 1, y - 14, 3, 14); for (let n = -3; n <= 3; n++) line(n < -1 ? "#ffb27d" : n > 2 ? INK : "#f0762b", x - 9 + n * .4, y - 13 + n, x + 7 + n * .4, y - 23 + n, 2); disc(x + 9, y - 23, 3, "#46dff2"); } }],
-    art(name, t) { person(12, 21, colorOf(Number(name)), t * .5); },
+    art(name, t) { person(12, 21, faceOf(Number(name)), t * .5); },
     panel() {
       const v = visit(), who = visitors(), gifts = Home.data().gifts || [];
       return `<div class="talks">${talkRow(["mio", "今日のお客さんだよ。{name}に会いに、遠くから来てくれたんだ。話しかけてみよう。", "smile"])}</div>
@@ -85,7 +85,7 @@
   const GAMES = {
     race: { name: "サイコロ徒競走", color: "#ff8a3d", text: "サイコロ2個の和で進むレース。勝ちそうな走者を応援しよう。" },
     boxes: { name: "3つの箱", color: "#5fd0d8", text: "星の入った箱はどれ？ 途中で箱を変えるほうが得かどうかを確かめよう。" },
-    stones: { name: "星石とり", color: "#a58bff", text: "ケモンと交代で星石を取り、最後の1個を取ったほうが勝ち。" }
+    stones: { name: "星石とり", color: "#a58bff", text: "タンタと交代で星石を取り、最後の1個を取ったほうが勝ち。" }
   };
   const roll = n => Math.floor(Math.random() * n), ways = n => 6 - Math.abs(7 - n), GOAL = 5;
   let g = {};
@@ -97,8 +97,8 @@
   const newStones = () => ({ key: "stones", left: 0, start: 0, turn: "", log: [], strong: g.strong ?? false, over: "" });
   function racePage() {
     const lanes = Array.from({ length: 11 }, (_, k) => k + 2);
-    return game("race", `<div class="talks">${talkRow(!g.pick ? ["roku", "2から12のケモンが走りますも。サイコロ2個の和と同じ番号のケモンが、1マス進みますも。どのケモンを応援しますか？"] : g.win ? (g.win === g.pick ? ["ao", `やった！ 応援してた${g.win}番が、いちばん乗り！`, "smile"] : ["ao", `ああっ、${g.win}番に先をこされちゃった。もう1回！`, "shock"]) : ["ao", `がんばれ、${g.pick}番！`, "smile"])}</div>
-    <div class="race-dice" aria-live="polite">${g.dice ? `${die(g.dice[0])}${die(g.dice[1])}<b>和は ${g.dice[0] + g.dice[1]}</b>` : "<span>先に5マス進んだケモンの勝ち</span>"}</div>
+    return game("race", `<div class="talks">${talkRow(!g.pick ? ["roku", "2から12のタンタが走りますも。サイコロ2個の和と同じ番号のタンタが、1マス進みますも。どのタンタを応援しますか？"] : g.win ? (g.win === g.pick ? ["ao", `やった！ 応援してた${g.win}番が、いちばん乗り！`, "smile"] : ["ao", `ああっ、${g.win}番に先をこされちゃった。もう1回！`, "shock"]) : ["ao", `がんばれ、${g.pick}番！`, "smile"])}</div>
+    <div class="race-dice" aria-live="polite">${g.dice ? `${die(g.dice[0])}${die(g.dice[1])}<b>和は ${g.dice[0] + g.dice[1]}</b>` : "<span>先に5マス進んだタンタの勝ち</span>"}</div>
     <ol class="race">${lanes.map(n => `<li class="${n === g.pick ? "mine" : ""} ${n === g.win ? "win-lane" : ""}">${!g.pick ? `<button data-act="race-pick" data-arg="${n}" aria-label="${n}番を応援する">${n}</button>` : `<b>${n}</b>`}<div class="track"><i style="left:${g.at[n] / GOAL * 100}%"><img src="${imgSrc(`${era}-kemon-s`)}" alt=""></i></div>${g.win ? `<small>${ways(n)}通り</small>` : `<small>${g.at[n]}/${GOAL}</small>`}</li>`).join("")}</ol>
     ${g.win ? `<div class="why"><h3>どうして差がつくの？</h3><p>サイコロ2個の目の出方は、全部で 6×6＝36通り。和が7になるのは (1,6)、(2,5)、(3,4)、(4,3)、(5,2)、(6,1) の6通りで、確率は 6/36＝1/6。和が2になるのは (1,1) の1通りだけ。右の数が、その和になる出方の数です。</p><p>それでも、7がいつも勝つとは限りません。確率は「起こりやすさ」で、1回ごとの結果は決められないからです。</p></div><button class="btn wide" data-act="again">もう一度レースをする</button>` : g.pick ? `<div class="row"><button class="btn" data-act="race-roll" ${g.run ? "disabled" : ""}>サイコロをふる</button><button class="btn sub" data-act="race-run" ${g.run ? "disabled" : ""}>最後まで続けてふる</button></div>` : ""}`);
   }
@@ -106,29 +106,29 @@
   const rate = ([win, all]) => all ? `${all}回中 ${win}回（${Math.round(win / all * 100)}%）` : "まだ0回";
   function boxesPage() {
     const end = g.last >= 0, won = end && g.last === g.star, other = [0, 1, 2].find(k => k !== g.pick && k !== g.shown);
-    const say = end ? (won ? ["ao", "星、見つけた！ 大成功！", "smile"] : ["ao", `からっぽだ！ 星は箱${g.star + 1}だったのか。`, "shock"]) : g.pick < 0 ? ["roku", "星が入っている箱は、1つだけですも。まずは1つ、選んでくださいも。どこに星があるか、ケモンは知ってますも。"] : ["roku", `では、残りの2つから、からっぽの箱${g.shown + 1}を開けますも。箱${g.pick + 1}のままにするか、箱${other + 1}に変えるか、選べますも。`];
+    const say = end ? (won ? ["ao", "星、見つけた！ 大成功！", "smile"] : ["ao", `からっぽだ！ 星は箱${g.star + 1}だったのか。`, "shock"]) : g.pick < 0 ? ["roku", "星が入っている箱は、1つだけですも。まずは1つ、選んでくださいも。どこに星があるか、タンタは知ってますも。"] : ["roku", `では、残りの2つから、からっぽの箱${g.shown + 1}を開けますも。箱${g.pick + 1}のままにするか、箱${other + 1}に変えるか、選べますも。`];
     return game("boxes", `<div class="talks">${talkRow(say)}</div><div class="boxes">${[0, 1, 2].map(k => { const open = k === g.shown || end; return `<button class="box3 ${open ? "open" : ""} ${k === (end ? g.last : g.pick) ? "mine" : ""}" data-act="box" data-arg="${k}" ${g.pick >= 0 ? "disabled" : ""} aria-label="箱${k + 1}${open ? (k === g.star ? "、星" : "、からっぽ") : ""}"><span>${open ? (k === g.star ? "★" : "") : "？"}</span><b>箱${k + 1}</b></button>`; }).join("")}</div>
     ${g.pick >= 0 && !end ? `<div class="row"><button class="btn sub" data-act="box-end" data-arg="stay">箱${g.pick + 1}のまま</button><button class="btn sub" data-act="box-end" data-arg="swap">箱${other + 1}に変える</button></div>` : end ? `<button class="btn wide" data-act="again">もう一度遊ぶ</button>` : ""}
     <h3>これまでの結果</h3><ul class="tally"><li><b>そのまま</b>${rate(g.tally.stay)}</li><li><b>変える</b>${rate(g.tally.swap)}</li></ul>
-    <button class="btn sub" data-act="box-sim">ケモンにまとめて300回ずつ試してもらう</button>${g.sim ? `<ul class="tally"><li><b>そのまま</b>${rate(g.sim.stay)}</li><li><b>変える</b>${rate(g.sim.swap)}</li></ul>` : ""}
-    ${g.sim || g.tally.stay[1] + g.tally.swap[1] >= 3 ? `<div class="why"><h3>変えたほうが得？</h3><p>最初に選んだ箱が当たりの確率は 1/3。はずれの確率は 2/3 です。はずれを選んでいたときは、ケモンがもう1つのはずれを開けるので、残った箱が必ず当たり。だから、変えると当たる確率は 2/3 になります。</p><p>ケモンが答えを知っていて、必ずからっぽの箱を開けることが大切です。知らずに開けて、たまたまからっぽだった場合は、どちらも 1/2 になります。</p></div>` : ""}`);
+    <button class="btn sub" data-act="box-sim">タンタにまとめて300回ずつ試してもらう</button>${g.sim ? `<ul class="tally"><li><b>そのまま</b>${rate(g.sim.stay)}</li><li><b>変える</b>${rate(g.sim.swap)}</li></ul>` : ""}
+    ${g.sim || g.tally.stay[1] + g.tally.swap[1] >= 3 ? `<div class="why"><h3>変えたほうが得？</h3><p>最初に選んだ箱が当たりの確率は 1/3。はずれの確率は 2/3 です。はずれを選んでいたときは、タンタがもう1つのはずれを開けるので、残った箱が必ず当たり。だから、変えると当たる確率は 2/3 になります。</p><p>タンタが答えを知っていて、必ずからっぽの箱を開けることが大切です。知らずに開けて、たまたまからっぽだった場合は、どちらも 1/2 になります。</p></div>` : ""}`);
   }
   function stonesPage() {
     const mine = g.turn === "me", rest = g.left % 4;
-    const say = !g.start ? ["roku", "1回に取れるのは、1個から3個までですも。最後の1個を取ったほうが勝ち。石の数を見て、先か後かを選んでくださいも。"] : g.over === "me" ? ["roku", "ま、負けましたも！ {name}、おみごとですも。", "shock"] : g.over ? ["roku", "ケモンの勝ちですも。最後の1個、いただきましたも。"] : mine ? ["mio", `あと${g.left}個。ケモンに何個残せばいいか、考えてみよう。`] : ["roku", "ムムム、考え中ですも。"];
+    const say = !g.start ? ["roku", "1回に取れるのは、1個から3個までですも。最後の1個を取ったほうが勝ち。石の数を見て、先か後かを選んでくださいも。"] : g.over === "me" ? ["roku", "ま、負けましたも！ {name}、おみごとですも。", "shock"] : g.over ? ["roku", "タンタの勝ちですも。最後の1個、いただきましたも。"] : mine ? ["mio", `あと${g.left}個。タンタに何個残せばいいか、考えてみよう。`] : ["roku", "ムムム、考え中ですも。"];
     return game("stones", `<div class="talks">${talkRow(say)}</div><div class="stones" role="img" aria-label="星石 残り${g.left || g.next}個">${Array.from({ length: g.start || g.next }, (_, k) => `<i class="${g.start && k >= g.left ? "gone" : ""}"></i>`).join("")}</div>
     <p class="stone-count" aria-live="polite"><b>残り ${g.start ? g.left : g.next}個</b>${g.log.length ? `　${g.log.slice(-2).join("、")}` : ""}</p>
-    ${!g.start ? `<div class="row strength" role="group" aria-label="ケモンの強さ">${[[false, "のんびりケモン"], [true, "本気のケモン"]].map(([v, l]) => `<button class="btn ${g.strong === v ? "" : "sub"}" data-act="strong" data-arg="${v ? 1 : ""}" aria-pressed="${g.strong === v}">${l}</button>`).join("")}</div><div class="row"><button class="btn sub" data-act="stone-start" data-arg="me">先に取る</button><button class="btn sub" data-act="stone-start" data-arg="roku">ケモンに先をゆずる</button></div>`
+    ${!g.start ? `<div class="row strength" role="group" aria-label="タンタの強さ">${[[false, "のんびりタンタ"], [true, "本気のタンタ"]].map(([v, l]) => `<button class="btn ${g.strong === v ? "" : "sub"}" data-act="strong" data-arg="${v ? 1 : ""}" aria-pressed="${g.strong === v}">${l}</button>`).join("")}</div><div class="row"><button class="btn sub" data-act="stone-start" data-arg="me">先に取る</button><button class="btn sub" data-act="stone-start" data-arg="roku">タンタに先をゆずる</button></div>`
       : g.over ? `<div class="why"><h3>必勝法は、4で割った余り</h3><p>相手が取った数と自分が取る数の和を、いつも4にできます（1個なら3個、2個なら2個、3個なら1個）。だから、相手の番に4の倍数を残せば、最後の1個は必ず自分のもの。</p><p>今回は${g.start}個で始まり、${g.start} ÷ 4 の余りは ${g.start % 4}。${g.start % 4 ? `先に取って、まず${g.start % 4}個取れば勝てました。` : "4の倍数なので、先をゆずれば勝てました。"}</p></div><button class="btn wide" data-act="again">もう一度遊ぶ</button>`
       : `<div class="row">${[1, 2, 3].map(n => `<button class="btn" data-act="take" data-arg="${n}" ${!mine || n > g.left ? "disabled" : ""}>${n}個取る</button>`).join("")}</div>`}`);
   }
-  function takeStones(who, n) { g.left -= n; g.log.push(`${who === "me" ? CAST.ao.name : "ケモン"}が${n}個`); if (!g.left) { g.over = who; Sound.se(who === "me" ? "clear" : "ng"); } else g.turn = who === "me" ? "roku" : "me"; }
+  function takeStones(who, n) { g.left -= n; g.log.push(`${who === "me" ? CAST.ao.name : "タンタ"}が${n}個`); if (!g.left) { g.over = who; Sound.se(who === "me" ? "clear" : "ng"); } else g.turn = who === "me" ? "roku" : "me"; }
   function rokuTurn() { const now = g; setTimeout(() => { if (g !== now || g.turn !== "roku" || g.over) return; const best = g.left % 4; takeStones("roku", best && (g.strong || g.left <= 3) ? best : 1 + roll(Math.min(3, g.left))); show(now); }, 900); }
   const show = (now, sel) => { if (g === now && screen === "home" && params.page === g.key) Home.refresh(sel); };
   const again = { race: newRace, boxes: newBoxes, stones: () => ({ ...newStones(), next: 13 + roll(9) }) };
   Home.addRoom({
     name: "あそび部屋", course: 1, fixed: [[1, 0], [3, 0], [5, 0]], shut: { L: [], R: [1, 2, 3, 4, 5] },
-    promise: ["ao", "ここ、ゲームの部屋になるんだって！ 確率のゲームで、ケモンと勝負だ！", "smile"],
+    promise: ["ao", "ここ、ゲームの部屋になるんだって！ 確率のゲームで、タンタと勝負だ！", "smile"],
     back(t) { for (let n = 0; n < 16; n++) { const a = .5 + n * .4, z = 43 - Math.abs(Math.sin(a * 1.9)) * 4, [x, y] = P(a, 0, z); R(INK, x - 1, y - 1, 5, 4); R((n + Math.floor(t * 2)) % 3 ? ["#ffd36d", "#ff8fa8", "#6de2ff"][n % 3] : "#fff", x, y, 3, 2); } },
     solids: t => Object.values(GAMES).map((q, n) => ({ a: [1 + n * 2, 0, 2 + n * 2, 1], f: () => { const k = kit(1 + n * 2, 0, 0); k.box(.1, .1, .9, .6, 0, 34, q.color); k.box(.1, .55, .9, .85, 0, 13, shade(q.color, .85), "#3a3054"); k.face(.6, .18, 16, .82, 29, INK); k.face(.6, .24, 17, .76, 28, "#14234a"); const w = Math.floor(t * 3 + n) % 4; k.face(.6, .3 + w * .1, 19, .4 + w * .1, 23, "#8ff4ff"); k.face(.6, .5, 24, .62, 26, "#ffd36d"); k.face(.6, .18, 30, .82, 33, "#fff6d6"); k.dot(.35, .7, 14, 1, "#ff5d6c"); k.dot(.6, .7, 14, 1, "#ffd36d"); } })),
     panel: () => `<div class="talks">${talkRow(["roku", "あそび部屋へ、ようこそですも！ コインはいりませんも。何回でも遊べますも。"])}</div><ul class="game-list">${Object.entries(GAMES).map(([k, q]) => `<li><button data-act="play" data-arg="${k}" style="--c:${q.color}"><b>${q.name}</b><small>${q.text}</small></button></li>`).join("")}</ul>`,

@@ -58,7 +58,7 @@ const SHOPS = [
   { name: "3時の時計店", talk: ["@3時の時計店の人", "この店は、ずっと3時だったのよ。いまは、ちゃんと、しまる時間があるの。しあわせよ。"], items: [
     { id: "youkan", kind: "floor", name: "ようかんの山", price: 80, text: "おやつの時間が長すぎて、あまったぶん。" },
     { id: "cuckoo", kind: "wall", name: "はと時計", price: 120, text: "はとは、いそがしい日は、かわりにスズメが出る。" },
-    { id: "pendulum", kind: "floor", name: "大時計のふりこ", price: 200, goal: true, text: "チクタク、チクタク。ケモンも、つられてゆれる。" } ] },
+    { id: "pendulum", kind: "floor", name: "大時計のふりこ", price: 200, goal: true, text: "チクタク、チクタク。タンタも、つられてゆれる。" } ] },
   { name: "なんとなく商店", talk: ["@なんとなく商店の主人", "なんとなく店を開けて、20年。なんとなく、つぶれない。……おかげさまで、とは、このことだな。"], items: [
     { id: "anchor", kind: "floor", name: "船のいかり", price: 100, text: "木の上の基地が、風で流されない。もともと流されないけど。" },
     { id: "porthole", kind: "wall", name: "まるい窓", price: 120, text: "半径いっぱいの海が見える。山の中なのに。" },
@@ -93,7 +93,7 @@ const Home = (() => {
   const W = 272, H = 184, N = 7, WALL = 48, INK = "#2b2140", COIN_PER_XP = 10, SHARD = 100, REVIEW = 20, REVIEW_MAX = 3;
   const STARTER = [
     { id: "bunk", kind: "floor", w: 2, name: "基地のベッド", text: "はじめから基地にあるベッド。" },
-    { id: "toolbox", kind: "floor", name: "ミオの工具箱", text: "なんでも直せる、頼れる工具箱。" },
+    { id: "toolbox", kind: "floor", name: "リツの工具箱", text: "なんでも直せる、頼れる工具箱。" },
     { id: "table", kind: "floor", name: "丸テーブル", text: "作戦会議とおやつの場所。" }
   ];
   const BASIC = { paper: { id: "", kind: "paper", name: "もとの壁", text: "板をはっただけの、木の壁。" }, tile: { id: "", kind: "tile", name: "もとの床", text: "歩くと、ときどき、きゅっと鳴る。" } };
@@ -347,7 +347,7 @@ const Home = (() => {
     R(INK, 46, 12, 228, 70); R("#f4ead8", 48, 14, 224, 66); R(shade(p.side, .9), 54, 34, 212, 40); R(shade(p.side, .7), 54, 34, 212, 4);
     for (let n = 0; n < 14; n++) { const col = n % 2 ? "#fff8e6" : p.a, x = 41 + n * 17; R(col, x, 10, 17, 16); disc(x + 8, 26, 8, col); R(INK, x, 9, 17, 1); }
     list.forEach((x, n) => { ox = list.length > 3 ? [76, 114, 210, 246][n] : [82, 236, 114][n]; oy = 58; drawItem(x.id, 0, 0, 0, t + n); }); R(INK, 52, 73, 216, 14); R(p.b, 53, 74, 214, 4); R("#a8724a", 53, 78, 214, 8);
-    const keeper = Folk.canvas(SHOPS[ci].talk[0].slice(1)); c.drawImage(keeper, 0, 0, 40, 46, 140, 30, 40, 46); R(INK, 52, 73, 216, 1); person(112, 97, "ao", 0, p); person(134, 96, "shin", 0, p); person(192, 97, "mio", 0, p, true); person(216, 97, "roku", t * .2, p, true);
+    const [mx, my] = Mobs.cell(SHOPS[ci].talk[0].slice(1)), keeper = sprite("mob-shop"); if (keeper.width) c.drawImage(keeper, mx * 64, my * 58 + 1, 64, 52, 128, 22, 64, 52); R(INK, 52, 73, 216, 1); person(112, 97, "ao", 0, p); person(134, 96, "shin", 0, p); person(192, 97, "mio", 0, p, true); person(216, 97, "roku", t * .2, p, true);
     Field.draw.deco(p.deco, 22, 78, p); Field.draw.deco(p.deco, 298, 84, p);
   }
 
@@ -415,7 +415,7 @@ const Home = (() => {
     <section class="win"><h2 class="win-head">${PLANETS[ci].name}の町のお店「${s.name}」<span class="tag">${s.items.filter(x => h.own.includes(x.id)).length}/${s.items.length} 購入ずみ</span></h2><canvas class="shop-front" width="320" height="100" data-anim="shop" aria-hidden="true"></canvas><div class="win-body"><div class="talks">${talkRow(params.say || s.talk)}</div>
     <ul class="shelf">${s.items.map(x => { const own = h.own.includes(x.id), locked = x.goal && !chapterDone(ci), short = x.price - have; return `<li class="${own ? "own" : ""} ${locked ? "locked" : ""}">${pic(x.id, x.kind)}<div><h3>${x.name}${x.goal ? `<span class="rare">限定品</span>` : ""}</h3><p>${x.text}</p><small>${KIND[x.kind]}${(x.w || 1) * (x.h || 1) > 1 ? `・${(x.w || 1) * (x.h || 1)}ますも` : ""}</small></div>${own ? `<button class="btn sub" data-place="${x.id}">秘密基地で飾る</button>` : locked ? `<button class="btn" disabled>任務をぜんぶ解決すると買える</button>` : `<button class="btn" data-buy="${x.id}" ${short > 0 ? "disabled" : ""}>${short > 0 ? `${yen(x.price)}（あと${short.toLocaleString("ja-JP")}）` : `${yen(x.price)}で買う`}</button>`}</li>`; }).join("")}</ul></div></section></div>`;
   }
-  const THANKS = [["roku", "お買い上げですも！ ケモンが、そっと運びますも。……あ、だいじょうぶ、落としてませんも。"], ["mio", "いい買い物だね。どこに飾るか、考えるのも楽しいよ。", "smile"], ["ao", "やった！ {me}たちの基地に、大事に運ぶね！", "smile"]];
+  const THANKS = [["roku", "お買い上げですも！ タンタが、そっと運びますも。……あ、だいじょうぶ、落としてませんも。"], ["mio", "いい買い物だね。どこに飾るか、考えるのも楽しいよ。", "smile"], ["ao", "やった！ {me}たちの基地に、大事に運ぶね！", "smile"]];
 
   function startEdit(id) { edit = { id: null, turn: 0 }; if (id) take(id, ITEMS[id].kind); }
   function take(id, kind) { data(); const h = spot(); if (kind === "paper" || kind === "tile") { h[slotOf(kind)] = id; edit.id = null; save(); } else { edit.id = edit.id === id ? null : id; edit.turn = h.put[id]?.[2] || 0; } }

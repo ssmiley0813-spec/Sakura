@@ -86,13 +86,11 @@ const Field = (() => {
     else if (kind === "sprout") { box(x, y, 5, 3, "#a4764b"); R("#3b9a58", x - 1, y - 9, 2, 6); R("#6fcf7f", x - 5, y - 11, 4, 3); R("#6fcf7f", x + 1, y - 12, 4, 3); }
     else { box(x, y, 5, 6, "#a7adc4"); R("#ffd36d", x - 1, y - 9, 3, 3); }
   }
-  // 主人公たち(ao、mio、shin、roku)は町の人と同じ2頭身のドット絵(assets の -s)、ほかは色で服を決めた町の人
+  // 主人公たち(ao、mio、shin、roku)は町の人と同じ2頭身のドット絵(assets の -s)、"@名前" は町の人(mob-s。だれの絵かは mobs.js)
   function person(x, y, who, t, pal, flip) {
     const b = Math.floor(t * 6) % 2; x = Math.round(x); y = Math.round(y); c.globalAlpha = .22; R("#000000", x - 6, y - 1, 13, 3); c.globalAlpha = 1; y -= b;
     if (CAST[who]) { const im = sprite(artOf(who) + "-s"), w = im.width; if (!w) return; c.save(); if (flip) { c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); } c.drawImage(im, x - (w >> 1), y - im.height); c.restore(); return; }
-    const n = parseInt(who.slice(1, 7), 16) || 0, hair = ["#4a3a52", "#7a4a2c", "#b0702f", "#d8d2e0"][n % 4], O = "#2b2140", skirt = n % 3 === 0;
-    R(O, x - 6, y - 21, 13, 12); R(O, x - 5, y - 10, 11, 10); R(hair, x - 5, y - 20, 11, 6); R("#ffdcb8", x - 4, y - 16, 9, 6); R(hair, x - 5, y - 16, 2, skirt ? 6 : 2); R(hair, x + 4, y - 16, 2, skirt ? 6 : 2); R(O, x - 2, y - 14, 1, 2); R(O, x + 2, y - 14, 1, 2);
-    R(who, x - 4, y - 9, 9, skirt ? 7 : 5); R(shade(who, .78), x + 2, y - 9, 3, skirt ? 7 : 5); if (!skirt) { R("#3f4a6b", x - 3, y - 4, 3, 3); R("#3f4a6b", x + 1, y - 4, 3, 3); } R(b ? "#6b4a36" : "#4a352c", x - 3, y - 1, 3, 1); R(b ? "#4a352c" : "#6b4a36", x + 1, y - 1, 3, 1);
+    const im = sprite("mob-s"), [k, v] = Mobs.cell(who.slice(1)); if (!im.width) return; c.save(); if (flip) { c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); } c.drawImage(im, k * 21, v * 27, 21, 27, x - 10, y - 27, 21, 27); c.restore();
   }
   // 道(2マス目と5マス目)を1周する
   function walk(k) { k = ((k % 12) + 12) % 12; const s = [[2.5, 2.5], [5.5, 2.5], [5.5, 5.5], [2.5, 5.5]], q = Math.floor(k / 3), f = (k % 3) / 3, a = s[q], b = s[(q + 1) % 4]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, b[0] - a[0] - b[1] + a[1] < 0]; }
@@ -119,7 +117,7 @@ const Field = (() => {
     const parks = [[0, 0], [1, 1], [2, 1]]; if (ms.length < 5) parks.push([2, 0]);
     parks.forEach(([a, b], n) => [[.4, .6], [1.5, .5], [.8, 1.6], [1.7, 1.6]].forEach(([u, v], q) => { if (n === 1 && q % 2) return; const [x, y] = iso(a * 3 + u, b * 3 + v); list.push([y, () => deco(p.deco, x, y + 4, p)]); }));
     const [sx, sy] = lotXY(PAD); list.push([sy, () => { box(sx, sy, 28, 3, "#8790b5", "#aab2d2"); for (let q = 0; q < 6.28; q += .3) R("#ffd36d", sx + Math.cos(q) * 19, sy - 3 + Math.sin(q) * 8, 2, 1); bus(sx, sy - 4, t); }]);
-    const n = done.filter(Boolean).length; ["ao", "mio", "shin", "roku", ...[p.a, "#e58a5a", shade(p.b, .85), "#3f8fc4", "#8a6cc0", "#4fa06a", shade(p.a, 1.2)].slice(0, n + 2)].forEach((who, k) => { const [i, j, f] = walk(k < 4 ? t * .5 - k * .62 : t * .35 + k * 2.3 + 1.4), [x, y] = iso(i, j); list.push([y, () => person(x, y, who, t + k * .3, p, f)]); });
+    const n = done.filter(Boolean).length; ["ao", "mio", "shin", "roku", ...Mobs.town(ci).slice(0, n + 2)].forEach((who, k) => { const [i, j, f] = walk(k < 4 ? t * .5 - k * .62 : t * .35 + k * 2.3 + 1.4), [x, y] = iso(i, j); list.push([y, () => person(x, y, who, t + k * .3, p, f)]); });
     list.sort((a, b) => a[0] - b[0]).forEach(a => a[1]());
     if (p.fx === "fog") for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) { c.globalAlpha = .28 - n * .055; R("#eef6f4", (i * 71 + r * 37 + t * (3 + r)) % (W + 90) - 80, 34 + r * 34, 74, 13); } c.globalAlpha = 1;
     if (p.fx === "snow") for (let i = 0; i < 40; i++) R("#ffffff", (i * 53 + Math.sin(t + i) * 6 + 400) % W, (i * 37 + t * (9 + i % 4 * 3)) % H, i % 5 ? 1 : 2, i % 5 ? 1 : 2);
