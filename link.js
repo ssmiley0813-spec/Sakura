@@ -1,12 +1,12 @@
 /* PCとスマホの連携。セーブデータ1つを、合言葉でネットの保存場所(Firebase の Firestore)につなぎ、どの端末でも続きから遊べるようにする。
-   FIREBASE が空のあいだは、画面に何も出さず、通信もしない。使い始めるときは、Firebase の設定の projectId と apiKey を書く
+   FIREBASE が空のあいだは、画面に何も出さず、通信もしない。projectId と apiKey は、Firebase の「プロジェクトの設定」にある値
    (この2つは公開してよい値。守っているのは firestore.rules のルール)。
    - 合言葉は16文字(80ビット)をゲームが作る。書類の名前と暗号のかぎを合言葉から計算し、中身は暗号にして送る。合言葉そのものは送らない。
    - つながりは端末の localStorage の orbit-math-link-1〜3 に、データの番号ごとに残す: pass=合言葉 tag=この端末の印 base=ネットに届いている、この端末の記録
      sent=送ったが、届いたか分からない記録 at=最後に合った時刻。引き継ぎコードには入らない。
    - 合わせ方は merge.js。送る前に必ず今の中身を読み、読んだあとにほかの端末が書いていたら、送らずに読みなおす(updateTime の条件)。 */
 const Link = (() => {
-  const FIREBASE = { projectId: "", apiKey: "" };
+  const FIREBASE = { projectId: "kyozai-a3e89", apiKey: "AIzaSyDWyHdPb7y_lqOpkY-XYx12SGWEvtlYBaQ" };
   const HOST = "https://firestore.googleapis.com";
   const on = !!FIREBASE.projectId && !!globalThis.crypto?.subtle;
   const LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ", KEY = "orbit-math-link-", EVERY = 60000;

@@ -1,20 +1,22 @@
 // PCとスマホの連携を、2つのブラウザで試す(playwright と、Firestore の試験用の環境が必要)。画像の置き場所を付けると画面を残す: node test/link.test.js [フォルダ]
 // 先に、firestore.rules を使う firebase.json のあるフォルダで: firebase emulators:start --only firestore --project demo-root (ポート 8085)
 const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
+// LIVE=1 を付けると、本物の保存場所で試す(試した記録は最後に消える)。SITE=公開URL も付けると公開サイトで試す
+const LIVE = !!process.env.LIVE, SITE = process.env.SITE, HOST = LIVE ? "https://firestore.googleapis.com" : "http://127.0.0.1:8085", PROJECT = LIVE ? "kyozai-a3e89" : "demo-root", SLOW = LIVE ? 1500 : 0;
 const ROOT = path.resolve(__dirname, ".."), SHOTS = process.argv[2], TYPE = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".png": "image/png" };
 const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { "Content-Type": TYPE[path.extname(f)] || "text/plain" }); r.end(e ? "" : d); }); });
 const save = o => ({ done: ["0-0"], cleared: [], xp: 10, log: [], scenes: ["prologue", "tutorial", "depart", "open0", "open1"], guides: ["home", "coin", "map", "planet", "star", "mode", "save", "db", "chat", "rooms", "back", "chip", "formula", "log", "setting", "saves", "link", "course", "lab"], story: 4, course: 0, player: { name: "ハル", body: "girl" }, savedAt: 1000, ...o });
 (async () => {
-  await new Promise(r => server.listen(0, "127.0.0.1", r)); const url = `http://127.0.0.1:${server.address().port}/`, b = await chromium.launch(), errs = [];
+  await new Promise(r => server.listen(0, "127.0.0.1", r)); const url = SITE || `http://127.0.0.1:${server.address().port}/`, b = await chromium.launch(), errs = [];
   async function device(state, size, on = true) {
     const c = await b.newContext({ viewport: size, deviceScaleFactor: 2, reducedMotion: "reduce" }), p = await c.newPage(); p.on("pageerror", e => errs.push(e.message)); p.on("console", m => m.type() === "error" && !/Failed to load|ERR_/.test(m.text()) && (errs.push(m.text()), console.log("画面のエラー:", m.text())));
     await c.route(/fonts\.g/, r => r.abort()); p.calls = 0; p.on("request", r => { if (/firestore|8085/.test(r.url())) p.calls++; });
-    if (on) await c.route(/link\.js/, r => r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(ROOT + "/link.js", "utf8").replace(/const FIREBASE = .*/, 'const FIREBASE = { projectId: "demo-root", apiKey: "k" };').replace(/const HOST = .*/, 'const HOST = "http://127.0.0.1:8085";') }));
+    if (!on || !LIVE) await c.route(/link\.js/, r => r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(ROOT + "/link.js", "utf8").replace(/const FIREBASE = .*/, `const FIREBASE = { projectId: "${on ? PROJECT : ""}", apiKey: "k" };`).replace(/const HOST = .*/, `const HOST = "${HOST}";`) }));
     if (state) await p.addInitScript(s => { if (!localStorage.getItem("orbit-math-state")) localStorage.setItem("orbit-math-state", s); }, JSON.stringify(state));
     await p.goto(url); await p.waitForTimeout(300); return p;
   }
   const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${n}.png` }); };
-  const get = (p, k) => p.evaluate(k => k.split(".").reduce((o, x) => o?.[x], state), k), now = p => p.evaluate(() => { document.activeElement?.blur(); Link.click({ link: "now" }); }).then(() => p.waitForTimeout(900));
+  const get = (p, k) => p.evaluate(k => k.split(".").reduce((o, x) => o?.[x], state), k), now = p => p.evaluate(() => { document.activeElement?.blur(); Link.click({ link: "now" }); }).then(() => p.waitForTimeout(900 + SLOW));
   const PC = { width: 1280, height: 800 }, SP = { width: 390, height: 844 };
 
   // 登録がまだのときは、何も出さず、通信もしない
@@ -32,27 +34,27 @@ const save = o => ({ done: ["0-0"], cleared: [], xp: 10, log: [], scenes: ["prol
   await sp.evaluate(() => go("title")); await sp.waitForTimeout(200); await sp.click("#startGame"); await sp.waitForTimeout(500); assert.equal(await sp.evaluate(() => screen), "home");
 
   // スマホで解くと、自動で PC に届く
-  await sp.evaluate(() => { complete(0, 1); Home.reward(0, 1, true); }); await sp.waitForTimeout(2600); await now(pc); assert.deepEqual(await get(pc, "done"), ["0-0", "0-1"]); assert.equal(await get(pc, "xp"), 20);
+  await sp.evaluate(() => { complete(0, 1); Home.reward(0, 1, true); }); await sp.waitForTimeout(2600 + SLOW); await now(pc); assert.deepEqual(await get(pc, "done"), ["0-0", "0-1"]); assert.equal(await get(pc, "xp"), 20);
 
   // 電波のない所で両方が進めても、両方残る。端末を開きなおしても残っている
-  await sp.context().setOffline(true); await sp.evaluate(() => { complete(0, 2); state.home.extra += 20; setPlayer({ name: "スマホ" }); go("set", {}, true); }); await sp.waitForTimeout(2600); assert.match(await sp.textContent(".link-state"), /ネットにつながりません/); await shot(sp, "6-sp-offline");
-  await pc.evaluate(() => { complete(1, 0); Home.data().extra += 40; save(); }); await pc.waitForTimeout(2600);
+  await sp.context().setOffline(true); await sp.evaluate(() => { complete(0, 2); state.home.extra += 20; setPlayer({ name: "スマホ" }); go("set", {}, true); }); await sp.waitForTimeout(2600 + SLOW); assert.match(await sp.textContent(".link-state"), /ネットにつながりません/); await shot(sp, "6-sp-offline");
+  await pc.evaluate(() => { complete(1, 0); Home.data().extra += 40; save(); }); await pc.waitForTimeout(2600 + SLOW);
   await sp.context().setOffline(false); await sp.waitForTimeout(1500); await now(sp); await now(pc);
   for (const p of [sp, pc]) { assert.deepEqual((await get(p, "done")).sort(), ["0-0", "0-1", "0-2", "1-0"]); assert.equal(await get(p, "xp"), 40); assert.equal(await get(p, "home.extra"), 60); assert.equal(await get(p, "player.name"), "スマホ"); }
   await pc.reload(); await pc.waitForTimeout(900); assert.equal((await get(pc, "done")).length, 4);
 
   // 送った記録は届いたのに、返事だけが消えたとき。コインが2回足されない
-  let lose = true; await sp.route(/8085/, async r => { if (lose && /:commit/.test(r.request().url())) { lose = false; await r.fetch(); return r.abort(); } return r.continue(); });
-  await sp.evaluate(() => { state.home.extra += 20; save(); }); await sp.waitForTimeout(2600); assert.equal(lose, false); await now(pc); await pc.evaluate(() => { state.home.extra += 20; save(); }); await pc.waitForTimeout(2600); await now(sp); await now(pc);
+  let lose = true; await sp.route(/firestore|8085/, async r => { if (lose && /:commit/.test(r.request().url())) { lose = false; await r.fetch(); return r.abort(); } return r.continue(); });
+  await sp.evaluate(() => { state.home.extra += 20; save(); }); await sp.waitForTimeout(2600 + SLOW); assert.equal(lose, false); await now(pc); await pc.evaluate(() => { state.home.extra += 20; save(); }); await pc.waitForTimeout(2600 + SLOW); await now(sp); await now(pc);
   assert.equal(await get(sp, "home.extra"), 100); assert.equal(await get(pc, "home.extra"), 100);
 
   // 会話のとちゅうは画面を入れ替えず、終わってから受け取る
-  await pc.evaluate(() => { go("planet", { ci: 0 }, true); }); await pc.waitForTimeout(400); await pc.evaluate(() => { startMission(0, 3); }); await pc.waitForSelector(".scene"); await sp.evaluate(() => complete(1, 1)); await sp.waitForTimeout(2600);
-  await pc.evaluate(() => { state.home.extra += 20; save(); }); await pc.waitForTimeout(2600); assert.ok(!(await get(pc, "done")).includes("1-1")); assert.equal(await pc.locator(".scene").count(), 1);
+  await pc.evaluate(() => { go("planet", { ci: 0 }, true); }); await pc.waitForTimeout(400); await pc.evaluate(() => { startMission(0, 3); }); await pc.waitForSelector(".scene"); await sp.evaluate(() => complete(1, 1)); await sp.waitForTimeout(2600 + SLOW);
+  await pc.evaluate(() => { state.home.extra += 20; save(); }); await pc.waitForTimeout(2600 + SLOW); assert.ok(!(await get(pc, "done")).includes("1-1")); assert.equal(await pc.locator(".scene").count(), 1);
   await pc.click(".scene-quit"); await pc.waitForTimeout(4500); assert.ok((await get(pc, "done")).includes("1-1")); assert.equal(await get(pc, "home.extra"), 120); await now(sp); assert.equal(await get(sp, "home.extra"), 120);
 
   // 合言葉も名前も、そのままの形ではネットに出ない
-  const id = await pc.evaluate(async p => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("root-save-id:" + p)))].map(x => x.toString(16).padStart(2, "0")).join(""), pass.replace(/-/g, "")), raw = await (await fetch(`http://127.0.0.1:8085/v1/projects/demo-root/databases/(default)/documents/saves/${id}`)).text(); assert.ok(raw.includes("body") && !/スマホ|ハル|"0-0"/.test(raw) && !raw.includes(pass.replace(/-/g, "")));
+  const id = await pc.evaluate(async p => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("root-save-id:" + p)))].map(x => x.toString(16).padStart(2, "0")).join(""), pass.replace(/-/g, "")), raw = await (await fetch(`${HOST}/v1/projects/${PROJECT}/databases/(default)/documents/saves/${id}`)).text(); assert.ok(raw.includes("body") && !/スマホ|ハル|"0-0"/.test(raw) && !raw.includes(pass.replace(/-/g, "")));
 
   // もう遊んでいるデータと合わせる
   const third = await device(save({ done: ["2-0"], xp: 10, player: { name: "三台目", body: "boy" } }), SP); await third.evaluate(() => go("set", {}, true)); await third.waitForTimeout(300); await third.click("[data-link=join]"); await third.fill(".ask input", pass); await third.click("[data-check]"); await third.waitForSelector("[data-answer='1']"); await shot(third, "7-merge"); await third.click("[data-answer='1']"); await third.waitForSelector(".link-pass"); await third.waitForTimeout(400);
