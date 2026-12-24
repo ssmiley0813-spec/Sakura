@@ -191,8 +191,6 @@ html:has(.scene[open]) { overflow: hidden; }
 /* 題名のロゴ(assets の logo-root)と敵 */
 .title-copy h1 { display: grid; justify-items: center; line-height: 1; } .title-copy .logo { width: min(88vw, 74vh, 560px); image-rendering: pixelated; }
 .title-copy h1 small { margin-top: 10px; color: #e9c9ff; font-size: clamp(22px, 4.2vw, 42px); text-shadow: 0 3px 0 #4a1a7a, 0 0 14px #1a0a34; }
-.title-foe { position: relative; z-index: -1; display: block; width: auto; height: min(34vh, 250px); margin: 0 auto min(-9vh, -48px); animation: float 2.6s ease-in-out infinite alternate; } .title-copy { z-index: 0; }
-@media (max-height: 520px) { .title-foe { display: none; } .title-copy { padding: 8px; } .title-copy .logo { width: 260px; } .title-copy h1 small { margin-top: 4px; font-size: 26px; } .title-copy p { margin-top: 6px; } .title-copy .btn.big { margin-top: 18px; } }
-@media (prefers-reduced-motion: reduce) { .title-foe { animation: none; } }
+@media (max-height: 520px) { .title-copy { padding: 8px; } .title-copy .logo { width: 260px; } .title-copy h1 small { margin-top: 4px; font-size: 26px; } .title-copy p { margin-top: 6px; } .title-copy .btn.big { margin-top: 18px; } }
 /* 任務の一覧の「次はここ！」。立ち絵の腰から上を見せる */
 .mission-row .route-me { flex: none; width: 58px; height: 66px; margin: -8px 0; object-fit: cover; object-position: 50% 0; image-rendering: auto; }
