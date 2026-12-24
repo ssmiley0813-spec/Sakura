@@ -91,7 +91,9 @@ const Save = (() => {
   const first = () => read(cur) || fresh();
   function fill(s) { for (const k in state) delete state[k]; Object.assign(state, s); applyPlayer(state.player); }
   function open(n, s = read(n) || fresh()) { cur = n; store.set(PICK, String(n)); fill(s); }
-  function write() { state.savedAt = Date.now(); return store.set(keyOf(cur), JSON.stringify(state)); }
+  function write() { state.savedAt = Date.now(); const ok = store.set(keyOf(cur), JSON.stringify(state)); Link.touch(); return ok; }
+  // 連携(link.js)で合わせた記録を入れる。セーブした時刻は変えない
+  function replace(n, s) { if (n === cur) fill(s); return store.set(keyOf(n), JSON.stringify(s)); }
   const look = n => { const s = n === cur ? state : read(n); return s && !blank(s) ? s : null; }; // 遊んだ記録があれば中身、なければ null
   const used = () => SLOTS.filter(look);
 
@@ -114,13 +116,14 @@ const Save = (() => {
   function card(n) {
     const s = look(n), here = n === cur && s;
     const btn = (act, label, cls = "sub") => `<button class="btn ${cls}" data-save="${act}" data-slot="${n}">${label}</button>`;
-    return `<li class="win slot ${here ? "now" : ""}"><h2 class="win-head">データ${n}<span class="tag">${here ? "いま遊んでいる" : s ? "記録あり" : "空き"}</span></h2><div class="win-body">${s ? `<div class="slot-who"><img src="${imgSrc(faceOf(s))}" alt=""><div><b>${esc(nameOf(s))}</b><p>${line(s)}</p><p>${whereOf(s).name}の町</p>${when(s) ? `<small>${when(s)} にセーブ</small>` : ""}</div></div>
+    return `<li class="win slot ${here ? "now" : ""}"><h2 class="win-head">データ${n}<span class="tag">${here ? "いま遊んでいる" : s ? "記録あり" : "空き"}${s && Link.has(n) ? "・連携中" : ""}</span></h2><div class="win-body">${s ? `<div class="slot-who"><img src="${imgSrc(faceOf(s))}" alt=""><div><b>${esc(nameOf(s))}</b><p>${line(s)}</p><p>${whereOf(s).name}の町</p>${when(s) ? `<small>${when(s)} にセーブ</small>` : ""}</div></div>
     ${btn("load", here ? "つづきから" : "このデータで遊ぶ", "wide")}<div class="row">${here ? btn("keep", "セーブする") : look(cur) ? btn("copy", "いまの記録をここにセーブ") : ""}${btn("export", "書き出す")}${btn("new", "はじめから")}${btn("erase", "消す")}</div>` : `<p class="slot-empty">まだ記録がありません。</p>${btn("new", "ここではじめから", "wide")}${look(cur) ? `<div class="row">${btn("copy", "いまの記録をここにセーブ")}</div>` : ""}`}</div></li>`;
   }
   const template = () => `<div class="page save-page"><div class="shop-top"><button class="btn sub" data-nav="${params.from || "title"}">もどる</button></div><h1>セーブデータ</h1><p class="lede">任務を解決したときや買い物をしたときは、自動でセーブされます。任務の途中は記録されません。</p>
   <ul class="slots">${SLOTS.map(card).join("")}</ul>
+  ${Link.panel()}
   <section class="win"><h2 class="win-head">別の端末から引き継ぐ</h2><div class="win-body save-in"><p>前の端末で「書き出す」を押し、出てきたコードかファイルを、ここで読み込みます。</p><label>引き継ぎコード<textarea id="saveCode" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="ORBIT1. からはじまる文字"></textarea></label><div class="row"><button class="btn" data-save="import">コードを読み込む</button><label class="btn sub file">ファイルを選ぶ<input type="file" id="saveFile" accept=".txt,text/plain"></label></div><p class="save-error" role="alert"></p></div></section>
-  <p class="lede">記録はこの端末のブラウザの中だけにあり、外には送られません。長い間遊ばなかったり、ブラウザの履歴やデータを消したりすると、記録も消えることがあります。大切な記録は、ときどき書き出しておくと安心です。</p></div>`;
+  <p class="lede">${Link.on ? "連携していない記録は、" : "記録は"}この端末のブラウザの中だけにあり、外には送られません。長い間遊ばなかったり、ブラウザの履歴やデータを消したりすると、記録も消えることがあります。大切な記録は、ときどき書き出しておくと安心です。</p></div>`;
   const panel = () => `<section class="win"><h2 class="win-head">セーブデータ<span class="tag">データ${cur}</span></h2><div class="win-body save-in"><p>データの切り替え、はじめからやり直す、別の端末への引き継ぎは、ここからできます。</p><div class="row"><button class="btn" data-save="keep">セーブする</button><button class="btn sub" data-save="page">セーブデータの一覧</button></div></div></section>`;
 
   /* 確認の窓。押したボタンの値を返す。Esc で閉じると null */
@@ -136,8 +139,8 @@ const Save = (() => {
   }
   const sure = async (title, html, label) => await ask(title, html, [["no", "やめる"], ["yes", label, "danger"]]) === "yes";
   const who = s => `<p class="ask-who"><b>${esc(nameOf(s))}</b>　${line(s)}</p>`;
-  const lost = n => { const s = look(n); return !s ? true : sure(`データ${n}に上書きしますか？`, `${who(s)}<p>いま入っているこの記録は消えて、もとにもどせません。</p>`, "上書きする"); };
-  const put = (n, s) => store.set(keyOf(n), JSON.stringify({ ...s, savedAt: Date.now() }));
+  const lost = n => { const s = look(n); return !s ? true : sure(`データ${n}に上書きしますか？`, `${who(s)}<p>いま入っているこの記録は消えて、もとにもどせません。${Link.note(n)}</p>`, "上書きする"); };
+  const put = (n, s) => (Link.cut(n), store.set(keyOf(n), JSON.stringify({ ...s, savedAt: Date.now() })));
   const failed = () => showToast("この端末では記録を保存できません");
   function again(n) { const top = view.scrollTop; render(); view.scrollTop = top; view.querySelector(`[data-slot="${n}"]`)?.focus({ preventScroll: true }); }
 
@@ -158,9 +161,10 @@ const Save = (() => {
     if (!put(n, s)) return failed(); if (n === cur) open(n); view.querySelector("#saveCode").value = ""; again(n); showToast(`データ${n}に読み込みました`);
   }
   function keep() { if (write()) { Sound.se("put"); showToast(`データ${cur}にセーブしました`); if (screen === "save") again(cur); } else failed(); }
-  /* タイトルのボタン。記録が1つならすぐに始め、いくつもあれば選ぶ画面へ */
-  function resume() { const u = used(); if (u.length > 1) return page(); if (u.length && u[0] !== cur) open(u[0]); start(); }
-  function begin() { const free = SLOTS.find(n => !look(n)); if (!free) { page(); return showToast("空きがありません。はじめからにするデータを選んでください"); } open(free, fresh()); start(); }
+  /* タイトルのボタン。記録が1つならすぐに始め、いくつもあれば選ぶ画面へ。連携中なら、ほかの端末の続きが届くのを少しだけ待つ */
+  let waiting = false;
+  async function resume() { if (waiting) return; waiting = true; await Link.ready(); waiting = false; const u = used(); if (u.length > 1) return page(); if (u.length && u[0] !== cur) open(u[0]); start(); }
+  function begin() { const free = SLOTS.find(n => !look(n)); if (!free) { page(); return showToast("空きがありません。はじめからにするデータを選んでください"); } Link.cut(free); open(free, fresh()); start(); }
   const page = () => go("save", { from: screen === "save" ? params.from : screen });
   async function act(d) {
     const n = Number(d.slot), s = SLOTS.includes(n) ? look(n) : null;
@@ -169,8 +173,8 @@ const Save = (() => {
     if (d.save === "load") { if (n !== cur) open(n); return start(); }
     if (d.save === "export") return showCode(n);
     if (d.save === "copy") { if (!await lost(n)) return; if (!put(n, state)) return failed(); again(n); return showToast(`データ${n}にセーブしました。いま遊んでいるのはデータ${cur}です`); }
-    if (d.save === "new") { if (s && !await sure(`データ${n}をはじめからにしますか？`, `${who(s)}<p>この記録は消えて、もとにもどせません。コインと秘密基地の品物も消えます。</p>`, "消してはじめから")) return; store.del(keyOf(n)); open(n, fresh()); return start(); }
-    if (d.save === "erase") { if (!await sure(`データ${n}を消しますか？`, `${who(s)}<p>この記録は消えて、もとにもどせません。コインと秘密基地の品物も消えます。</p>`, "消す")) return; store.del(keyOf(n)); if (n === cur) fill(fresh()); if (params.from !== "title" && n === cur) params.from = "title"; again(n); showToast(`データ${n}を消しました`); }
+    if (d.save === "new") { if (s && !await sure(`データ${n}をはじめからにしますか？`, `${who(s)}<p>この記録は消えて、もとにもどせません。コインと秘密基地の品物も消えます。${Link.note(n)}</p>`, "消してはじめから")) return; Link.cut(n); store.del(keyOf(n)); open(n, fresh()); return start(); }
+    if (d.save === "erase") { if (!await sure(`データ${n}を消しますか？`, `${who(s)}<p>この記録は消えて、もとにもどせません。コインと秘密基地の品物も消えます。${Link.note(n)}</p>`, "消す")) return; Link.cut(n); store.del(keyOf(n)); if (n === cur) fill(fresh()); if (params.from !== "title" && n === cur) params.from = "title"; again(n); showToast(`データ${n}を消しました`); }
   }
   function click(d) { if (d.save === undefined) return false; act(d); return true; }
   document.addEventListener("change", async e => {
@@ -183,5 +187,5 @@ const Save = (() => {
     return u.length ? `<div class="title-menu"><button class="btn big" id="startGame" data-save="resume">つづきから</button><button class="btn big sub" data-save="begin">はじめから</button></div><p class="title-save">${u.length > 1 ? `セーブデータ ${u.length}つ` : `${esc(nameOf(s))}　${whereOf(s).name}の町　${line(s)}`}</p><button class="title-link" data-save="page">セーブデータの一覧</button>`
       : `<button class="btn big" id="startGame" data-save="begin">探索をはじめる</button><button class="title-link" data-save="page">別の端末の記録を引き継ぐ</button>`;
   }
-  return { first, write, template, panel, title, click, encode, decode };
+  return { first, write, template, panel, title, click, encode, decode, slots: SLOTS, now: () => cur, look, read, open, replace, fresh, tidy, ask, who, store };
 })();

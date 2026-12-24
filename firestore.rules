@@ -1,0 +1,18 @@
+// セーブの連携(link.js)の保存場所のルール。Firebase の画面の「ルール」に、この中身をそのまま貼る。
+// 書類の名前(id)は、合言葉から計算した64文字。合言葉を知っている端末だけが、その1つを読み書きできる。
+// list を許可していないので、だれも一覧を取り出せない。中身は端末の中で暗号にしてから送られる。
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /saves/{id} {
+      function okId() { return id.matches('^[0-9a-f]{64}$'); }
+      function okBody() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['v', 'body']) && d.keys().hasAll(['v', 'body'])
+          && d.v == 1 && d.body is string && d.body.size() > 0 && d.body.size() <= 100000;
+      }
+      allow get, delete: if okId();
+      allow create, update: if okId() && okBody();
+    }
+  }
+}

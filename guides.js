@@ -65,6 +65,8 @@ const GUIDES = {
     [".profile", ["mio", "名前と見た目は、ここでいつでも変えられるよ。"]],
     ["#backColor", ["mio", "うしろの背景の色も、4つから選べるよ。目が楽な色や、好きな色にしてみて。", "smile"]],
     ["#guideList", ["roku", "タンタたちの案内を忘れたら、ここから何度でも見返してくださいも。"]] ] },
+  link: { title: "PCとスマホの連携", on: "set", when: () => Link.on && has("#linkPanel"), open: () => go("set", {}, true), steps: [
+    ["#linkPanel", ["mio", "PCとスマホで、同じ冒険の続きができるようになったよ。片方で合言葉を作って、もう片方に入れるだけ。", "smile"]] ] },
   saves: { title: "セーブデータの使い方", on: "save", when: () => state.player, open: () => go("save", { from: "set" }, true), steps: [
     [".slot", ["mio", "データは3つ。「はじめから」や「消す」を押すと、前の記録はもどせない。きょうだいや友だちと使うときは、別のデータにしてね。"]],
     [".save-in", ["roku", "別の端末へ引っこすときは、前の端末で「書き出す」、新しい端末でここに読み込みますも。"]] ] }
@@ -127,7 +129,7 @@ const Guide = (() => {
   function next() { if (now || has("dialog[open]")) return; for (const [id, g] of Object.entries(GUIDES)) if (g.on === screen && !state.guides.includes(id) && (!g.when || g.when()) && start(id)) return; }
   const on = () => !!now;
   async function again(id) { if (busy) return; close(); await GUIDES[id].open(); start(id); }
-  const panel = () => `<section class="win" id="guideList"><h2 class="win-head">案内を見返す</h2><div class="win-body"><p>えらぶと、その画面を開いて、もう一度案内します。秘密基地を直すチュートリアルは、「記録」の冒険日記から見られます。</p><div class="guide-list">${Object.entries(GUIDES).filter(([id]) => !["sound", "star", "chip", "back"].includes(id)).map(([id, g]) => `<button class="btn sub" data-guide="${id}">${g.title}</button>`).join("")}</div></div></section>`;
+  const panel = () => `<section class="win" id="guideList"><h2 class="win-head">案内を見返す</h2><div class="win-body"><p>えらぶと、その画面を開いて、もう一度案内します。秘密基地を直すチュートリアルは、「記録」の冒険日記から見られます。</p><div class="guide-list">${Object.entries(GUIDES).filter(([id]) => !["sound", "star", "chip", "back", ...(Link.on ? [] : ["link"])].includes(id)).map(([id, g]) => `<button class="btn sub" data-guide="${id}">${g.title}</button>`).join("")}</div></div></section>`;
   function click(d) { if (d.guide) { again(d.guide); return true; } if (d.coach !== undefined) { show(Number(d.coach)); return true; } return false; }
   document.addEventListener("keydown", e => { if (e.key === "Escape" && now && !has("dialog[open]")) close(); });
   return { next, close, on, panel, click };

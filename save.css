@@ -15,3 +15,8 @@
 @media (max-width: 600px) { .save-btn { padding: 0 7px; font-size: 12px; } .title-menu { flex-direction: column; align-items: center; } .title-menu .btn { width: 250px; } .title-menu .btn + .btn { margin-top: 14px !important; } }
 [data-screen="save"] .rank, [data-screen="save"] .xp { display: none; } .screen-name { white-space: nowrap; } .toast { width: max-content; }
 @media (max-width: 600px) { .app:not([data-screen="save"]) .screen-name { visibility: hidden; width: 0; } .hud { gap: 7px; } .hud .xp { white-space: nowrap; } }
+/* PCとスマホの連携(link.js) */
+.link-pass { padding: 10px 12px; border: 3px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: 700 20px/1.5 monospace; letter-spacing: .04em; text-align: center; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.link-state { font-size: 14px; color: var(--muted); } .link-state.bad { color: #b3202f; font-weight: 700; }
+.ask input[name="pass"] { display: block; width: 100%; margin-top: 4px; padding: 10px; border: 3px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: 18px/1.5 monospace; text-transform: uppercase; }
+.ask-note.bad { color: #b3202f; font-weight: 700; }

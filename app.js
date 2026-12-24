@@ -116,7 +116,8 @@ function logTemplate() {
 }
 function setTemplate() {
   return `<div class="page"><h1>設定</h1>${Save.panel()}
-  <section class="win"><h2 class="win-head">主人公の設定</h2><div class="win-body profile"><label>名前（8文字まで）<input id="playerName" maxlength="16" autocomplete="off" value="${state.player ? esc(CAST.ao.name) : ""}" placeholder="カイ"></label><div class="bodies">${bodyButtons()}</div><button class="btn" id="saveProfile">この設定にする</button><p>名前は、この端末のブラウザの中だけに保存されます。</p></div></section>
+  ${Link.panel()}
+  <section class="win"><h2 class="win-head">主人公の設定</h2><div class="win-body profile"><label>名前（8文字まで）<input id="playerName" maxlength="16" autocomplete="off" value="${state.player ? esc(CAST.ao.name) : ""}" placeholder="カイ"></label><div class="bodies">${bodyButtons()}</div><button class="btn" id="saveProfile">この設定にする</button><p>${Link.has(Save.now()) ? "連携しているので、名前もネットに保存されます。本名は使わないでください。" : "名前は、この端末のブラウザの中だけに保存されます。"}</p></div></section>
   ${Drill.panel()}
   ${Sound.panel()}
   ${Theme.panel()}
@@ -198,7 +199,7 @@ requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (docu
 /* 操作はすべてここで受ける */
 app.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || busy) return; const d = b.dataset;
-  if (Guide.click(d) || Drill.click(d) || Theme.click(d)) return;
+  if (Link.click(d) || Guide.click(d) || Drill.click(d) || Theme.click(d)) return;
   if (d.home === "edit") { Home.click(d); return Guide.next(); }
   if (Save.click(d) || Home.click(d) || Columns.click(d) || Labs.click(d)) return;
   if (d.body) { view.querySelectorAll("[data-body]").forEach(x => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", x === b); }); return; }
@@ -216,3 +217,4 @@ app.addEventListener("click", e => {
 });
 document.querySelector("#sound").innerHTML = Sound.buttons();
 render();
+Link.boot();
