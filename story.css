@@ -31,3 +31,5 @@ div.story-row { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 
 /* 下のボタン。いつも画面の下に出ている */
 .story-bar { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-inline: -8px; padding: 12px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--back); }
 .story-bar .btn { min-height: 48px; padding: 6px; } .story-gauge { position: absolute; inset: 0 0 auto; height: 5px; background: rgb(0 0 0 / .35); } .story-gauge span { display: block; width: 0; height: 100%; background: var(--gold); }
+/* 「記録」の画面の入り口 */
+.story-link { margin-top: 0 !important; } .story-link small { display: block; margin: 2px 0 0; }
