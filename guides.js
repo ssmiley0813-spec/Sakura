@@ -7,8 +7,9 @@ const has = q => !!document.querySelector(q);
 const GUIDES = {
   course: { title: "科目のえらび方", on: "course", open: () => go("course", {}, true), steps: [
     ["[data-course]", ["mio", "4つの科目が、それぞれ別の旅になってる。迷ったら、数学Ⅰから始めよう。物語も、そこから始まるよ。あとで変えるときは、ロードマップの左下にある科目の名前を押してね。"]] ] },
-  home: { title: "秘密基地のきほん", on: "home", when: () => has(".cockpit"), also: ["sound"], open: () => go("home", { room: 0 }, true), steps: [
+  home: { title: "秘密基地のきほん", on: "home", when: () => has(".cockpit"), also: ["sound", "chat"], open: () => go("home", { room: 0 }, true), steps: [
     [".ship", ["mio", "ここは秘密基地「ORBIT」。木の上にある、私たちの家みたいな場所だよ。出かけるときも、帰ってくるときも、ここから。", "smile"]],
+    [".ship", ["roku", "歩いている仲間に触れると、なにか話しますも。タンタにも、どうぞですも。", "smile"]],
     ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできますも。静かな場所でも安心ですも。"]],
     [".win [data-nav=map]", ["mio", "準備ができたら、ここから地図へ出発しよう。"]] ] },
   edit: { title: "もようがえ", on: "home", when: () => has(".ship.editing"), open: async () => { await go("home", { room: 0 }, true); Home.click({ home: "edit" }); }, steps: [
@@ -20,6 +21,8 @@ const GUIDES = {
   save: { title: "セーブと引き継ぎ", on: "home", when: () => state.done.length, open: () => go("home", { room: 0 }, true), steps: [
     [".save-btn", ["mio", "任務を解決したり、買い物をしたりすると、自動でセーブされる。自分で残したいときは、このボタンだよ。"]],
     ["#tabs [data-nav=log]", ["mio", "データは3つまで持てる。別の端末に引き継ぐときは、「記録」のいちばん下から、セーブデータの一覧を開いてね。"]] ] },
+  chat: { title: "仲間に話しかける", on: "home", when: () => has(".touch"), open: () => go("home", { room: 0 }, true), steps: [
+    [".ship", ["roku", "歩いている仲間に触れると、なにか話しますも。タンタにも、どうぞですも。", "smile"]] ] },
   sound: { title: "音の入り切り", on: "home", open: () => go("home", { room: 0 }, true), steps: [
     ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできますも。音の大きさは「記録」で変えられますも。"]] ] },
   map: { title: "地図の見方", on: "map", also: ["chip", "back"], open: () => go("map", { pick: here() }, true), steps: [

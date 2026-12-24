@@ -49,7 +49,7 @@
   Home.addRoom({
     name: "屋上の見はり台", course: 0, guests: true, fixed: [[0, 0]], shut: { L: [1, 2, 3, 4, 5], R: [1, 2, 3, 4, 5] },
     promise: ["roku", "ここは屋上の見はり台になる予定ですも。助けた町の人たちが、遊びに来られるようになりますも。"],
-    enter() { told = null; Home.setGuests(visitors().map(faceOf)); },
+    enter() { told = null; Home.setGuests(visitors().map(ci => [faceOf(ci), ci])); },
     back(t) {
       const done = PLANETS.map((_, ci) => ci).filter(ci => PLANETS[ci] && chapterDone(ci)), first = Math.floor(Math.max(0, t) / 14);
       ["L", "R"].forEach((side, s) => bigWindow(side, 1, 6, 10, 45, "#a4663c", () => {

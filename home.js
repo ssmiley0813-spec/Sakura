@@ -307,11 +307,28 @@ const Home = (() => {
   const crew = [["ao", 3, 2], ["mio", 5, 4], ["shin", 1, 2], ["roku", 2, 5]].map(([who, i, j], n) => ({ who, i, j, ti: i, tj: j, from: 0, wait: n * 1.3 })); let clock = 0, guests = [];
   const walkers = () => cur && ROOMS[cur].guests ? [...crew, ...guests] : crew;
   const open = (i, j) => i >= 0 && j >= 0 && i < N && j < N && !isFixed(i, j) && !at(i, j, "floor");
+  const spotOf = (p, t) => { const q = p.from ? Math.min(1, t - p.from) : 0; return P(p.i + (p.ti - p.i) * q + .5, p.j + (p.tj - p.j) * q + .5); }; // 立っている所(絵の座標)
+  /* 仲間に触れると、ひとこと話す。セリフは chats.js。触れる所は、人の動きに合わせて動く透明なボタン */
+  let talk = null; const said = {};
+  const touches = () => walkers().map((p, n) => `<button class="touch" ${p.ci === undefined ? `data-talk="${n}"` : `data-act="talk" data-arg="${p.ci}"`} aria-label="${safe(whoIs(p.who).name)}に話しかける"></button>`).join("") + `<div class="chat" aria-live="polite" hidden></div>`;
+  function talkTo(p) {
+    const list = CHATS[era][p.who], key = era + p.who, n = said[key] = ((said[key] ?? Math.floor(Math.random() * list.length)) + 1) % list.length, [text, face] = list[n], box = view.querySelector(".chat"); if (!box) return;
+    const now = performance.now(); talk = { p, at: now, end: now + 4000 + text.length * 110 };
+    box.style.setProperty("--who", whoIs(p.who).color); box.innerHTML = `<b>${safe(whoIs(p.who).name)}</b><p>${safe(say(text))}</p>${emote(face)}`; box.hidden = false;
+  }
+  function bubbleAt(stage, t) { // 触れる所と吹き出しを、いまの立ち位置に合わせる
+    const k = stage.clientWidth / W, box = stage.querySelector(".chat"), all = walkers(); if (!box) return;
+    stage.querySelectorAll(".touch").forEach((b, n) => { const [x, y] = spotOf(all[n], t); b.style.left = `${x * k}px`; b.style.top = `${(y - 12) * k}px`; b.style.zIndex = Math.round(y); });
+    if (talk && performance.now() > talk.end) { talk = null; box.hidden = true; } if (!talk || box.hidden) return;
+    const [x, y] = spotOf(talk.p, t), w = box.offsetWidth, h = box.offsetHeight, left = Math.max(6, Math.min(stage.clientWidth - w - 6, x * k - w / 2)), up = (y - 32) * k - h - 6, below = up < 4;
+    box.style.left = `${left}px`; box.style.top = `${below ? (y + 4) * k + 6 : up}px`; box.classList.toggle("below", below); box.style.setProperty("--tail", `${x * k - left}px`);
+  }
   function walk(t) {
     if (t < clock) walkers().forEach(p => { p.i = p.ti; p.j = p.tj; p.from = 0; p.wait = Math.random() * 2; }); clock = t;
     walkers().forEach(p => {
       if (!open(p.ti, p.tj)) { const free = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (open(i, j) && !walkers().some(q => q !== p && q.ti === i && q.tj === j)) free.push([i, j]); if (free.length) [p.i, p.j] = [p.ti, p.tj] = free.sort((a, b) => Math.hypot(a[0] - p.ti, a[1] - p.tj) - Math.hypot(b[0] - p.ti, b[1] - p.tj))[0]; p.from = 0; p.wait = t + 1; }
       if (p.from && t - p.from >= 1) { p.i = p.ti; p.j = p.tj; p.from = 0; p.wait = t + (Math.random() < .4 ? 1 + Math.random() * 3 : 0); }
+      if (p === talk?.p) { p.wait = t + 1; return; } // 話しているあいだは、立ち止まる
       if (!p.from && t >= p.wait) { const to = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [p.i + a, p.j + b]).filter(([a, b]) => open(a, b) && !walkers().some(q => q !== p && q.ti === a && q.tj === b)); if (!to.length) { p.wait = t + 1; return; } [p.ti, p.tj] = to[Math.floor(Math.random() * to.length)]; p.from = t; }
     });
   }
@@ -323,7 +340,7 @@ const Home = (() => {
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) drawTile(h.floor, i, j, t); placed("rug").forEach(id => drawItem(id, ...h.put[id], t));
     if (!calm.matches) walk(t); else walkers().forEach(p => { if (!open(p.i, p.j)) walk(t); });
     const list = [...def.solids(t), ...placed("floor").map(id => { const p = h.put[id], [w, d] = sizeOf(id, p[2]); return { a: [p[0], p[1], p[0] + w, p[1] + d], f: () => drawItem(id, ...p, t) }; }),
-      ...walkers().map(p => { const q = p.from ? Math.min(1, t - p.from) : 0, i = p.i + (p.ti - p.i) * q + .5, j = p.j + (p.tj - p.j) * q + .5, left = p.ti - p.i - p.tj + p.j < 0; return { a: [i - .15, j - .15, i + .15, j + .15], f: () => person(...P(i, j), p.who, p.from ? t : 0, null, left) }; })];
+      ...walkers().map(p => { const q = p.from ? Math.min(1, t - p.from) : 0, i = p.i + (p.ti - p.i) * q + .5, j = p.j + (p.tj - p.j) * q + .5, left = p.ti - p.i - p.tj + p.j < 0; return { a: [i - .15, j - .15, i + .15, j + .15], f: () => person(P(i, j)[0], P(i, j)[1] - (p === talk?.p && !calm.matches ? Math.max(0, Math.sin((performance.now() - talk.at) / 55)) * 4 * (performance.now() - talk.at < 340) : 0), p.who, p.from ? t : 0, null, left) }; })];
     // 奥にある物から順に描く
     while (list.length) { let n = list.findIndex(x => !list.some(y => y !== x && y.a[0] < x.a[2] - .01 && y.a[1] < x.a[3] - .01 && (y.a[2] <= x.a[0] + .01 || y.a[3] <= x.a[1] + .01))); if (n < 0) n = 0; list.splice(n, 1)[0].f(); }
     if (edit?.id && h.put[edit.id]) mark(edit.id, t);
@@ -368,7 +385,7 @@ const Home = (() => {
   /* 部屋の切り替え */
   const isNew = k => k > 0 && roomOpen(k) && !(data().seen || []).includes(k);
   const roomTabs = () => `<div class="room-tabs" role="group" aria-label="秘密基地の部屋">${ROOMS.map((q, k) => `<button data-room="${k}" class="${k === cur ? "active" : ""} ${roomOpen(k) ? "" : "locked"}" ${k === cur ? 'aria-current="true"' : ""}>${roomOpen(k) ? "" : `<i aria-hidden="true"></i><span class="sr">まだ開いていない部屋、</span>`}${q.name}${isNew(k) ? "<em>NEW</em>" : ""}</button>`).join("")}</div>`;
-  const stageOf = inner => `<div class="stage ship ${edit ? "editing" : ""}"><canvas width="${W}" height="${H}" data-anim="room" role="img" aria-label="${ROOMS[cur].name}の様子"></canvas>${inner}</div>`;
+  const stageOf = inner => `<div class="stage ship ${edit ? "editing" : ""}"><canvas width="${W}" height="${H}" data-anim="room" role="img" aria-label="${ROOMS[cur].name}の様子"></canvas>${inner}${edit || !roomOpen(cur) ? "" : touches()}</div>`;
   function lockedPanel(k) {
     const q = ROOMS[k], c = COURSES[q.course], n = doneIn(q.course), all = totalLessons(q.course);
     return `<section class="win"><h2 class="win-head">${q.name}<span class="tag">まだ開いていない</span></h2><div class="win-body"><div class="talks">${talkRow(q.promise)}</div><p class="room-need"><b>${c.name}の任務をぜんぶ解決すると、この部屋が開きます。</b></p>${c.ready ? `<div class="gauge"><span style="width:${n / all * 100}%"></span><b>${c.name} ${n}/${all}</b></div><button class="btn wide" data-course="${q.course}">${c.name}の冒険に出る</button>` : `<p class="note">${c.name}は準備中です。公開されたら、挑戦できるようになります。</p>`}</div></section>`;
@@ -419,11 +436,12 @@ const Home = (() => {
 
   function startEdit(id) { edit = { id: null, turn: 0 }; if (id) take(id, ITEMS[id].kind); }
   function take(id, kind) { data(); const h = spot(); if (kind === "paper" || kind === "tile") { h[slotOf(kind)] = id; edit.id = null; save(); } else { edit.id = edit.id === id ? null : id; edit.turn = h.put[id]?.[2] || 0; } }
-  function refresh(sel) { const top = view.scrollTop; render(); view.scrollTop = top; const el = sel && view.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
+  function refresh(sel) { talk = null; const top = view.scrollTop; render(); view.scrollTop = top; const el = sel && view.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
   /* ボタンの操作。受け取ったら true を返す */
   function click(d) {
     const h = data();
     if (d.room !== undefined) { go("home", { room: Number(d.room) }).then(() => view.querySelector(`[data-room="${d.room}"]`)?.focus({ preventScroll: true })); return true; }
+    if (d.talk !== undefined) { talkTo(walkers()[d.talk]); return true; }
     if (d.act && cur && roomOpen(cur) && ROOMS[cur].click) { ROOMS[cur].click(d.act, d.arg); return true; }
     if (d.shop !== undefined) { go("shop", { ci: Number(d.shop) }); return true; }
     if (d.buy) {
@@ -450,7 +468,8 @@ const Home = (() => {
     }
     return false;
   }
-  function enter(name, p) { // ほかの画面に移ったら、もようがえを終える
+  function enter(name, p) { // ほかの画面に移ったら、もようがえと、おしゃべりを終える
+    talk = null;
     if (!(name === "home" && p.keep)) edit = null; if (name !== "home") return;
     data(); cur = ROOMS[p.room] ? p.room : 0; const h = state.home;
     if (cur && roomOpen(cur)) { if (!(h.seen ||= []).includes(cur)) { h.seen.push(cur); save(); } ROOMS[cur].enter?.(p); }
@@ -459,8 +478,8 @@ const Home = (() => {
   const addRoom = q => ROOMS.push({ fixed: [], shut: { L: [], R: [] }, back: () => {}, solids: () => [], ...q });
   function addItems(items, art) { items.forEach(x => { EXTRA.push(x); ITEMS[x.id] = x; }); Object.assign(ART, art); }
   const roomFor = k => ROOMS.findIndex(q => q.course === k); // 科目 k で開く部屋
-  const setGuests = who => { guests = who.map((w, n) => ({ who: w, i: 1 + n * 2, j: 4, ti: 1 + n * 2, tj: 4, from: 0, wait: n })); };
+  const setGuests = who => { guests = who.map(([w, ci], n) => ({ who: w, ci, i: 1 + n * 2, j: 4, ti: 1 + n * 2, tj: 4, from: 0, wait: n })); };
   const tools = { N, INK, P, poly, prism, kit, wallKit, wave, glow, edge, ctx: () => c };
-  function paint(x, kind, t) { const g = x.getContext("2d"); if (kind === "room") room(g, t); else if (kind === "shop") shopFront(g, params.ci, t); else if (kind === "item") thumb(g, x.dataset.item, x.dataset.kind, t); else if (kind === "art") { Field.draw.use(c = g); ox = Number(x.dataset.ox); oy = Number(x.dataset.oy); g.clearRect(0, 0, x.width, x.height); ROOMS[cur].art(x.dataset.art, t, g); } else return false; return true; }
+  function paint(x, kind, t) { const g = x.getContext("2d"); if (kind === "room") { room(g, t); bubbleAt(x.parentElement, t); } else if (kind === "shop") shopFront(g, params.ci, t); else if (kind === "item") thumb(g, x.dataset.item, x.dataset.kind, t); else if (kind === "art") { Field.draw.use(c = g); ox = Number(x.dataset.ox); oy = Number(x.dataset.oy); g.clearRect(0, 0, x.width, x.height); ROOMS[cur].art(x.dataset.art, t, g); } else return false; return true; }
   return { addRoom, addItems, roomFor, setGuests, tools, refresh, data, items: ITEMS, shopOf: ci => ci, homeTemplate, shopTemplate, click, enter, paint, reward, coins, yen };
 })();
