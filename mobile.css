@@ -1,3 +1,1 @@
 /* スマホだけの見た目。index.html の media で、せまい画面(横向きのスマホも)だけに効く。パソコンの見た目には影響しない。いちばん最後に読み込む */
-/* 行の場所を決めておく。決めないと、道のりを出さない画面(科目、ラボの部屋)で行がずれて、下のメニューの高さが 0 になる */
-.app { grid-template-rows: auto auto minmax(0, 1fr) auto; } .hud { grid-row: 1; } .roadmap { grid-row: 2; } .view { grid-row: 3; } .tabs { grid-row: 4; }
