@@ -79,6 +79,7 @@ const NAV = [["home", "秘密基地"], ["map", "地図"], ["lab", "ラボ"], ["q
 function renderFrame() {
   app.dataset.screen = screen; Sound.screen(screen, params.ci);
   const names = { title: "", course: "科目", home: "秘密基地", shop: "お店", map: "地図", planet: `${PLANETS[here()].name}の町`, lab: "ラボ", quest: DB.name, book: "公式集", log: "記録", save: "セーブデータ" };
+  document.title = `${TITLE.name} 〜${TITLE.sub}〜｜${TITLE.lede}`; document.querySelector(".brand").textContent = TITLE.name;
   document.querySelector("#screenName").textContent = names[screen];
   document.querySelector("#rankLabel").textContent = rank();
   document.querySelector("#xpLabel").textContent = `${state.xp} XP`;
@@ -90,7 +91,7 @@ function renderFrame() {
 
 /* ===== 各画面 ===== */
 function titleTemplate() {
-  return `<div class="title-screen">${Sound.buttons()}<canvas width="320" height="180" data-anim="title" aria-hidden="true"></canvas><div class="title-copy"><h1>ORBIT MATH</h1><p>数学Ⅰ・A・Ⅱ・Bの町をめぐる、ふしぎな冒険</p>${Save.title()}</div></div>`;
+  return `<div class="title-screen">${Sound.buttons()}<canvas width="320" height="180" data-anim="title" aria-hidden="true"></canvas><div class="title-copy"><img class="title-foe" src="${imgSrc("nazenashi")}" alt=""><h1 aria-label="${TITLE.name} ${TITLE.sub}"><span class="logo" aria-hidden="true">${[...TITLE.name].map(x => x === " " ? "<i></i>" : `<b>${x}</b>`).join("")}</span><small aria-hidden="true">〜${TITLE.sub}〜</small></h1><p>${TITLE.lede}</p>${Save.title()}</div></div>`;
 }
 function courseTemplate() {
   return `<div class="page"><h1>科目をえらぶ</h1><p class="lede">どの科目から始めても、あとで変えてもだいじょうぶ。名前、XP、コイン、秘密基地の品物は、すべての科目で共通です。</p><section class="course-grid">${COURSES.map((c, k) => { const n = doneIn(k), all = totalLessons(k), now = state.course === k; return `<article class="win course ${c.ready ? "" : "soon"}"><h2 class="win-head">${c.name}<span class="tag">${!c.ready ? "準備中" : allDone(k) ? "すべて解決" : now ? "いまの科目" : n ? "冒険中" : "まだ"}</span></h2><div class="win-body"><p class="unit-name">${c.chart}</p><p>${esc(say(c.text))}</p><ol class="course-units">${c.units.map((u, i) => `<li>${c.ready ? `<canvas width="81" height="81" data-globe="${c.from + i}" aria-hidden="true"></canvas>` : `<span class="no-globe" aria-hidden="true">？</span>`}<span><b>${u}</b>${c.ready ? `<small>${PLANETS[c.from + i].name}の町　${chapterDone(c.from + i) ? "解決" : `${doneCount(c.from + i)}/${PLANETS[c.from + i].missions.length}`}</small>` : ""}</span></li>`).join("")}</ol>${c.ready ? `<div class="gauge"><span style="width:${n / all * 100}%"></span><b>解決 ${n}/${all}</b></div><button class="btn wide" data-course="${k}">${now ? "この科目をつづける" : n ? "この科目にもどる" : "この科目で冒険に出る"}</button>` : `<button class="btn wide" disabled>この冒険は準備中です</button>`}</div></article>`; }).join("")}</section></div>`;
