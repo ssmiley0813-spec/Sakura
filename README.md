@@ -1,6 +1,6 @@
-# WHY 〜ナゼナシの襲来〜
+# ROOT 〜ナゼナシの襲来〜
 
-題名は仮です。変えるときは scenario.js の TITLE、index.html の `<title>`、この見出しを直します。秘密基地の名前「ORBIT」と、セーブデータの保存名(orbit-math-*)、引き継ぎコードの先頭(ORBIT1)は変えません。
+題名は、√と、道のルートと、「なぜ」の根っこ(root)を掛けています。変えるときは scenario.js の TITLE、index.html の `<title>`、この見出しを直します。秘密基地の名前「ORBIT」と、セーブデータの保存名(orbit-math-*)、引き継ぎコードの先頭(ORBIT1)は変えません。
 
 町をめぐって「なぜのかけら」を集め、なぜを食べる敵「ナゼナシ」に立ち向かいながら、高校の数学を学ぶ冒険の学習サイトです。科目(数学Ⅰ、A、Ⅱ、B)を選んで進めます。単元は高等学校学習指導要領(平成30年告示)に沿っています。
 公開先: https://ssmiley0813-spec.github.io/Sakura/ (main に push すると GitHub Pages に反映)
