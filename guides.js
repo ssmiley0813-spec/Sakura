@@ -53,6 +53,9 @@ const GUIDES = {
   crown: { title: "王冠集め", on: "planet", when: () => state.done.length && has(".crown-card"), open: () => go("planet", { ci: here() }, true), steps: [
     [".mission-row .crowns", ["mio", "任務には、王冠が3つずつあるよ。「きほん」で銅、「ひょうじゅん」で銀、「チャレンジ」で金。むずかしいほうで解くと、下の王冠もいっしょにもらえるよ。", "smile"]],
     [".crown-card", ["ao", "町の王冠がそろうと、町の見た目が豪華になるんだって！ 解決した任務は「本番だけ解く」でも、王冠が取れるよ。", "smile"]] ] },
+  raid: { title: "ナゼナシ再襲来", on: "planet", when: () => has(".raid-card"), open: () => go("planet", { ci: list().find(Raid.open) ?? here() }, true), steps: [
+    [".raid-card", ["shin", "解決した町に、ナゼナシがまた来るみたいだ。問題の数字は毎回変わるから、答えをおぼえるだけでは追いはらえないよ。"]],
+    [".raid-list", ["mio", "強さは「問題の解き方」と同じ3つ。一度もまちがえずに追いはらうと「ノーミス」の記録が残るよ。ためしたいときに、いつでもどうぞ。", "smile"]] ] },
   coin: { title: "コインとお店", on: "planet", when: () => state.done.length, open: () => go("planet", { ci: here() }, true), steps: [
     ["#coinLabel", ["roku", "任務を解決すると、XPといっしょにコインがたまりますも。使っても、XPは減りませんも。"]],
     [".shop-link", ["ao", "コインはお店で使えるんだって！ 町ごとに、ちがうお店があるよ。秘密基地に飾るもの、さがしに行こう！", "smile"]] ] },

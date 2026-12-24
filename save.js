@@ -79,6 +79,10 @@ const Save = (() => {
     s.read = list(r.read).filter(isLesson); // データベースで読んだ項目(columns.js)
     if ([1, 2, 3].includes(r.mode)) s.mode = r.mode; else delete s.mode; // 問題の解き方(drill.js)と、任務ごとの解決した段階
     if (isObj(r.modes)) s.modes = Object.fromEntries(Object.entries(r.modes).filter(([id, v]) => isLesson(id) && [1, 2, 3].includes(v))); else delete s.modes;
+    // ナゼナシ再襲来(raid.js)の記録
+    if (isObj(r.raids)) s.raids = Object.fromEntries(Object.entries(r.raids).filter(([id, v]) => /^(\d|1[0-5])-[1-3]$/.test(id) && [1, 2].includes(v))); else delete s.raids;
+    if (isObj(r.combo)) { const best = count(r.combo.best, 99999); s.combo = { now: Math.min(best, count(r.combo.now, 99999)), best, wins: count(r.combo.wins, 99999) }; } else delete s.combo;
+    if (Number.isInteger(r.raidDay) && r.raidDay > 0 && r.raidDay < 99999) s.raidDay = r.raidDay; else delete s.raidDay;
     return s;
   }
   const fresh = () => ({ done: [], cleared: [], xp: 0, log: [], scenes: [], guides: [], story: 4 });

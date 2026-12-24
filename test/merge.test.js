@@ -43,3 +43,10 @@ for (let round = 0; round < 400; round++) {
   for (const d of dev) { assert.deepEqual([...d.s.done].sort(), [...all].sort()); assert.equal(d.s.xp, all.size * 10); assert.equal(d.s.home.extra, extra); assert.ok(M.same(d.s, dev[0].s)); }
 }
 console.log("合わせ方の試験: すべて合格");
+
+// 再襲来の記録: 2台で別々に進めても、よいほうが残り、回数は足される
+{
+  const z = o => st({ raids: { "0-1": 1 }, combo: { now: 3, best: 5, wins: 2 }, raidDay: 10, ...o }), b = z({}), m = z({ raids: { "0-1": 2 }, combo: { now: 8, best: 8, wins: 3 }, raidDay: 11, savedAt: 5 }), f = z({ raids: { "0-1": 1, "2-3": 1 }, combo: { now: 0, best: 6, wins: 4 }, raidDay: 10, savedAt: 9 }), o = M.states(b, m, f);
+  assert.deepEqual(o.raids, { "0-1": 2, "2-3": 1 }); assert.deepEqual(o.combo, { now: 0, best: 8, wins: 5 }); assert.equal(o.raidDay, 11);
+  assert.deepEqual(M.states(null, z({}), st({ savedAt: 9 })).combo, { now: 3, best: 5, wins: 2 }); console.log("再襲来の合わせ方: 合格");
+}

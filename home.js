@@ -125,9 +125,10 @@ const Home = (() => {
   const whereIs = id => ROOMS.findIndex((_, k) => (k ? state.home.rooms[k]?.put : state.home.put)?.[id]);
   function putAt(id, to) { const k = whereIs(id); if (k >= 0) delete (k ? state.home.rooms[k] : state.home).put[id]; if (to) spot().put[id] = to; save(); }
   const has = id => STARTER.some(s => s.id === id) || state.home.own.includes(id) || EXTRA.some(x => x.id === id && x.got());
-  const coins = () => Math.max(0, state.xp * COIN_PER_XP + shards() * SHARD + Crown.coins() + data().extra - (data().spent || 0) - data().own.reduce((n, id) => n + ITEMS[id].price, 0));
+  const coins = () => Math.max(0, state.xp * COIN_PER_XP + shards() * SHARD + Crown.coins() + Raid.coins() + data().extra - (data().spent || 0) - data().own.reduce((n, id) => n + ITEMS[id].price, 0));
   const yen = n => `${n.toLocaleString("ja-JP")}コイン`;
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const bonus = n => { data().extra += n; save(); }; // 今日の襲来(raid.js)のコイン
   /* 任務を解いたときのコイン。初めてなら経験値の分、2回目からは1日3つの任務まで復習の分。もらった額を言葉で返す */
   function reward(ci, li, first) {
     const h = data(), key = `${ci}-${li}`; if (h.rev?.day !== today()) h.rev = { day: today(), ids: [], fresh: [] };
@@ -426,7 +427,7 @@ const Home = (() => {
     const stage = stageOf(`${edit ? spots() : `<button class="cockpit" style="${pct(...[W / 2 + 56, 66])}" data-nav="map"><span>地図へ</span></button>`}`);
     if (edit) return `<h1 class="sr">${ROOMS[cur].name}のもようがえ</h1><div class="split">${stage}${editPanel()}</div>`;
     return `<h1 class="sr">秘密基地 ORBIT</h1>${roomTabs()}<div class="split">${stage}<section class="win"><h2 class="win-head">秘密基地 ORBIT<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">地図をひらいて出かける</button><button class="btn sub wide" data-home="edit">もようがえをする</button>${Care.button()}${Live.toggle()}<button class="btn sub wide" data-nav="course">科目をえらぶ<small>いまは${course().name}</small></button><button class="btn sub wide" data-shop="${ci}">${PLANETS[ci].name}の町のお店「${SHOPS[ci].name}」</button>
-    <div class="gauge"><span style="width:${h.own.length / GOODS.length * 100}%"></span><b>集めた品物 ${h.own.length}/${GOODS.length}</b></div><details class="how"><summary>コインのもらい方</summary><ul><li>任務を初めて解決すると ${yen(10 * COIN_PER_XP)}</li><li>町の任務をぜんぶ解決すると、さらに ${yen(SHARD)}</li><li>解決ずみの任務を別の日に復習すると ${yen(REVIEW)}（1日${REVIEW_MAX}つまで）</li><li>銀と金の王冠は、1つ ${yen(Crown.COIN)}</li><li>町の王冠がそろうと、銀の町で ${yen(Crown.TOWN[2])}、金の町で ${yen(Crown.TOWN[3])}</li></ul><p>買い物をしても、XPと階級は減りません。</p></details></div></section></div>`;
+    <div class="gauge"><span style="width:${h.own.length / GOODS.length * 100}%"></span><b>集めた品物 ${h.own.length}/${GOODS.length}</b></div><details class="how"><summary>コインのもらい方</summary><ul><li>任務を初めて解決すると ${yen(10 * COIN_PER_XP)}</li><li>町の任務をぜんぶ解決すると、さらに ${yen(SHARD)}</li><li>解決ずみの任務を別の日に復習すると ${yen(REVIEW)}（1日${REVIEW_MAX}つまで）</li><li>銀と金の王冠は、1つ ${yen(Crown.COIN)}</li><li>町の王冠がそろうと、銀の町で ${yen(Crown.TOWN[2])}、金の町で ${yen(Crown.TOWN[3])}</li><li>再襲来のナゼナシを追いはらうと、町と解き方ごとに ${yen(Raid.WIN)}。ノーミスなら、さらに ${yen(Raid.CLEAN)}</li><li>「今日の襲来」を追いはらうと ${yen(Raid.DAY)}（1日1回）</li></ul><p>買い物をしても、XPと階級は減りません。</p></details></div></section></div>`;
   }
   function spots() { // もようがえ中にタップできるマス
     const id = edit.id, kind = id && ITEMS[id].kind, out = [], h = data();
@@ -509,5 +510,5 @@ const Home = (() => {
   function paint(x, kind, t) { const g = x.getContext("2d"); if (kind === "care") { Field.draw.use(c = g); Care.paint(g, t); } else if (kind === "room") { room(g, t); bubbleAt(x.parentElement, t); } else if (kind === "shop") shopFront(g, params.ci, t); else if (kind === "item") thumb(g, x.dataset.item, x.dataset.kind, t); else if (kind === "art") { Field.draw.use(c = g); ox = Number(x.dataset.ox); oy = Number(x.dataset.oy); g.clearRect(0, 0, x.width, x.height); ROOMS[cur].art(x.dataset.art, t, g); } else return false; return true; }
   // toys.js と care.js から使う入り口
   const crewApi = { room: () => cur, put: () => spot().put, size: sizeOf, spotOf, send: (who, id) => { const p = crew.find(q => q.who === who); if (p && !taken(p, id) && p.use?.id !== id) { p.use = null; p.goal = id; p.tries = 0; } }, speak: (who, text, face) => say2(crew.find(p => p.who === who), text, face) };
-  return { crew: crewApi, addRoom, addItems, roomFor, setGuests, tools, refresh, data, items: ITEMS, shopOf: ci => ci, homeTemplate, shopTemplate, click, enter, paint, reward, coins, yen };
+  return { crew: crewApi, addRoom, addItems, roomFor, setGuests, tools, refresh, data, items: ITEMS, shopOf: ci => ci, homeTemplate, shopTemplate, click, enter, paint, reward, bonus, coins, yen };
 })();

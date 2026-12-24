@@ -46,6 +46,9 @@ PCとスマホの連携(link.js)は、Firebase の Firestore を保存場所に�
 - test/play.js: 3段階の任務をブラウザで最後まで解いてみる
 - test/drill.test.js: 出題と判定の検算(node) / test/drill_check.py(フォルミナ)、test/check-1.py(数学Ⅰの残り): 別の計算(Python の sympy)での検算
 - crowns.js / crowns.css: 王冠集め。任務ごとに銅、銀、金の3つ(76任務で228個)。数は保存せず state.modes から計算する。町の全任務で銀、金がそろうと町の絵が豪華になる(絵は field.js の dress)
+- raid.js / raid.css: ナゼナシ再襲来。任務を全部解決した町で、数字が毎回変わる問題を解いてナゼナシを追いはらう。記録は state の raids、combo、raidDay
+- raid-1.js(部品と数学Ⅰ) / raid-2.js(数学AとⅡ) / raid-b.js(数学B): 再襲来の問題の作り方。1任務に2〜3種類。答え、まちがいの選択肢と理由、解説も数字から作る
+- test/raid.test.js: 再襲来の問題をたくさん作って形と判定を調べる(node) / test/raid_check.py: 別の計算で答えを確かめる / test/play-raid.js: ブラウザで最後まで対決する / test/raid-board.js: 黒板のはみ出しを全種類で調べる
 - lessons.js: 5章・25ステージと、準備の1問目
 - quiz.js: 準備の2・3問目
 - planets.js: 町、25の任務の依頼、その数学が必要な理由、本番の問題

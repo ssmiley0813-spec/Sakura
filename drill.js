@@ -37,10 +37,11 @@ const Drill = (() => {
   const chunks = t => t.split(/(?<=\][^[]*、)/);
 
   /* ui = { box, slot, text, live, fx }  done(会話)を呼ぶと、会話にもどる。
-     run = 任務のあいだ持ちまわる記録 { key, miss: まちがえた数, eased: 1歩ずつに切りかえた数 } */
+     run = 任務のあいだ持ちまわる記録 { key, miss: まちがえた数, eased: 1歩ずつに切りかえた数 }
+     再襲来(raid.js)では、level=変えられない段階、onMiss=まちがえたときの処理(会話を返すと、そこで問題をやめる)も入る */
   function work(P, run, board, last) {
     return (ui, done) => {
-      let use = mode(), at = 0, miss = 0, log = [], list, s, val, slots, cur, dead = false;
+      let use = run.level || mode(), at = 0, miss = 0, log = [], list, s, val, slots, cur, dead = false;
       const { slot, box } = ui, q = x => slot.querySelector(x), alive = () => slot.isConnected && !dead;
       ui.text.innerHTML = T(P.q); slot.className = "scene-choice work"; box.dataset.lesson = run.key;
       slot.innerHTML = `${exOf(P)}<ol class="work-log" aria-label="ここまでに解いたところ"></ol><div class="work-now"></div><div class="work-note" role="status" hidden></div><div class="work-tools"><button type="button" class="mode-btn" data-tool="mode" aria-expanded="false"></button><button type="button" class="hint-btn" data-hint="${run.key}"${P.card ? ` data-card="${P.card}"` : ""}>公式ヒント</button><div class="mode-row" hidden>${MODES.map(m => `<button type="button" class="mode m${m.id}" data-use="${m.id}"><b>${m.name}</b><small>${m.short}</small></button>`).join("")}</div></div>`;
@@ -82,8 +83,8 @@ const Drill = (() => {
       }
       const near = P.ex && (!P.ex.includes("、") || P.kind === "ineq"); // もとの式が画面にあるときだけ、「もとの式は…」の確かめ方を見せる
       function wrong(msg, form) {
-        Sound.se("ng"); if (!form) { miss++; run.miss++; }
-        const help = use > 1 && miss > 1 ? `<div class="work-help"><p>ここは、つまずきやすいところだよ。いっしょに1歩ずつ解いてみる？</p><button type="button" data-tool="ease">この問題は1歩ずつ解く</button>${run.eased ? `<button type="button" data-tool="stay">このあとも、ずっと1歩ずつにする</button>` : ""}<button type="button" data-tool="close">このまま続ける</button></div>` : "";
+        Sound.se("ng"); if (!form) { miss++; run.miss++; const out = run.onMiss?.(P); if (out) { dead = true; return done(out); } }
+        const help = use > 1 && miss > 1 && run.level !== 3 && list !== P.steps && P.steps !== P.build ? `<div class="work-help"><p>ここは、つまずきやすいところだよ。${run.level ? "この問題は、答えを選ぶ形にする？" : "いっしょに1歩ずつ解いてみる？"}</p><button type="button" data-tool="ease">${run.level ? "答えを選ぶ形にする" : "この問題は1歩ずつ解く"}</button>${run.eased && !run.level ? `<button type="button" data-tool="stay">このあとも、ずっと1歩ずつにする</button>` : ""}<button type="button" data-tool="close">このまま続ける</button></div>` : "";
         note(`<p><b>${form ? "値は合っているよ！ あとは書き方だけ。" : pickOne(TRY)}</b> ${T(msg || s.tip || P.tip || "式をもう一度見直してみよう。「公式ヒント」も使えるよ。")}</p>${help}`, form ? "form" : "ng");
       }
       function right() {
@@ -112,7 +113,8 @@ const Drill = (() => {
         if (r.ok && s.parts && !s.list && /^\+?\d+$/.test(text) && text !== s.ans) return note("<p>値は合っているよ！ 部品をならべて、式の形にしてみよう。</p>", "form"); // 数を1つ置いただけのとき
         if (r.ok) return right();
         if (r.bad) return note(`<p>${T(r.msg)}</p>`, "form");
-        wrong(r.form ? r.msg : near && !s.tip && r.msg && s.kind !== "rel" ? r.msg : s.tip, r.form);
+        const slip = !r.form && s.slips?.find(([v]) => Judge.check(s.kind, v, text).ok); // よくあるまちがいと同じ答えなら、そのわけを言う
+        wrong(slip ? slip[1] : r.form ? r.msg : near && !s.tip && r.msg && s.kind !== "rel" ? r.msg : s.tip, r.form);
       }
       function press(k) {
         if (dead || s.pick) return;
@@ -168,5 +170,5 @@ const Drill = (() => {
       { more: () => !run.miss && !run.eased && run.used < 3 ? [["mio", `まちがいなしだったね。次は「${MODES[run.used].name}」でも解けそうだよ。気が向いたら、ためしてみて。`, "smile"]] : [] }
     ] }] };
   }
-  return { mode, has, scene, card, panel, click, picker };
+  return { mode, has, scene, card, panel, click, picker, work, F };
 })();
