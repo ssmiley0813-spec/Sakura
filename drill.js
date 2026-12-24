@@ -16,8 +16,7 @@ const Drill = (() => {
   /* ===== 段階のえらび方(町の画面と記録) ===== */
   const picker = () => `<div class="modes" role="group" aria-label="解き方">${MODES.map(m => `<button type="button" class="mode m${m.id}" data-mode="${m.id}" aria-pressed="${mode() === m.id}"><b>${m.name}</b><small>${m.short}</small></button>`).join("")}</div><p class="mode-note">${MODES[mode() - 1].text}。${mode() === 1 ? "迷ったら、ここから始めよう。" : ""}</p>`;
   const card = () => `<div class="win-body mode-card"><h3>問題の解き方</h3>${picker()}</div>`;
-  const panel = () => `<section class="win"><h2 class="win-head">問題の解き方</h2><div class="win-body mode-card">${picker()}<p>どれでも任務は解決でき、もらえる XP とコインは同じです。いまは、${PLANETS.filter((_, ci) => has(ci, 0)).map(p => p.name).join("、")}で使えます。</p></div></section>`;
-  const badge = (ci, li) => { const m = MODES[(state.modes?.[`${ci}-${li}`] || 0) - 1]; return m ? `<span class="mode-tag m${m.id}">${m.name}で解決</span>` : ""; };
+  const panel = () => `<section class="win"><h2 class="win-head">問題の解き方</h2><div class="win-body mode-card">${picker()}<p>どれでも任務は解決でき、もらえる XP は同じです。「きほん」で銅、「ひょうじゅん」で銀、「チャレンジ」で金の王冠が手に入ります。いまは、${PLANETS.filter((_, ci) => has(ci, 0)).map(p => p.name).join("、")}で使えます。</p></div></section>`;
   function set(n) { state.mode = n; save(); }
   function click(d) { if (d.mode === undefined) return false; set(Number(d.mode)); render(); view.querySelector(`[data-mode="${d.mode}"]`)?.focus({ preventScroll: true }); return true; }
 
@@ -169,5 +168,5 @@ const Drill = (() => {
       { more: () => !run.miss && !run.eased && run.used < 3 ? [["mio", `まちがいなしだったね。次は「${MODES[run.used].name}」でも解けそうだよ。気が向いたら、ためしてみて。`, "smile"]] : [] }
     ] }] };
   }
-  return { mode, has, scene, card, panel, badge, click, picker };
+  return { mode, has, scene, card, panel, click, picker };
 })();

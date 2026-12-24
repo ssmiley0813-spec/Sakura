@@ -4,7 +4,6 @@
 .mode { display: grid; justify-items: center; gap: 2px; padding: 9px 4px; border: 3px solid var(--m); border-radius: 8px; background: #fff; color: var(--ink); line-height: 1.35; } .mode b { font-size: 15px; } .mode small { font-size: 12px; }
 .mode[aria-pressed="true"] { background: var(--m); color: #fff; } .mode-note { margin: 8px 0 0; font-size: 13px; } .mode-card > p:last-child:not(.mode-note) { margin-top: 8px; font-size: 13px; }
 .win-body.mode-card:has(+ .missions) { border-bottom: 2px dashed #d8c9a0; }
-.mode-tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 99px; background: var(--ml); color: var(--m); font-size: 11px; font-weight: 700; } .mode-tag.m1 { color: #1c7040; } .mode-tag.m3 { color: #a03f0c; }
 
 /* 会話の画面の中の、問題のパネル */
 .drill.scene[open] { place-items: start center; } .work-ask:focus { outline: none; } .work-fill > span { display: inline-block; }

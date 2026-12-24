@@ -95,27 +95,46 @@ const Field = (() => {
   // 道(2マス目と5マス目)を1周する
   function walk(k) { k = ((k % 12) + 12) % 12; const s = [[2.5, 2.5], [5.5, 2.5], [5.5, 5.5], [2.5, 5.5]], q = Math.floor(k / 3), f = (k % 3) / 3, a = s[q], b = s[(q + 1) % 4]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, b[0] - a[0] - b[1] + a[1] < 0]; }
   const cache = {};
-  function ground(ci) {
-    if (cache[ci]) return cache[ci];
-    const p = PLANETS[ci].pal, k = document.createElement("canvas"), old = c; k.width = W; k.height = H; c = k.getContext("2d");
+  function ground(ci, gold) {
+    const id = `${ci}${gold ? "g" : ""}`; if (cache[id]) return cache[id];
+    const p = gold ? { ...PLANETS[ci].pal, path: "#ffd768" } : PLANETS[ci].pal, k = document.createElement("canvas"), old = c; k.width = W; k.height = H; c = k.getContext("2d");
     skyOf(ci, 45);
     for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) {
       const [x, y] = iso(i, j), path = i % 3 === 2 && i < 8 || j % 3 === 2 && j < 8, col = path ? p.path : (i + j) % 2 ? p.ground : p.ground2;
       for (let d = -16; d < 16; d++) { const e = Math.floor((16 - Math.abs(d + .5)) / 2); R(col, x + d, y + 8 - e, 1, e * 2 + 1); if (j === 8 && d < 0) { R(p.side, x + d, y + 8 + e, 1, 9); R(shade(p.side, .8), x + d, y + 14 + e, 1, 4); } if (i === 8 && d >= 0) { R(shade(p.side, .75), x + d, y + 8 + e, 1, 9); R(shade(p.side, .6), x + d, y + 14 + e, 1, 4); } }
+      if (gold && path && (i + j) % 2) { R("#fff0ae", x - 4, y + 7, 8, 1); R("#e8b23a", x - 2, y + 9, 6, 1); }
       if (!path && (i * 7 + j * 5) % 4 === 0) R(shade(col, 1.1), x - 3, y + 7, 3, 1);
     }
-    c = old; return cache[ci] = k;
+    c = old; return cache[id] = k;
   }
-  /* done: 各任務が解決ずみか */
-  function planet(ctx, ci, t, done) {
+  /* 王冠がそろった町の飾り(crowns.js)。1=花だんと旗、2=噴水と街灯、3=王冠の像。list に [奥行き, 描く関数] を足す */
+  function dress(list, rank, t, p) {
+    const put = (i, j, f, dy = 0) => { const [x, y] = iso(i, j); list.push([y + dy, () => f(x, y)]); }, COL = ["#ff7d8e", "#ffd36d", "#ffffff", "#8fb8ff"];
+    if (rank < 1) return;
+    for (const [i, j] of [[3.2, 3.1], [5.1, 3.1], [3.2, 5], [5.1, 5]]) put(i, j, (x, y) => { box(x, y + 5, 8, 2, "#a4764b", "#5bb56c"); for (let k = 0; k < 5; k++) { const a = x - 6 + k * 3, b = y + 1 + (k % 2) * 3 - (k === 2 ? 2 : 0); R("#2f8a4c", a, b, 1, 2); R(COL[k % 4], a - 1, b - 2, 3, 2); } });
+    for (const [i, j] of [[2.9, 2.9], [5.7, 2.9], [2.9, 5.7], [5.7, 5.7]]) put(i, j, (x, y) => { R("#6b4a36", x, y - 21, 2, 23); flag(x, y - 7, COL[(i + j) % 2 > 1 ? 0 : 1], t); });
+    if (rank < 2) return put(4.2, 4.2, (x, y) => deco(p.deco, x, y + 4, p));
+    for (const [i, j] of [[2.5, 4.2], [4.2, 2.5], [5.9, 4.2], [4.2, 5.9]]) put(i, j, (x, y) => { R("#33284a", x - 1, y - 20, 3, 21); R("#33284a", x - 3, y - 27, 7, 8); R("#33284a", x - 2, y - 28, 5, 1); R("#fff0a8", x - 2, y - 26, 5, 6); R("#ffd36d", x - 2, y - 21, 5, 1); c.globalAlpha = .22 + Math.sin(t * 2 + i) * .06; disc(x, y - 23, 9, "#ffe27a"); c.globalAlpha = 1; });
+    put(4.2, 4.2, (x, y) => { // 噴水。金の町では、水の上に王冠の像がのる
+      const Y = y + 4; box(x, Y, 19, 5, "#cfd3e6", "#e9ecf7"); box(x, Y - 4, 15, 1, "#58b6e6", "#7fd0f5"); box(x, Y - 5, 5, 9, "#dfe3f2");
+      for (const s of [-1, 1]) for (let k = 0; k < 8; k++) { const q = ((k + t * 6) % 8) / 8; R(k % 3 ? "#bfeaff" : "#ffffff", x + s * (2 + q * 11), Y - 14 - 34 * q * (1 - q) + q * 9, 2, 2); }
+      if (rank < 3) return; box(x, Y - 14, 7, 12, "#e9ecf7", "#ffe07a"); const top = Y - 26; c.save(); c.translate(Math.round(x), Math.round(top)); c.scale(2, 2); Crown.draw(R, 0, 0, 3); c.restore();
+      const g = Math.floor(t * 2.5) % 4; R("#ffffff", x - 11 + g * 7, top - 13 + g % 2 * 6, 1, 5); R("#ffffff", x - 13 + g * 7, top - 11 + g % 2 * 6, 5, 1);
+    }, 6);
+  }
+  // 空にわたした三角の旗。町の王冠の色がまざる
+  function bunting(t, rank) { const col = [["#d58a4e", "#fff3d8", "#d9574f"], ["#cfd8e8", "#5f8fe0", "#ffffff"], ["#ffcf3f", "#d9455f", "#fff3d8"]][rank - 1]; for (const [x1, x2, y, dip] of [[-6, 164, 6, 15], [156, 326, 6, 15]]) for (let x = x1; x < x2; x++) { const q = (x - x1) / (x2 - x1), v = y + 4 * q * (1 - q) * dip + Math.sin(t * 1.5 + x * .05) * .8; R("#33284a", x, v, 1, 1); const k = x - x1; if (k % 11 < 7) R(col[Math.floor(k / 11) % 3], x, v + 1, 1, 7 - Math.abs(k % 11 - 3) * 2); } }
+  function fireworks(t) { for (let k = 0; k < 3; k++) { const q = (t * .4 + k * .37) % 1, n = Math.floor(t * .4 + k * .37), x = [38, 282, 60][k] + n * 29 % 34 - 14, y = 22 + (n * 17 + k * 11) % 26; c.globalAlpha = 1 - q; for (let a = 0; a < 6.28; a += .42) { R(["#ff7d8e", "#ffd36d", "#71c9ff"][(k + n) % 3], x + Math.cos(a) * q * 22, y + Math.sin(a) * q * 20 + q * q * 6, 2, 2); R("#ffffff", x + Math.cos(a) * q * 13, y + Math.sin(a) * q * 12 + q * q * 6, 1, 1); } } c.globalAlpha = 1; }
+  /* done: 各任務が解決ずみか  rank: 町の王冠の色(0〜3) */
+  function planet(ctx, ci, t, done, rank = 0) {
     c = ctx; const p = PLANETS[ci].pal, ms = PLANETS[ci].missions, list = [];
-    c.drawImage(ground(ci), 0, 0);
+    c.drawImage(ground(ci, rank > 2), 0, 0); if (rank > 2) fireworks(t); if (rank) bunting(t, rank);
     // 着陸場から任務の順に進む道のり。解決したところまで金色になる
     const stops = [PAD, ...LOTS.slice(0, ms.length)].map(lotXY);
     for (let k = 0; k < ms.length; k++) { const [x1, y1] = stops[k], [x2, y2] = stops[k + 1]; for (let q = 0; q <= 1; q += .09) R(done[k] ? "#ff9d1f" : "#ffffff", x1 + (x2 - x1) * q - 1, y1 + (y2 - y1) * q, 3, 2); }
     ms.forEach((m, li) => { const [x, y] = lotXY(LOTS[li]); list.push([y, () => done[li] ? SHAPES[m.shape](x, y, p.a, p.b, t + li) : lot(x, y, t)]); });
     const parks = [[0, 0], [1, 1], [2, 1]]; if (ms.length < 5) parks.push([2, 0]);
-    parks.forEach(([a, b], n) => [[.4, .6], [1.5, .5], [.8, 1.6], [1.7, 1.6]].forEach(([u, v], q) => { if (n === 1 && q % 2) return; const [x, y] = iso(a * 3 + u, b * 3 + v); list.push([y, () => deco(p.deco, x, y + 4, p)]); }));
+    parks.forEach(([a, b], n) => [[.4, .6], [1.5, .5], [.8, 1.6], [1.7, 1.6]].forEach(([u, v], q) => { if (n === 1 && (rank || q % 2)) return; const [x, y] = iso(a * 3 + u, b * 3 + v); list.push([y, () => deco(p.deco, x, y + 4, p)]); })); dress(list, rank, t, p);
     const [sx, sy] = lotXY(PAD); list.push([sy, () => { box(sx, sy, 28, 3, "#8790b5", "#aab2d2"); for (let q = 0; q < 6.28; q += .3) R("#ffd36d", sx + Math.cos(q) * 19, sy - 3 + Math.sin(q) * 8, 2, 1); bus(sx, sy - 4, t); }]);
     const n = done.filter(Boolean).length; ["ao", "mio", "shin", "roku", ...Mobs.town(ci).slice(0, n + 2)].forEach((who, k) => { const [i, j, f] = walk(k < 4 ? t * .5 - k * .62 : t * .35 + k * 2.3 + 1.4), [x, y] = iso(i, j); list.push([y, () => person(x, y, who, t + k * .3, p, f)]); });
     list.sort((a, b) => a[0] - b[0]).forEach(a => a[1]());
@@ -187,12 +206,12 @@ const Field = (() => {
   }
   function homeTree(x, y) { R("#5f4236", x - 2, y - 8, 5, 10); disc(x, y - 14, 10, "#2f7d4f"); disc(x - 3, y - 17, 5, "#4b9d66"); R("#8a5a3c", x - 6, y - 15, 13, 8); R("#d9574f", x - 8, y - 18, 17, 3); R("#ffe08a", x - 3, y - 13, 3, 3); R("#3a2a30", x + 2, y - 13, 3, 6); }
   /* 地図。list=その科目の町の番号  isDone(ci)=ぜんぶ解決したか  k0=科目の番号 */
-  function starmap(ctx, t, here, list, isDone, all, k0) {
+  function starmap(ctx, t, here, list, isDone, all, k0, rankOf = () => 0) {
     const MAP = mapOf(list.length), n = list.length, L = LAND[k0], P = [HOME, ...MAP];
     c = ctx; c.drawImage(landOf(k0, MAP), 0, 0); for (let i = 0; i < 9; i++) { const x = (i * 71 + t * 3) % W; if (x * .55 + 12 < 26) R(L.sea[1], x, 6 + i % 4 * 4, 6, 1); }
     for (let k = 0; k <= n; k++) { const [x1, y1] = P[k], [x2, y2] = P[k + 1], ok = k && isDone(list[k - 1]); for (let q = 0; q <= 1; q += .012) R(shade(L.road, .82), x1 + (x2 - x1) * q - 2, y1 + (y2 - y1) * q + Math.sin(q * Math.PI) * (k % 2 ? -9 : 9) - 1, 6, 5); for (let q = 0; q <= 1; q += .012) R(L.road, x1 + (x2 - x1) * q - 2, y1 + (y2 - y1) * q + Math.sin(q * Math.PI) * (k % 2 ? -9 : 9) - 1, 6, 3); if (ok) for (let q = 0; q <= 1; q += .055) R("#ff9d1f", x1 + (x2 - x1) * q, y1 + (y2 - y1) * q + Math.sin(q * Math.PI) * (k % 2 ? -9 : 9), 3, 2); }
     homeTree(HOME[0], HOME[1] + 6);
-    list.forEach((ci, k) => { const [x, y] = MAP[k]; drawGlobe(c, ci, x, y, ci === here ? 22 : 18); });
+    list.forEach((ci, k) => { const [x, y] = MAP[k]; drawGlobe(c, ci, x, y, ci === here ? 22 : 18); const r = rankOf(ci); if (r) Crown.draw(R, x + (ci === here ? 17 : 14), y - 9, r); });
     const [hx, hy] = MAP[n]; goal(ctx, k0, hx, hy, all);
     const cx = (t * 7) % (W + 120) - 60; c.globalAlpha = .55; for (const [a, b] of [[cx, 24], [(cx + 190) % (W + 120) - 60, 92]]) { R("#ffffff", a, b, 40, 6); R("#ffffff", a + 8, b - 4, 20, 4); R("#ffffff", a - 6, b + 6, 52, 3); } c.globalAlpha = 1;
     const [x, y] = MAP[Math.max(0, list.indexOf(here))], hop = Math.abs(Math.sin(t * 3)) * 3, im = sprite(heroSprite()); if (im.width) { c.globalAlpha = .25; R("#000", x - 6, y - 17, 13, 3); c.globalAlpha = 1; c.drawImage(im, Math.round(x - im.width / 2), Math.round(y - 16 - im.height - hop)); }

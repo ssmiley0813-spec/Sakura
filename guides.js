@@ -45,7 +45,10 @@ const GUIDES = {
     [".lv-guide", ["mio", "任務に、難しさの目安の★がついたよ。★1つから慣らして、力がついたら★3つに挑戦しよう。"]] ] },
   mode: { title: "問題の解き方", on: "planet", when: () => has(".mode-card"), open: () => go("planet", { ci: 0 }, true), steps: [
     [".mode-card", ["mio", "同じ問題を、3つの解き方から選べるよ。迷ったら「きほん」。1歩ずつ、いっしょに進もう。", "smile"]],
-    [".mode-card", ["roku", "慣れたら「ひょうじゅん」や「チャレンジ」もどうぞも。問題のとちゅうでも変えられますも。もらえるコインは、どれも同じですも。"]] ] },
+    [".mode-card", ["roku", "慣れたら「ひょうじゅん」や「チャレンジ」もどうぞも。問題のとちゅうでも変えられますも。解き方ごとに、銅、銀、金の王冠が手に入りますも。"]] ] },
+  crown: { title: "王冠集め", on: "planet", when: () => state.done.length && has(".crown-card"), open: () => go("planet", { ci: here() }, true), steps: [
+    [".mission-row .crowns", ["mio", "任務には、王冠が3つずつあるよ。「きほん」で銅、「ひょうじゅん」で銀、「チャレンジ」で金。むずかしいほうで解くと、下の王冠もいっしょにもらえるよ。", "smile"]],
+    [".crown-card", ["ao", "町の王冠がそろうと、町の見た目が豪華になるんだって！ 解決した任務は「本番だけ解く」でも、王冠が取れるよ。", "smile"]] ] },
   coin: { title: "コインとお店", on: "planet", when: () => state.done.length, open: () => go("planet", { ci: here() }, true), steps: [
     ["#coinLabel", ["roku", "任務を解決すると、XPといっしょにコインがたまりますも。使っても、XPは減りませんも。"]],
     [".shop-link", ["ao", "コインはお店で使えるんだって！ 町ごとに、ちがうお店があるよ。秘密基地に飾るもの、さがしに行こう！", "smile"]] ] },
