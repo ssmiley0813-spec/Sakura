@@ -4,8 +4,8 @@ const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const atoms = s => (s.match(/\$[^$]+\$|[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[0] === "$" && a.length > 2 ? MathText.html(a) : a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
 const rich = s => atoms(s).join("");
 const plain = s => (s.includes("$") ? MathText.read(s) : s).replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
-const imgSrc = name => `assets/${name}.png?v=k1224d`;
-const faceSrc = who => who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(ミオ、シン、町の人)は左を向いて、向かい合う
+const imgSrc = name => `assets/${name}.png?v=k1224g`;
+const faceSrc = who => who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(リツ、シン、町の人)は左を向いて、向かい合う
 const iconSrc = who => who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
 const EMOTE = { smile: "♪", shock: "！", serious: "…" }; // 表情のしるし
 const emote = face => EMOTE[face] ? `<i class="emote ${face}" aria-hidden="true">${EMOTE[face]}</i>` : "";
@@ -18,49 +18,13 @@ function talkRow([who, text, face]) {
 
 /* 町の人の絵。名前から髪形や服の色を決めて、40×72 のドット絵にする。名前のことば(おじいさん、少年など)で年ごろも変わる */
 const Folk = (() => {
-  const W = 40, H = 72, made = {};
-  const SKIN = [["#ffdcb8", "#eab48a"], ["#f3c79c", "#d79f70"], ["#ffe6cf", "#efbf9f"], ["#d9a273", "#b87f52"]];
-  const HAIR = [["#3a2f45", "#59496a"], ["#6b4226", "#8f5e38"], ["#a4632c", "#c98644"], ["#23324f", "#3b5078"], ["#7d3340", "#a14d58"]];
-  const WEAR = [["#d9574f", "#a83c3c"], ["#3f8fc4", "#2c6b98"], ["#4fa06a", "#37784d"], ["#e0a03a", "#b27a22"], ["#8a6cc0", "#664c98"], ["#e58a5a", "#b9643a"], ["#5b8f97", "#3f6c74"]];
-  const PANTS = ["#3f4a6b", "#5a4636", "#4a5a48", "#6b5a7a"];
-  const kindOf = n => /ラジオ/.test(n) ? "radio" : /おじいさん|老人|名人|番人|職人|おやかた|親方/.test(n) ? "old" : /おばあさん/.test(n) ? "granny" : /おばさん|おかみ|園長|おねえさん|娘|人$/.test(n) ? "woman" : /少年|ぼうや|子$|むすこ|ふたご|新人|親子/.test(n) ? "kid" : "man";
-  function radio(g) {
-    const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-    R("#8a5632", 5, 12, 30, 22); R("#b5794a", 7, 14, 26, 18); R("#4a2f22", 9, 16, 12, 14); for (let y = 17; y < 30; y += 3) R("#d9a066", 10, y, 10, 1); R("#ffe9a8", 23, 17, 8, 5); R("#d9574f", 26, 17, 1, 5); R("#f4ead8", 23, 25, 3, 3); R("#f4ead8", 28, 25, 3, 3); for (let k = 0; k < 9; k++) R("#5b6387", 27 + k * .6, 12 - k, 1, 1);
+  let url = "";
+  function radio() {
+    const cv = document.createElement("canvas"); cv.width = 40; cv.height = 40; const g = cv.getContext("2d"), R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+    R("#2b2140", 4, 11, 32, 24); R("#8a5632", 5, 12, 30, 22); R("#b5794a", 7, 14, 26, 18); R("#4a2f22", 9, 16, 12, 14); for (let y = 17; y < 30; y += 3) R("#d9a066", 10, y, 10, 1); R("#ffe9a8", 23, 17, 8, 5); R("#d9574f", 26, 17, 1, 5); R("#f4ead8", 23, 25, 3, 3); R("#f4ead8", 28, 25, 3, 3); for (let k = 0; k < 9; k++) R("#5b6387", 26 + Math.round(k * .6), 11 - k, 1, 1);
+    return cv.toDataURL();
   }
-  function draw(name, left) { // left: 顔を左へ向ける
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), n = seedOf(name), kind = kindOf(name), at = (list, k) => list[Math.floor(n / k) % list.length];
-    const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }, oval = (c, cx, cy, rx, ry) => { for (let y = -ry; y <= ry; y++) { const q = Math.round(rx * Math.sqrt(1 - (y / (ry + .5)) ** 2)); R(c, cx - q, cy + y, q * 2, 1); } };
-    if (kind === "radio") radio(g); else {
-      const [sk, sd] = at(SKIN, 1), gray = kind === "old" || kind === "granny", [h1, h2] = gray ? ["#c9c4d4", "#efecf6"] : at(HAIR, 3), [w1, w2] = at(WEAR, 11), pants = at(PANTS, 5), kid = kind === "kid", lady = kind === "woman" || kind === "granny", d = kid ? 14 : 0, hat = !lady && at([0, 1, 2, 0], 17);
-      const top = 4 + d, hy = top + 13; // 頭の上、頭の中心
-      // 足、体、うで
-      if (lady) { R(sk, 14, 60, 4, 7); R(sk, 22, 60, 4, 7); for (let y = 0; y < 27; y++) R(y > 22 ? w2 : w1, 11 - y * .16, 36 + y, 18 + Math.round(y * .32), 1); R(w2, 25, 40, 4, 22); } else { R(pants, 13, 54, 6, 13); R(pants, 21, 54, 6, 13); const b = 33 + d; R(w1, 11, b, 18, 57 - b); R(w2, 25, b + 1, 4, 56 - b); }
-      R("#4a352c", 12, 66, 7, 4); R("#4a352c", 21, 66, 7, 4);
-      const b = 34 + (kid ? d : 0), arm = kid ? 12 : 17; R(w1, 7, b, 5, arm); R(w2, 28, b, 5, arm); R(sk, 7, b + arm, 5, 4); R(sd, 28, b + arm, 5, 4);
-      if (n % 3 === 0) { R("#f6efe2", 14, b + 5, 12, lady ? 21 : 57 - b - 7); R("#d8cfc0", 24, b + 5, 2, lady ? 21 : 57 - b - 7); } else if (n % 3 === 1) { R("#fff3cf", 17, b, 6, 3); R("#fff3cf", 19, b + 3, 2, 3); }
-      // 頭
-      if (lady) oval(h1, 20, hy + 2, 14, 14); if (kind === "granny" || (kind === "woman" && n % 2)) { oval(h1, 20, top - 1, 5, 4); R(h2, 17, top - 3, 4, 2); }
-      oval(sk, 20, hy + 2, 12, 12); R(sd, 9, hy + 10, 22, 2); oval(sk, 20, hy + 3, 11, 10); R(sk, 7, hy + 2, 3, 5); R(sd, 30, hy + 2, 3, 5);
-      if (kind === "old" && n % 2) { R(h1, 7, hy - 3, 4, 7); R(h1, 29, hy - 3, 4, 7); R("#ffffff", 15, top + 3, 5, 2); } else { for (let y = 0; y < 10; y++) { const q = Math.round(13 * Math.sqrt(1 - ((10 - y) / 13) ** 2 * .9)); R(h1, 20 - q, top + y - 1, q * 2, 1); } R(h1, 7, top + 8, 4, lady ? 14 : 6); R(h1, 29, top + 8, 4, lady ? 14 : 6); for (const x of n % 2 ? [11, 18, 25] : [13, 21]) R(h1, x, top + 9, 5, 3); R(h2, 13, top + 1, 9, 2); R(h2, 11, top + 3, 4, 2); }
-      if (hat === 1) { R(w2, 8, top + 5, 24, 3); for (let y = 0; y < 8; y++) R(w1, 11 - (y > 3), top - 2 + y, 18 + (y > 3) * 2, 1); R(w1, 6, top + 7, 28, 2); } if (hat === 2) { R("#f4ead8", 9, top + 5, 22, 3); R("#d8495a", 9, top + 7, 22, 1); }
-      // 顔
-      if (left) g.translate(-3, 0);
-      const ey = hy + 3; R("#2b2140", 14, ey, 3, 4); R("#2b2140", 23, ey, 3, 4); R("#fff", 14, ey, 1, 1); R("#fff", 23, ey, 1, 1); R("#f29a86", 11, ey + 5, 3, 2); R("#f29a86", 26, ey + 5, 3, 2); R("#b5645a", 18, ey + 7, 4, 1);
-      if (kind === "old") { R(h2, 13, ey - 3, 5, 2); R(h2, 22, ey - 3, 5, 2); oval(h2, 20, ey + 9, 8, 3); R(h1, 15, ey + 11, 10, 1); R("#b5645a", 18, ey + 7, 4, 1); } else if (kind === "man" && n % 5 < 2) { R(h1, 14, ey + 6, 5, 2); R(h1, 21, ey + 6, 5, 2); }
-      if (n % 4 === 2) { const k = "#4a4468"; for (const x of [12, 21]) { R(k, x, ey - 1, 7, 1); R(k, x, ey + 4, 7, 1); R(k, x, ey, 1, 4); R(k, x + 6, ey, 1, 4); } R(k, 19, ey + 1, 2, 1); }
-      g.setTransform(1, 0, 0, 1, 0, 0);
-    }
-    const im = g.getImageData(0, 0, W, H), on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && im.data[(y * W + x) * 4 + 3] > 0; // ふちどり
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) R("#2b2140", x, y, 1, 1);
-    return cv;
-  }
-  const canvas = name => made[name] ||= draw(name), urls = {};
-  function src(name, face) {
-    const id = name + (face ? "|f" : ""); if (urls[id]) return urls[id]; if (!face) return urls[id] = draw(name, true).toDataURL(); const cv = canvas(name);
-    const f = document.createElement("canvas"); f.width = f.height = 38; f.getContext("2d").drawImage(cv, 1, kindOf(name) === "kid" ? 14 : 1, 38, 38, 0, 0, 38, 38); return urls[id] = f.toDataURL();
-  }
-  return { src, canvas };
+  return { src: (name, face) => /ラジオ/.test(name) ? url ||= radio() : imgSrc(`${Mobs.id(name)}${face ? "-face" : "-l"}`), radio: name => /ラジオ/.test(name) };
 })();
 
 const Scene = (() => {
@@ -177,7 +141,7 @@ const Scene = (() => {
 
   /* 場面の時代。導入は少年期、ほかは科目で決まる */
   const eraFor = id => { if (typeof id !== "string") id = id.steps[0].bg; if (/^(prologue|tutorial)$/.test(id)) return "kid"; const n = id.match(/^(?:open|close|job)(\d+)/), k = n ? courseOf(Number(n[1])) : COURSES.findIndex(x => x.open === id || x.end === id); return eraOf(Math.max(0, k)); };
-  const SLOT = { ao: ".left", roku: ".left2", shin: ".right2" }; // そのほかの人(ミオ、町の人、ナゼナシ)は右の端
+  const SLOT = { ao: ".left", roku: ".left2", shin: ".right2" }; // そのほかの人(リツ、町の人、ナゼナシ)は右の端
   let box = null;
   /* id は SCENES の名前か、同じ形の場面そのもの(任務は app.js が組み立てる)。quit があると、途中でやめるボタンが出て、「とばす」は次の問題まで進む。
      場面の中には、セリフと入力のほかに { head: 上の見出し }、{ fig: [章, 任務] または null }、{ mark: 目印, do: 処理 }、{ card: 公式ヒントで先に開くカード }、{ more: 続きの会話を返す関数 }、{ work: 3段階の問題 } を置ける。hint: "章-任務" があると、「公式ヒント」のボタンが出る */
@@ -189,6 +153,7 @@ const Scene = (() => {
       box = document.createElement("dialog"); box.className = `scene${def.quit ? " mission" : ""}${def.drill ? " drill" : ""}`; box.setAttribute("aria-label", def.title);
       box.innerHTML = `<div class="scene-frame"><div class="scene-head"><span>${def.title}</span>${def.quit ? `<button class="scene-quit" type="button">${def.quit}</button>` : ""}${def.hint ? Formula.button(def.hint).replace("hint-btn", "hint-btn scene-hint") : ""}${Sound.buttons()}<button class="scene-skip" type="button">${def.quit ? "会話をとばす" : "とばす"}</button></div><div class="scene-stage"><canvas width="${W}" height="${H}" aria-hidden="true"></canvas>${["left", "left2", "right2", "right"].map(k => `<div class="scene-actor ${k}" hidden><img alt=""><i class="emote"></i></div>`).join("")}<div class="scene-fig" hidden></div></div><div class="scene-box"><img class="scene-face" alt="" hidden><b class="scene-name"></b><p class="scene-text" aria-hidden="true"></p><p class="scene-live" aria-live="polite"></p><div class="scene-choice"></div><button class="scene-next" type="button">つぎへ ▼</button></div></div>`;
       document.body.append(box); box.showModal();
+      new Set(JSON.stringify(def.steps).match(/"@[^"]+"/g)).forEach(w => { new Image().src = faceSrc(w.slice(1, -1)); }); // この場面に出る町の人の絵を、先に読み込む
       const q = s => box.querySelector(s), ctx = q("canvas").getContext("2d"), next = q(".scene-next");
       let queue = def.steps.flatMap(s => s.lines.map((l, i) => i ? { l } : { l, bg: s.bg })), bg = def.steps[0].bg, t0 = performance.now(), timer = 0, full = "", raf = 0, last = -1; const fx = { step: 0, at: -9e9, bad: -9e9 };
       Sound.scene(bg);
@@ -217,7 +182,7 @@ const Scene = (() => {
           clearInterval(timer); timer = 0; next.hidden = true; q(".scene-box").classList.add("asking"); const slot = q(".scene-choice"), isName = item.l.input === "name";
           const pick = v => { setPlayer(isName ? { name: v } : { body: v }); slot.innerHTML = ""; slot.onclick = null; next.hidden = false; next.focus(); show(); };
           if (isName) {
-            slot.innerHTML = `<form class="name-form"><label>主人公の名前（8文字まで）<input name="n" maxlength="16" autocomplete="off" placeholder="アオ"></label><button>この名前にする</button></form>`;
+            slot.innerHTML = `<form class="name-form"><label>主人公の名前（8文字まで）<input name="n" maxlength="16" autocomplete="off" placeholder="カイ"></label><button>この名前にする</button></form>`;
             const f = slot.firstChild; if (state.player) f.n.value = CAST.ao.name; f.n.focus(); f.addEventListener("submit", e => { e.preventDefault(); pick(f.n.value); });
           } else {
             slot.innerHTML = bodyButtons(); slot.querySelector("button").focus();
@@ -246,7 +211,7 @@ const Scene = (() => {
         const [who, raw, face] = item.l, cast = who === "n" ? null : whoIs(who), s = say(raw), cut = atoms(s); full = cut.join("");
         q(".scene-name").textContent = cast ? cast.name : ""; q(".scene-box").classList.toggle("narration", !cast); q(".scene-box").style.setProperty("--who", cast ? cast.color : "#eaf3ff");
         box.querySelectorAll(".scene-actor").forEach(a => { a.classList.remove("on"); a.lastChild.className = "emote"; a.lastChild.textContent = ""; });
-        if (cast) { const a = q(SLOT[who] || ".right"); a.firstChild.src = faceSrc(who); a.dataset.who = cast.folk ? "folk" : who; a.hidden = who === "nazo" && ["nazo", "core"].includes(bg); /* 背景に大きく描いてある場面では重ねない */ a.classList.add("on"); if (EMOTE[face]) { a.lastChild.className = `emote ${face}`; a.lastChild.textContent = EMOTE[face]; } }
+        if (cast) { const a = q(SLOT[who] || ".right"); a.firstChild.src = faceSrc(who); a.dataset.who = cast.folk ? Folk.radio(cast.name) ? "radio" : "folk" : who; a.hidden = who === "nazo" && ["nazo", "core"].includes(bg); /* 背景に大きく描いてある場面では重ねない */ a.classList.add("on"); if (EMOTE[face]) { a.lastChild.className = `emote ${face}`; a.lastChild.textContent = EMOTE[face]; } }
         q(".scene-face").hidden = !cast; if (cast) q(".scene-face").src = iconSrc(who);
         q(".scene-live").textContent = (cast ? cast.name + "。" : "") + plain(s);
         const el = q(".scene-text"); clearInterval(timer); timer = 0; el.style.minHeight = ""; el.innerHTML = full; el.style.minHeight = el.offsetHeight + "px"; // 文字を送る間に箱の高さが変わらないようにする
@@ -271,4 +236,4 @@ const Scene = (() => {
 })();
 // 切り替えで画像がちらつかないよう、先に読み込んでおく。町の地図や秘密基地の絵で使う小さい絵は、sprite に入れる
 ["kid", "teen"].forEach(e => { ["girl", "boy", "mio", "shin", "kemon"].forEach(n => { ["", "-face"].forEach(x => { new Image().src = imgSrc(`${e}-${n}${x}`); }); sprite(`${e}-${n}-s`); }); ["mio-l", "shin-l"].forEach(n => { new Image().src = imgSrc(`${e}-${n}`); }); });
-["nazenashi", "nazenashi-face"].forEach(n => { new Image().src = imgSrc(n); }); sprite("nazenashi-m");
+["nazenashi", "nazenashi-face"].forEach(n => { new Image().src = imgSrc(n); }); sprite("nazenashi-m"); sprite("mob-s"); sprite("mob-shop");

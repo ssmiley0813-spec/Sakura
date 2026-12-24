@@ -1,5 +1,5 @@
 /* 公式ヒント。問題を解いている間にいつでも開ける、公式と定理のカード。中身は formulas-1.js(中学の復習と数学Ⅰ) formulas-a.js formulas-2.js formulas-b.js、図は formula-figs.js、数式の表示は math.js。
-   まちがえたときのミオのひとこと(talks.js の HINT)とは別のもの。使っても、XP やコインは変わらない。
+   まちがえたときのリツのひとこと(talks.js の HINT)とは別のもの。使っても、XP やコインは変わらない。
 
    呼び出し方:
      Formula.open("0-1")                       町0、任務1のカードを、いまの画面の上に重ねて開く。閉じると、下の画面はそのまま
