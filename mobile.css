@@ -1,1 +1,75 @@
 /* スマホだけの見た目。index.html の media で、せまい画面(横向きのスマホも)だけに効く。パソコンの見た目には影響しない。いちばん最後に読み込む */
+
+/* 触ったときの動き: 2回つづけて押しても拡大しない。長押しで文字が選ばれない。ページ全体は動かさず、まん中だけをスクロールする */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+button, summary, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.view, .scene { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.btn:active, .tabs button:active, .scene button:active, .goods:active, .lab-card:active { filter: brightness(.88); }
+
+/* 上の帯 */
+.hud { padding: 5px 8px; gap: 6px; } .brand { padding: 9px 2px; } .screen-name { margin-right: auto; }
+.save-btn, .hud .sound button { height: 40px; } .hud .sound button { width: 40px; justify-content: center; } .hud .save-btn { padding: 0 9px; font-size: 13px; }
+
+/* 道のり: 町の並びは「地図」だけで見せて、ほかの画面では「いまここ」の1行にする */
+.app:not([data-screen="map"]) .road { display: none; } .app:not([data-screen="map"]) .roadmap .now { border-top: 0; }
+.roadmap .now { padding: 4px 6px; font-size: 13px; line-height: 1.4; } .roadmap .now b { display: none; }
+.now > span { flex: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.course-chip { min-height: 40px; padding: 0 9px; font-size: 14px; } .now .resume { min-height: 40px; padding: 4px 12px; font-size: 14px; }
+.road-name { font-size: 12px; }
+
+/* 下のメニュー: 画面のはしまで広げ、6つを同じ幅にして、絵と名前を縦に並べる */
+.tabs { gap: 0; padding: 0 2px env(safe-area-inset-bottom); border-top: 3px solid var(--line); background: var(--paper); }
+.tabs button { flex: 1 1 0; min-width: 0; min-height: 56px; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 5px 0 4px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--muted); font-size: 13px; line-height: 1.2; }
+.tabs button::before { content: ""; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+.tabs .active { background: var(--gold); box-shadow: inset 0 4px 0 #b9480f; color: var(--ink); }
+.tabs em { top: 3px; right: 50%; margin-right: -30px; font-size: 10px; padding: 0 3px; }
+[data-nav="home"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M5 1h2v1h1v1h1v1h1v1h1v2h-1v4H7V8H5v3H2V7H1V5h1V4h1V3h1V2h1z'/%3E%3C/svg%3E"); }
+[data-nav="map"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4 1h4v1h1v1h1v3H9v1H8v1H7v1H5V8H4V7H3V6H2V3h1V2h1zM5 3v2h2V3zM2 10h8v1H2z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
+[data-nav="lab"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4 1h4v1H7v3h1v1h1v2h1v2H9v1H3v-1H2V8h1V6h1V5h1V2H4zM5 6v1H4v1h4V7H7V6z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
+[data-nav="quest"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 2h4v1h2V2h4v8H7v1H5v-1H1zM2 3v6h3V4H4V3zM8 3v1H7v5h3V3z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
+[data-nav="log"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 1h8v10H2zM4 3v1h4V3zM4 5v1h4V5zM4 7v1h3V7z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
+[data-nav="set"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M5 1h2v1h1v1h1V2h1v1h-1v1h1v1h1v2h-1v1H9v1h1v1H9V9H8v1H7v1H5v-1H4V9H3v1H2V9h1V8H2V7H1V5h1V4h1V3H2V2h1v1h1V2h1zM5 5v2h2V5z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
+
+/* 画面の中: 文字とボタンを大きめに */
+.view { padding: 9px 8px 18px; } .page > h1 { font-size: 23px; } .lede { font-size: 15px; } .win-body { padding: 12px 13px 14px; } .win-body > p { font-size: 16px; }
+.btn { min-height: 44px; } .btn.wide { min-height: 50px; font-size: 16px; }
+.mission-row { min-height: 68px; padding: 10px; } .mission-row b { font-size: 16px; } .mission-row small { font-size: 13px; line-height: 1.6; }
+.map-pin span { font-size: 12px; padding: 0 5px; } .lot-pin span { font-size: 14px; line-height: 20px; min-width: 24px; } .to-map { min-height: 38px; font-size: 13px; }
+.note, .course-units small, .shelf small, .crew small { font-size: 13px !important; } .goods b, .pots small { font-size: 12px; } .lv-guide { font-size: 13px; }
+.room-tabs { scrollbar-width: none; } .room-tabs button, .shop-tabs button, .fx-tabs button { min-height: 42px; }
+.shop-top .btn, .slot .row .btn, .seeds .btn, .guest-list .btn, .editing + .win .row .btn, .guide-list .btn { min-height: 42px; font-size: 14px; }
+.lab-room header .btn { min-height: 42px; } .lab-card small { font-size: 13px; } .lab-tabs button { min-height: 42px; }
+input[type="range"] { height: 36px; margin: 0; }
+
+/* 会話と問題: 画面いっぱいに使い、「つぎへ」と「とばす」は親指の届く下に置く */
+.scene { width: 100%; padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); } .scene[open], .drill.scene[open] { display: block; }
+.scene .scene-frame, .mission .scene-frame, .drill .scene-frame, .scene:not(.mission) .scene-frame:has(.name-form), .scene:not(.mission) .scene-frame:has([data-body]) { position: relative; width: 100%; min-width: 0; min-height: 100%; display: flex; flex-direction: column; }
+.scene-head { flex: none; flex-wrap: nowrap; min-height: 40px; margin-bottom: 6px; gap: 6px; font-size: 14px; }
+.scene-head > span:first-child { flex: 1 1 0; min-width: 0; order: 0; overflow: hidden; text-overflow: ellipsis; } .scene-head .sound { order: 3; margin: 0; } .scene-head .sound span { display: none; } .scene-head .sound button { width: 40px; height: 40px; padding: 0; justify-content: center; }
+.scene-head .scene-quit { order: 2; min-height: 40px; padding: 0 10px; } .scene-head .scene-hint { order: 1; min-height: 40px; padding: 0 10px; }
+.scene-stage { flex: none; height: min(75vw, 100dvh - 330px); } .scene-stage canvas { height: 100%; object-fit: cover; }
+.has-fig .scene-stage, .drill.has-fig .scene-stage { height: clamp(124px, 100dvh - 510px, 56vw); } .has-fig .scene-stage canvas { object-fit: fill; }
+.scene-fig svg { width: 100%; height: 100%; }
+.scene .scene-box, .drill .scene-box { flex: 1 0 auto; min-height: 0; padding: 12px 14px 76px; } /* 問題と入力のあいだは「とばす」が効かないので、出さない */
+.mission .scene-box:has(.scene-next[hidden]), .scene .scene-box:has(.name-form), .scene .scene-box:has([data-body]) { padding-bottom: 14px; } .mission:has(.scene-next[hidden]) .scene-skip, .scene:has(.name-form) .scene-skip, .scene:has([data-body]) .scene-skip { display: none; }
+.scene:not(.has-fig) .scene-stage:has(+ .scene-box .scene-choice button) { height: min(75vw, max(130px, 100dvh - 440px)); }
+.scene-text { font-size: 18px; line-height: 1.75; }
+.scene-next { right: 10px; bottom: 10px; left: 38%; min-height: 54px; border: 3px solid var(--line); border-radius: 10px; background: var(--gold); box-shadow: inset 0 -4px 0 #e3a93a; font-size: 17px; font-weight: 800; } .scene .scene-next { color: #33284a; }
+.scene-skip { position: absolute; z-index: 2; left: 13px; bottom: 13px; width: calc(38% - 24px); min-height: 54px; padding: 0 4px; border-radius: 10px; }
+.scene-choice:not(.work) button { min-height: 52px; font-size: 17px; }
+.work-tools { flex-wrap: nowrap; } .work-tools:has(.mode-row:not([hidden])) { flex-wrap: wrap; } .work-tools > button { flex: 1 1 auto; min-height: 42px; padding: 4px 8px; white-space: nowrap; } .work-help button { min-height: 42px; } .work .keys button { min-height: 44px; }
+
+/* 指で押したあとに、乗せたときの色が残ると、選んだように見える。元の色にもどす */
+@media (hover: none) {
+  .btn:hover { background: var(--gold); } .btn.sub:hover { background: #fff; } .btn.danger:hover { background: #c23446; } .btn:disabled:hover { background: #e4ddce; } .mission-row:hover { background: none; } .mission-row.next:hover { background: #ffe9b3; }
+  .scene-choice button:hover { background: #14306a; } .work-parts button:hover, .work-line button:hover { background: #ffe9a8; } .work .go:hover { background: var(--gold); } .work .blank:hover { background: #fff; } .work .blank.miss:hover { background: #ffe3e6; } .work .keys .op:hover { background: #274a94; } .work .del:hover { background: #34305e; } .work .mode-btn:hover { background: none; } .work .mode:hover { background: #fff; } .work .mode[aria-pressed="true"]:hover { background: var(--m); } .work-picks button:disabled:hover { background: #2b2140; }
+}
+
+/* 横向きのスマホ: 高さがないので、会話と問題は絵を左、文を右にならべる。下のメニューは絵と名前を横にならべて低くする */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hud { padding-block: 2px; } .hud .sound span { display: none; } .app .roadmap .road { display: none; } .split > .stage, .stage.ship { width: min(100%, (100dvh - 170px) * 1.6); margin-inline: auto; } .lab-stage .lab-fig { max-height: calc(100dvh - 130px); } .tabs button { min-height: 40px; grid-auto-flow: column; justify-content: center; align-items: center; gap: 6px; } .tabs button::before { width: 20px; height: 20px; } .tabs em { right: 4px; margin: 0; }
+  .scene .scene-frame, .mission .scene-frame, .drill .scene-frame, .scene:not(.mission) .scene-frame:has(.name-form), .scene:not(.mission) .scene-frame:has([data-body]) { display: grid; grid-template-columns: 44% minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .scene-head { grid-column: 1 / -1; } .scene .scene-stage, .scene:not(.has-fig) .scene-stage:has(+ .scene-box .scene-choice button), .mission.has-fig .scene-stage, .drill.has-fig .scene-stage { position: sticky; top: 0; height: calc(100dvh - 66px); border-bottom: 3px solid #46539b; }
+  .scene .scene-stage canvas { height: 100%; object-fit: cover; } .mission.has-fig .scene-fig, .mission.has-fig .scene-fig.chalk { left: 0; top: 0; width: 100% !important; height: 100% !important; transform: none; aspect-ratio: auto; border: 0; border-radius: 0; background: #fff; } .mission.has-fig .scene-fig.chalk { background: #1f4a3d; } .has-fig .scene-actor { visibility: hidden; }
+  .scene-skip { left: calc(44% + 13px); width: 110px; min-height: 46px; } .scene-next { left: 140px; min-height: 46px; } .scene .scene-box, .drill .scene-box { padding-bottom: 66px; }
+}

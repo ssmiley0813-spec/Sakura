@@ -36,6 +36,7 @@
 - drills.js: 3段階(きほん、ひょうじゅん、チャレンジ)で解ける問題。このファイルは数学Ⅰの町フォルミナ(0-0〜0-4)。ここに任務を書き足すと、その任務が3段階になる。書き方はファイルの先頭
 - drills-1.js(数学Ⅰの残り) / drills-a.js(数学A) / drills-2.js(数学Ⅱ) / drills-b.js(数学B): 3段階の問題を足すところ。科目だけの図と判定も、この中に足す
 - drill.js / drill.css: 3段階の問題の画面と、解き方のえらび方 / judge.js: 数式の答えの判定(形のちがいも見分ける) / boards.js: 問題そのものが動く図
+- `mobile.css`: スマホだけの見た目。index.html の media でせまい画面だけに効く(最後に読み込む)
 - chalk.js: 3段階になっていない問題で、黒板に問題の式と解説の式を書く。式は問題文と解説から自動で取り出す
 - test/play.js: 3段階の任務をブラウザで最後まで解いてみる
 - test/drill.test.js: 出題と判定の検算(node) / test/drill_check.py(フォルミナ)、test/check-1.py(数学Ⅰの残り): 別の計算(Python の sympy)での検算
