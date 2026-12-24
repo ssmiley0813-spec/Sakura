@@ -28,7 +28,7 @@ const GUIDES = {
   toys: { title: "家具で遊ぶ", on: "home", when: () => has(".cockpit"), open: () => go("home", { room: 0 }, true), steps: [
     [".ship", ["ao", "家具に触ると、しかけが動くようになったよ！ ラジオで曲が変わったり、ランプで部屋が暗くなったり。いろいろ触ってみて！", "smile"]] ] },
   care: { title: "タンタのお世話", on: "home", when: () => has(".care-link"), open: () => go("home", { room: 0 }, true), steps: [
-    [".care-link", ["roku", "タンタに、おやつをくれたり、なでたりできますも。なかよくなると、しぐさと着せかえが増えますも。1日お休みしても、だいじょうぶですも。", "smile"]] ] },
+    [".care-link", ["roku", "ここから、おやつをあげたり、なでたりできますも。なかよくなると、着せかえが増えますも。", "smile"]] ] },
   sound: { title: "音の入り切り", on: "home", open: () => go("home", { room: 0 }, true), steps: [
     ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできますも。音の大きさは「設定」で変えられますも。"]] ] },
   map: { title: "地図の見方", on: "map", also: ["chip", "back"], open: () => go("map", { pick: here() }, true), steps: [
