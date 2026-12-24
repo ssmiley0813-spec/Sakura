@@ -41,26 +41,35 @@ const Drill = (() => {
      run = 任務のあいだ持ちまわる記録 { key, miss: まちがえた数, eased: 1歩ずつに切りかえた数 } */
   function work(P, run, board, last) {
     return (ui, done) => {
-      let use = mode(), at = 0, miss = 0, lines = [], list, s, val, slots, cur, dead = false;
+      let use = mode(), at = 0, miss = 0, log = [], list, s, val, slots, cur, dead = false;
       const { slot, box } = ui, q = x => slot.querySelector(x), alive = () => slot.isConnected && !dead;
       ui.text.innerHTML = T(P.q); slot.className = "scene-choice work"; box.dataset.lesson = run.key;
-      slot.innerHTML = `${exOf(P)}<div class="work-lines" aria-live="polite"></div><div class="work-now"></div><div class="work-note" role="status" hidden></div><div class="work-tools"><button type="button" class="mode-btn" data-tool="mode" aria-expanded="false"></button><button type="button" class="hint-btn" data-hint="${run.key}"${P.card ? ` data-card="${P.card}"` : ""}>公式ヒント</button><div class="mode-row" hidden>${MODES.map(m => `<button type="button" class="mode m${m.id}" data-use="${m.id}"><b>${m.name}</b><small>${m.short}</small></button>`).join("")}</div></div>`;
+      slot.innerHTML = `${exOf(P)}<ol class="work-log" aria-label="ここまでに解いたところ"></ol><div class="work-now"></div><div class="work-note" role="status" hidden></div><div class="work-tools"><button type="button" class="mode-btn" data-tool="mode" aria-expanded="false"></button><button type="button" class="hint-btn" data-hint="${run.key}"${P.card ? ` data-card="${P.card}"` : ""}>公式ヒント</button><div class="mode-row" hidden>${MODES.map(m => `<button type="button" class="mode m${m.id}" data-use="${m.id}"><b>${m.name}</b><small>${m.short}</small></button>`).join("")}</div></div>`;
       const note = (html, cls = "") => { const n = q(".work-note"); n.hidden = !html; n.className = "work-note " + cls; n.innerHTML = html; };
-      const drawLines = () => { q(".work-lines").innerHTML = lines.map(x => `<p>${T(x)}</p>`).join(""); };
+      const drawLog = () => { q(".work-log").innerHTML = log.join(""); };
+      // 解き終わった手を、問いと答えの組で残す。答えと同じ途中の式は、くり返さない
+      function record() {
+        const bare = t => t.replace(/[\s$]/g, ""), text = s.pick ? s.pick[0] : s.fill ? s.fill : `$${s.pre || ""}${s.parts ? Judge.joined(s, val) : val}$`, a = bare(text.replace(/\[([^\]]*)\]/g, "$1")), l = bare(s.line || "");
+        const answer = s.fill ? filled(i => `<b class="mine">${F(slots[i].v)}</b>`) : s.pick || !s.pre ? T(text) : F(s.pre) + F(s.parts ? Judge.joined(s, val) : val);
+        const rows = [...(l && l.includes(a) ? [] : [answer]), ...(l && (l.includes(a) || !a.includes(l)) ? [T(s.line)] : [])];
+        log.push(`<li><span class="log-ask">${T(s.ask || "")}</span>${rows.map(x => `<span class="log-ans">${x}</span>`).join("")}</li>`); drawLog();
+      }
+      // 空らんの文。空らんのところは put(番号) で作る
+      const filled = put => { let n = 0; return chunks(s.fill).map(c => `<span>${c.split(/\[[^\]]*\]/).map((t, i, all) => T(t) + (i < all.length - 1 ? put(n++) : "")).join("")}</span>`).join(""); };
 
-      function begin(m) { use = m; at = 0; lines = []; list = stepsOf(P, use); drawLines(); const b = q(".mode-btn"); b.innerHTML = `解き方：<b>${MODES[use - 1].name}</b> ▾`; b.className = `mode-btn m${use}`; note(""); step(); }
+      function begin(m) { use = m; at = 0; log = []; list = stepsOf(P, use); drawLog(); const b = q(".mode-btn"); b.innerHTML = `解き方：<b>${MODES[use - 1].name}</b> ▾`; b.className = `mode-btn m${use}`; note(""); step(); }
       function step() {
         s = list[at]; miss = 0; val = s.parts ? [] : ""; const now = q(".work-now"), count = list.length > 1 ? `<span class="work-count" aria-label="${list.length}つのうち${at + 1}つ目">${list.map((_, i) => `<i class="${i < at ? "done" : i === at ? "on" : ""}"></i>`).join("")}</span>` : "";
         now.className = "work-now"; let body;
         if (s.pick) body = `<div class="work-picks${s.pick.some(o => o.replace(/[$\\]/g, "").length > 13) ? " long" : ""}${s.pick.some(o => o.split("$").some((t, i) => i % 2 && t.replace(/\\frac|\\sqrt|[\\{}]/g, "").length > 15)) ? " tall" : ""}">${mix(s.pick.map((_, i) => i)).map(i => `<button type="button" data-pick="${i}">${T(s.pick[i])}</button>`).join("")}</div>`;
         else if (s.fill) {
-          slots = [...s.fill.matchAll(/\[([^\]]*)\]/g)].map(m => ({ ans: m[1], v: "" })); cur = 0; let n = 0;
+          slots = [...s.fill.matchAll(/\[([^\]]*)\]/g)].map(m => ({ ans: m[1], v: "" })); cur = 0;
           const letters = [...new Set(slots.flatMap(x => x.ans.match(/[a-z]/g) || []))]; if (s.keys) letters.splice(0, 99, ...s.keys); else if (letters.length) letters.push("x"); else if (slots.some(x => /[√/.]/.test(x.ans))) letters.push("√", "/", "."); // どれか1つだけを出すと、答えの形がわかってしまう
-          body = `<p class="work-fill">${chunks(s.fill).map(c => `<span>${c.split(/\[[^\]]*\]/).map((t, i, all) => T(t) + (i < all.length - 1 ? `<button type="button" class="blank" data-slot="${n++}"></button>` : "")).join("")}</span>`).join("")}</p>${fewKeys(letters)}`;
+          body = `<p class="work-fill">${filled(i => `<button type="button" class="blank" data-slot="${i}"></button>`)}</p>${fewKeys(letters)}`;
         } else if (s.parts) body = `<div class="work-line" aria-live="polite"></div><div class="work-parts">${mix(s.parts.map((_, i) => i)).map(i => `<button type="button" data-part="${i}">${F(s.parts[i])}</button>`).join("")}</div><div class="work-row"><button type="button" data-key="⌫" class="del">1つもどす</button><button type="button" data-go class="go">こたえる</button></div>`;
         else body = `<div class="work-line" tabindex="-1" aria-live="polite"></div>${fullKeys(s)}`;
         now.innerHTML = `<p class="work-ask" tabindex="-1">${count}<span>${T(s.ask || "")}</span></p>${body}`; draw();
-        ui.live.textContent = `${at ? "" : `問題。${read(P.q)}${P.ex ? "、" + read(P.ex.split("、").map(x => `$${x}$`).join("、")) : ""}。`}${read(s.ask || "")}`;
+        ui.live.textContent = `${at ? "正解。" : `問題。${read(P.q)}${P.ex ? "、" + read(P.ex.split("、").map(x => `$${x}$`).join("、")) : ""}。`}${read(s.ask || "")}`;
         (q("div.work-line[tabindex]") || q(".work-ask")).focus({ preventScroll: true }); // 選択肢に合わせると、答えの目印に見えてしまう
         q(".work-now").scrollIntoView({ block: "nearest" });
       }
@@ -79,11 +88,12 @@ const Drill = (() => {
         note(`<p><b>${form ? "値は合っているよ！ あとは書き方だけ。" : pickOne(TRY)}</b> ${T(msg || s.tip || P.tip || "式をもう一度見直してみよう。「公式ヒント」も使えるよ。")}</p>${help}`, form ? "form" : "ng");
       }
       function right() {
-        Sound.se("ok"); if (s.line) { lines.push(s.line); drawLines(); } const end = ++at >= list.length;
-        const moving = board.to(end ? 9 : s.go || 0); note(`<p><b>${pickOne(YES)}</b></p>`, "ok");
-        if (!end) return step();
+        Sound.se("ok"); record(); const end = ++at >= list.length;
+        const moving = board.to(end ? 9 : s.go || 0); const yes = pickOne(YES);
+        if (!end) { note(""); q(".work-log li:last-child .log-ask").insertAdjacentHTML("afterend", `<em>${yes}</em>`); return step(); } // 次の手へ進むときは、残した手の横でほめる
+        note(`<p><b>${yes}</b></p>`, "ok");
         dead = true; q(".work-now").innerHTML = ""; q(".work-tools").hidden = true; ui.live.textContent = "正解。"; if (last) last(use);
-        const word = `正解！ ${Judge.text(P.why)}`; Promise.race([Promise.all([moving, wait(500)]), wait(5200)]).then(() => slot.isConnected && done([["mio", word, "smile"]]));
+        const word = `正解！ ${Judge.text(P.why)}`; Promise.race([Promise.all([moving, wait(500)]), wait(5200)]).then(() => { if (!slot.isConnected) return; const kept = `<div class="work-kept"><p>${T(P.q)}</p>${exOf(P)}<ol class="work-log" aria-label="解いたところ">${log.join("")}</ol></div>`; done([["mio", word, "smile"]]); slot.insertAdjacentHTML("afterend", kept); }); // 解説を読むあいだも、問題と解いたところを残す
       }
       function answer() {
         if (dead || s.pick) return;
@@ -144,7 +154,8 @@ const Drill = (() => {
   /* ===== 任務の組み立て。依頼 → 例題(見るかどうか選べる) → 練習 → 本番 → 解決 ===== */
   function scene(ci, li, onSolve) {
     const key = `${ci}-${li}`, D = DRILLS[key], m = PLANETS[ci].missions[li], l = chapters[ci].lessons[li], run = { key, miss: 0, eased: 0, used: 3 }, tell = x => x && [x[0], Judge.text(x[1]), ...x.slice(2)];
-    const board = {}, put = fig => ({ mark: "board", do: fx => { fx.study = true; const box = document.querySelector(".scene"), el = box.querySelector(".scene-fig"); el.hidden = false; box.classList.add("has-fig"); Object.assign(board, Boards.mount(el, fig)); } });
+    const clear = () => { const kept = document.querySelector(".scene .work-kept"); if (kept) kept.remove(); };
+    const board = {}, put = fig => ({ mark: "board", do: fx => { fx.study = true; const box = document.querySelector(".scene"), el = box.querySelector(".scene-fig"); el.hidden = false; box.classList.add("has-fig"); clear(); Object.assign(board, Boards.mount(el, fig)); } });
     const one = (P, head, last) => [{ head }, put(P.fig), ...(P.talk ? [tell(P.talk)] : []), { work: work(P, run, { to: k => board.to(k) }, use => { run.used = Math.min(run.used, use); if (last) last(); }) }];
     const demo = [{ head: `例題｜${l[0]}` }, put(D.demo.fig), ["n", Judge.text(D.demo.q)], ...D.demo.talk.flatMap(x => typeof x[0] === "number" ? [{ mark: "move", do: () => board.to(x[0]) }, tell(x.slice(1))] : [tell(x)])];
     const finish = () => { onSolve(); const best = state.modes?.[key] || 0; if (run.used > best) { state.modes = { ...state.modes, [key]: run.used }; save(); } };
@@ -154,7 +165,7 @@ const Drill = (() => {
       { choice: start },
       ...D.set.flatMap((P, n) => one(P, `練習 ${n + 1}/${D.set.length}｜${l[0]}`)),
       { mark: "real", do: () => {} }, ...one(D.real, `本番｜${m.place}`, finish),
-      { head: `解決｜${m.place}`, fig: null, do: fx => { fx.study = false; fx.step = 4; fx.at = performance.now(); Sound.se("solve"); } }, m.after,
+      { head: `解決｜${m.place}`, fig: null, do: fx => { clear(); fx.study = false; fx.step = 4; fx.at = performance.now(); Sound.se("solve"); } }, m.after,
       { more: () => !run.miss && !run.eased && run.used < 3 ? [["mio", `まちがいなしだったね。次は「${MODES[run.used].name}」でも解けそうだよ。気が向いたら、ためしてみて。`, "smile"]] : [] }
     ] }] };
   }
