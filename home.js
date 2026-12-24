@@ -314,7 +314,7 @@ const Home = (() => {
   function talkTo(p) {
     const list = CHATS[era][p.who], key = era + p.who, n = said[key] = ((said[key] ?? Math.floor(Math.random() * list.length)) + 1) % list.length, [text, face] = list[n], box = view.querySelector(".chat"); if (!box) return;
     const now = performance.now(); talk = { p, at: now, end: now + 4000 + text.length * 110 };
-    box.style.setProperty("--who", whoIs(p.who).color); box.innerHTML = `<b>${safe(whoIs(p.who).name)}</b><p>${safe(say(text))}</p>${emote(face)}`; box.hidden = false;
+    box.style.setProperty("--who", whoIs(p.who).color); box.innerHTML = `<b>${safe(whoIs(p.who).name)}</b><p>${safe(say(text))}</p>${emote(face)}`; box.hidden = false; bubbleAt(box.parentElement, clock);
   }
   function bubbleAt(stage, t) { // 触れる所と吹き出しを、いまの立ち位置に合わせる
     const k = stage.clientWidth / W, box = stage.querySelector(".chat"), all = walkers(); if (!box) return;
