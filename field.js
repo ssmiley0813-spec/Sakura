@@ -86,7 +86,7 @@ const Field = (() => {
     else if (kind === "sprout") { box(x, y, 5, 3, "#a4764b"); R("#3b9a58", x - 1, y - 9, 2, 6); R("#6fcf7f", x - 5, y - 11, 4, 3); R("#6fcf7f", x + 1, y - 12, 4, 3); }
     else { box(x, y, 5, 6, "#a7adc4"); R("#ffd36d", x - 1, y - 9, 3, 3); }
   }
-  // 主人公たち(ao、mio、shin、roku)は送られた絵を小さくしたもの、ほかは色で服を決めた町の人
+  // 主人公たち(ao、mio、shin、roku)は町の人と同じ2頭身のドット絵(assets の -s)、ほかは色で服を決めた町の人
   function person(x, y, who, t, pal, flip) {
     const b = Math.floor(t * 6) % 2; x = Math.round(x); y = Math.round(y); c.globalAlpha = .22; R("#000000", x - 6, y - 1, 13, 3); c.globalAlpha = 1; y -= b;
     if (CAST[who]) { const im = sprite(artOf(who) + "-s"), w = im.width; if (!w) return; c.save(); if (flip) { c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); } c.drawImage(im, x - (w >> 1), y - im.height); c.restore(); return; }
