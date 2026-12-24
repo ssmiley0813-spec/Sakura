@@ -110,11 +110,11 @@ const Save = (() => {
   const when = s => s.savedAt ? new Date(s.savedAt).toLocaleString("ja-JP", { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
   const nameOf = s => s.player ? cleanName(s.player.name) : "名前はまだない";
   const line = s => `解決 ${s.done.length}　${rank(s.xp)}　${s.xp} XP`;
-  const bodyOf = s => BODIES[s.player?.body] || BODIES.girl;
+  const faceOf = s => `${eraOf(s.course ?? 0)}-${BODIES[s.player?.body] ? s.player.body : "girl"}-face`; // 遊んでいる科目の時代の顔
   function card(n) {
     const s = look(n), here = n === cur && s;
     const btn = (act, label, cls = "sub") => `<button class="btn ${cls}" data-save="${act}" data-slot="${n}">${label}</button>`;
-    return `<li class="win slot ${here ? "now" : ""}"><h2 class="win-head">データ${n}<span class="tag">${here ? "いま遊んでいる" : s ? "記録あり" : "空き"}</span></h2><div class="win-body">${s ? `<div class="slot-who"><img src="${imgSrc(bodyOf(s).faces.normal)}" alt=""><div><b>${esc(nameOf(s))}</b><p>${line(s)}</p><p>${whereOf(s).name}の町</p>${when(s) ? `<small>${when(s)} にセーブ</small>` : ""}</div></div>
+    return `<li class="win slot ${here ? "now" : ""}"><h2 class="win-head">データ${n}<span class="tag">${here ? "いま遊んでいる" : s ? "記録あり" : "空き"}</span></h2><div class="win-body">${s ? `<div class="slot-who"><img src="${imgSrc(faceOf(s))}" alt=""><div><b>${esc(nameOf(s))}</b><p>${line(s)}</p><p>${whereOf(s).name}の町</p>${when(s) ? `<small>${when(s)} にセーブ</small>` : ""}</div></div>
     ${btn("load", here ? "つづきから" : "このデータで遊ぶ", "wide")}<div class="row">${here ? btn("keep", "セーブする") : look(cur) ? btn("copy", "いまの記録をここにセーブ") : ""}${btn("export", "書き出す")}${btn("new", "はじめから")}${btn("erase", "消す")}</div>` : `<p class="slot-empty">まだ記録がありません。</p>${btn("new", "ここではじめから", "wide")}${look(cur) ? `<div class="row">${btn("copy", "いまの記録をここにセーブ")}</div>` : ""}`}</div></li>`;
   }
   const template = () => `<div class="page save-page"><div class="shop-top"><button class="btn sub" data-nav="${params.from || "title"}">もどる</button></div><h1>セーブデータ</h1><p class="lede">任務を解決したときや買い物をしたときは、自動でセーブされます。任務の途中は記録されません。</p>

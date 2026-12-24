@@ -47,8 +47,8 @@ async function playScene(id) { Guide.close(); const how = await Scene.play(id); 
 async function go(name, p = {}, quiet = false) {
   if (busy) return; busy = true; Guide.close();
   wipe.classList.add("on"); await wait(260);
-  Home.enter(name, p); screen = name; params = p; render(); view.scrollTop = 0; window.scrollTo(0, 0);
-  wipe.classList.remove("on"); await wait(200); busy = false;
+  try { Home.enter(name, p); screen = name; params = p; render(); view.scrollTop = 0; window.scrollTo(0, 0); }
+  finally { wipe.classList.remove("on"); await wait(200); busy = false; } // 描画に失敗しても、暗いままにしない
   const head = view.querySelector("h1"); if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
   if (!quiet) Guide.next();
 }
