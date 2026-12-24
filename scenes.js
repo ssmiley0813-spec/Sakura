@@ -4,7 +4,7 @@ const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const atoms = s => (s.match(/\$[^$]+\$|[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[0] === "$" && a.length > 2 ? MathText.html(a) : a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
 const rich = s => atoms(s).join("");
 const plain = s => (s.includes("$") ? MathText.read(s) : s).replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
-const imgSrc = name => `assets/${name}.png?v=s1224014055`;
+const imgSrc = name => `assets/${name}.png?v=k1224h`;
 const faceSrc = who => who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(リツ、シン、町の人)は左を向いて、向かい合う
 const iconSrc = who => who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
 const EMOTE = { smile: "♪", shock: "！", serious: "…" }; // 表情のしるし
@@ -143,6 +143,34 @@ const Scene = (() => {
   const eraFor = id => { if (typeof id !== "string") id = id.steps[0].bg; if (/^(prologue|tutorial)$/.test(id)) return "kid"; const n = id.match(/^(?:open|close|job)(\d+)/), k = n ? courseOf(Number(n[1])) : COURSES.findIndex(x => x.open === id || x.end === id); return eraOf(Math.max(0, k)); };
   const SLOT = { ao: ".left", roku: ".left2", shin: ".right2" }; // そのほかの人(リツ、町の人、ナゼナシ)は右の端
   let box = null;
+  /* 立ち絵の大きさと位置。絵ごとに頭の大きさがちがうので、全身の高さではなく、頭の大きさと目の高さをそろえて、全員が同じ距離に立って見えるようにする。
+     絵の名前: [顔の中心のx, 目の高さy, 頭の大きさ, 体の左はし, 右はし]。どれも、高さ620の絵の上で測った値。絵を足したら、ここにも足す */
+  const HEAD = {
+    "kid-girl": [190, 135, 197, 0, 330], "kid-boy": [190, 133, 200, 0, 320], "kid-mio": [88, 150, 168, 0, 320], "kid-shin": [125, 143, 175, 5, 255],
+    "teen-girl": [205, 112, 134, 75, 310], "teen-boy": [210, 112, 140, 70, 300], "teen-mio": [170, 132, 119, 68, 348], "teen-shin": [205, 95, 130, 78, 315],
+    "mob-boy": [78, 95, 122, 0, 178], "mob-uncle": [110, 90, 140, 0, 246], "mob-woman": [82, 88, 122, 0, 195], "mob-granny": [78, 105, 122, 0, 200], "mob-grandpa": [108, 82, 138, 0, 244], "mob-youth": [80, 88, 122, 0, 192],
+    "mob-baker": [85, 82, 120, 0, 200], "mob-girl": [78, 88, 127, 0, 178], "mob-worker": [100, 85, 118, 0, 224], "mob-teacher": [85, 83, 122, 0, 195], "mob-braid": [72, 85, 120, 0, 185], "mob-lady": [82, 83, 121, 0, 205]
+  };
+  function layout() {
+    const stage = box?.querySelector(".scene-stage"); if (!stage) return; const W = stage.clientWidth, H = stage.clientHeight, fig = box.querySelector(".scene-fig"), study = box.classList.contains("has-fig"), kid = era === "kid";
+    fig.style.width = fig.style.height = ""; if (study && innerWidth > 700 && !fig.classList.contains("chalk")) { const w = Math.min(H * 1.56, W * .58); fig.style.width = `${w}px`; fig.style.height = `${w / 2}px`; }
+    const side = study ? (W - fig.offsetWidth) / 2 - 6 : 0, head = Math.min(H * (kid ? .34 : .3), study ? side * (kid ? .53 : .42) : W * .2), at = {}; // head: 頭の大きさ。図が出ているあいだは、両はしのすき間に入る大きさにする
+    for (const k of ["left", "right", "left2", "right2"]) {
+      const a = box.querySelector(`.scene-actor.${k}`), who = a.dataset.who; if (!who) continue; const left = k.startsWith("left"); let h, x, y, ex, ey;
+      const m = HEAD[(a.firstChild.getAttribute("src").match(/assets\/((?:kid|teen)-[a-z]+|mob-[a-z]+)/) || [])[1]];
+      if (m) {
+        const [cx, eye, size, l, r] = m, folk = who === "folk"; h = head * (folk ? .95 : 1) / size * 620; const z = h / 620;
+        if (study) x = (left ? side / 2 : W - side / 2) - (l + r) / 2 * z;
+        else if (k === "right2" && at.right) x = at.right - head * 1.12 - cx * z;
+        else x = left ? W * .015 - l * z : W * .985 - r * z;
+        y = H * (kid ? .53 : .49) - (folk ? head * .08 : 0) - eye * z; if (study) y = Math.max(y, H * .42 - eye * z); at[k] = x + cx * z; ex = cx * z + head * .52; ey = eye * z - head * .75;
+      } else { // タンタ、ナゼナシ、ラジオは、絵の大きさだけで決める
+        const [part, hide] = who === "roku" ? [.54, .08] : who === "nazo" ? [.8, 0] : [.6, 0], wide = who === "nazo" ? .95 : 1; h = Math.min(H * part, study ? side * .98 : W); y = who === "nazo" ? H * .1 : H - h * (1 - hide);
+        x = study ? (left ? side / 2 : W - side / 2) - h * wide / 2 : left ? (at.left ?? W * .1) + head * .72 : W * .97 - h * wide; ex = h * wide * .8; ey = 0;
+      }
+      a.style.cssText = `height:${h}px;left:${x}px;top:${y}px;--ex:${ex}px;--ey:${ey}px`;
+    }
+  }
   /* id は SCENES の名前か、同じ形の場面そのもの(任務は app.js が組み立てる)。quit があると、途中でやめるボタンが出て、「とばす」は次の問題まで進む。
      場面の中には、セリフと入力のほかに { head: 上の見出し }、{ fig: [章, 任務] または null }、{ mark: 目印, do: 処理 }、{ card: 公式ヒントで先に開くカード }、{ more: 続きの会話を返す関数 }、{ work: 3段階の問題 } を置ける。hint: "章-任務" があると、「公式ヒント」のボタンが出る */
   function play(id) {
@@ -156,10 +184,11 @@ const Scene = (() => {
       new Set(JSON.stringify(def.steps).match(/"@[^"]+"/g)).forEach(w => { new Image().src = faceSrc(w.slice(1, -1)); }); // この場面に出る町の人の絵を、先に読み込む
       const q = s => box.querySelector(s), ctx = q("canvas").getContext("2d"), next = q(".scene-next");
       let queue = def.steps.flatMap(s => s.lines.map((l, i) => i ? { l } : { l, bg: s.bg })), bg = def.steps[0].bg, t0 = performance.now(), timer = 0, full = "", raf = 0, last = -1; const fx = { step: 0, at: -9e9, bad: -9e9 };
+      const watch = new ResizeObserver(layout); watch.observe(q(".scene-stage")); new MutationObserver(layout).observe(box, { attributeFilter: ["class"] }); // 舞台の大きさが変わったときと、図が出たり消えたりしたときに、ならべなおす
       Sound.scene(bg);
       const frame = now => { raf = requestAnimationFrame(frame); if (now - last < (calm.matches ? 500 : 50)) return; last = now; c = ctx; BG[bg](calm.matches ? 1.5 : (now - t0) / 1000, { study: fx.study, step: fx.step, s: calm.matches ? 9 : (now - fx.at) / 1000, bad: calm.matches ? 9 : (now - fx.bad) / 1000 }); };
       raf = requestAnimationFrame(frame);
-      const end = how => { cancelAnimationFrame(raf); clearInterval(timer); box.close(); box.remove(); box = null; Sound.scene(null); if (back && back.isConnected) back.focus({ preventScroll: true }); resolve(how); };
+      const end = how => { cancelAnimationFrame(raf); watch.disconnect(); clearInterval(timer); box.close(); box.remove(); box = null; Sound.scene(null); if (back && back.isConnected) back.focus({ preventScroll: true }); resolve(how); };
       // 選択肢を出して、選ばれた番号を then に渡す
       const choose = (labels, then, cls = "") => {
         clearInterval(timer); timer = 0; next.hidden = true; const slot = q(".scene-choice"); slot.className = "scene-choice " + cls;
@@ -211,7 +240,7 @@ const Scene = (() => {
         const [who, raw, face] = item.l, cast = who === "n" ? null : whoIs(who), s = say(raw), cut = atoms(s); full = cut.join("");
         q(".scene-name").textContent = cast ? cast.name : ""; q(".scene-box").classList.toggle("narration", !cast); q(".scene-box").style.setProperty("--who", cast ? cast.color : "#eaf3ff");
         box.querySelectorAll(".scene-actor").forEach(a => { a.classList.remove("on"); a.lastChild.className = "emote"; a.lastChild.textContent = ""; });
-        if (cast) { const a = q(SLOT[who] || ".right"); a.firstChild.src = faceSrc(who); a.dataset.who = cast.folk ? Folk.radio(cast.name) ? "radio" : "folk" : who; a.hidden = who === "nazo" && ["nazo", "core"].includes(bg); /* 背景に大きく描いてある場面では重ねない */ a.classList.add("on"); if (EMOTE[face]) { a.lastChild.className = `emote ${face}`; a.lastChild.textContent = EMOTE[face]; } }
+        if (cast) { const a = q(SLOT[who] || ".right"); a.firstChild.src = faceSrc(who); a.dataset.who = cast.folk ? Folk.radio(cast.name) ? "radio" : "folk" : who; a.hidden = who === "nazo" && ["nazo", "core"].includes(bg); /* 背景に大きく描いてある場面では重ねない */ a.classList.add("on"); if (EMOTE[face]) { a.lastChild.className = `emote ${face}`; a.lastChild.textContent = EMOTE[face]; } layout(); }
         q(".scene-face").hidden = !cast; if (cast) q(".scene-face").src = iconSrc(who);
         q(".scene-live").textContent = (cast ? cast.name + "。" : "") + plain(s);
         const el = q(".scene-text"); clearInterval(timer); timer = 0; el.style.minHeight = ""; el.innerHTML = full; el.style.minHeight = el.offsetHeight + "px"; // 文字を送る間に箱の高さが変わらないようにする

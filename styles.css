@@ -85,13 +85,13 @@ input[type="range"] { width: 100%; accent-color: var(--blue); }
 .scene-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; color: #b6c3e6; font-size: 13px; } .scene-head span { margin-right: auto; } .scene-skip, .scene-quit { flex: none; padding: 8px 14px; border: 1px solid #46539b; border-radius: 99px; background: none; font-size: 13px; }
 .scene-stage { position: relative; overflow: hidden; border: 3px solid #46539b; border-bottom: 0; } .scene-stage canvas { display: block; width: 100%; max-width: none; height: auto; margin: 0; border: 0; border-radius: 0; image-rendering: pixelated; }
 /* 立ち絵。左から、主人公、タンタ、シン、リツ(町の人とナゼナシも右の端) */
-/* 会話の立ち絵は腰から上。--h=全身の高さ、--cut=絵の下を隠す割合(絵の高さに対して) */
-.scene-actor { --h: 112%; --cut: 38%; position: absolute; bottom: 0; height: var(--h); filter: brightness(.55); transition: filter .15s, transform .15s; } .scene-actor img { display: block; height: 100%; width: auto; max-width: none; transform: translateY(var(--cut)); } .scene-actor[hidden] { display: none; }
-.scene-actor.left { left: 1%; } .scene-actor.left2 { --h: 56%; --cut: 10%; left: 19%; } .scene-actor.right2 { --h: 104%; right: 19%; } .scene-actor.right { right: 1%; } .scene-actor.on { z-index: 1; filter: none; transform: translateY(-2%); }
-.scene-actor[data-who="folk"] { --h: 118%; --cut: 45%; right: 2%; } .scene-actor[data-who="radio"] { --h: 62%; --cut: 0%; right: 4%; } .scene-actor[data-who="radio"] img, .scene-face[src^="data:"] { image-rendering: pixelated; } .scene-actor[data-who="nazo"] { --h: 80%; --cut: 0%; bottom: 10%; } .scene-actor[data-who="nazo"].on { animation: float 2.4s ease-in-out infinite alternate; } @keyframes float { to { transform: translateY(-7%); } }
+/* 大きさと位置は、scenes.js の layout が頭の大きさをもとに決める。足もとは舞台の下にかくれる */
+.scene-actor { position: absolute; filter: brightness(.55); transition: filter .15s, transform .15s; } .scene-actor img { display: block; height: 100%; width: auto; max-width: none; } .scene-actor[hidden] { display: none; }
+.scene-actor.on { z-index: 1; filter: none; transform: translateY(-1.2%); }
+.scene-actor[data-who="radio"] img, .scene-face[src^="data:"] { image-rendering: pixelated; } .scene-actor[data-who="nazo"].on { animation: float 2.4s ease-in-out infinite alternate; } @keyframes float { to { transform: translateY(-7%); } }
 /* 気持ちのしるし */
 .emote:empty { display: none; } .emote { position: absolute; z-index: 1; display: grid; place-items: center; width: 1.7em; height: 1.7em; border: 2px solid #2b2140; border-radius: 50% 50% 50% 4px; background: #fff; color: #2b2140; font: 700 17px/1 var(--pixel); animation: pop .22s steps(3); } .emote.smile { background: #ffe27a; } .emote.shock { background: #ff8a72; color: #fff; } .emote.serious { background: #cfe0ff; } @keyframes pop { from { transform: scale(.2); } }
-.scene-actor:has(img[src*="/teen-"]):not(.left2) { --h: 118%; --cut: 45%; } .scene-actor .emote { left: 74%; top: calc(var(--cut) - 4%); font-size: clamp(13px, 2vw, 19px); } .talk-face { position: relative; display: block; } .talk-face .emote { right: -7px; top: -9px; font-size: 12px; }
+.scene-actor .emote { left: var(--ex); top: var(--ey); font-size: clamp(13px, 2vw, 19px); } .talk-face { position: relative; display: block; } .talk-face .emote { right: -7px; top: -9px; font-size: 12px; }
 .scene-box { position: relative; min-height: 150px; padding: 16px 22px 50px; border: 3px solid var(--who, #46539b); background: #0b1534; } .scene-name { color: var(--who); font-size: 15px; } .scene-text { min-height: 3.4em; margin: 5px 0 0; font-size: clamp(16px, 2.1vw, 20px); line-height: 1.7; } .narration .scene-text { text-align: center; } .scene-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .scene-next { position: absolute; right: 14px; bottom: 10px; padding: 8px 12px; border: 0; background: none; color: var(--who); font-size: 14px; font-weight: 700; } .scene-next[hidden] { display: none; }
 html:has(.scene[open]) { overflow: hidden; }
@@ -106,7 +106,7 @@ html:has(.scene[open]) { overflow: hidden; }
   .view { padding: 9px 8px 12px; } .tabs { padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); gap: 4px; } .tabs button { font-size: 14px; padding: 9px 0; }
   .map-pin span { font-size: 11px; padding: 0 4px; } .lot-pin span { font-size: 12px; line-height: 16px; min-width: 20px; padding: 0 4px; }
   .crew-grid { grid-template-columns: 1fr; } .talk-row { grid-template-columns: 48px 1fr; } .talk-row img { width: 48px; height: 48px; }
-  .scene-actor.left2 { left: 21%; } .scene-actor.right2 { right: 20%; } .scene-box { min-height: 200px; padding-inline: 16px; }
+  .scene-box { min-height: 200px; padding-inline: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .wipe, .toast { transition: none; } .scene { animation: none; } }
 
@@ -181,11 +181,11 @@ html:has(.scene[open]) { overflow: hidden; }
 /* 高さの低いパソコンの画面では、幅は変えずに絵の高さだけを縮め、選択肢まで1画面に入れる */
 @media (min-width: 701px) and (max-height: 800px) {
   .mission:not(.drill) .scene-frame { width: min(860px, 100%); } .mission:not(.drill) .scene-stage { height: clamp(176px, calc(100dvh - 390px), 440px); } .mission:not(.drill) .scene-stage canvas { height: 100%; object-fit: fill; }
-  .mission .scene-actor.left, .mission .scene-actor.right { --h: 112%; } .mission .scene-fig.chalk { left: 27%; width: 46%; } .mission:not(.drill) .scene-fig:not(.chalk) { left: 50%; top: 4%; width: auto; height: 80%; aspect-ratio: 2; transform: translateX(-50%); }
+  .mission .scene-fig.chalk { left: 27%; width: 46%; } .mission:not(.drill) .scene-fig:not(.chalk) { left: 50%; top: 4%; width: auto; height: 80%; aspect-ratio: 2; transform: translateX(-50%); }
 }
 .scene-head { flex-wrap: wrap; } .scene-head > span:first-child { white-space: nowrap; }
 /* 図や黒板が出ているあいだは、両はしの2人だけにする */
-.has-fig .scene-actor.left2, .has-fig .scene-actor.right2 { display: none; } .has-fig .scene-actor.left2.on { display: block; left: 3%; z-index: 2; } .has-fig .scene-actor.right2.on { display: block; right: 3%; z-index: 2; } .has-fig:has(.left2.on) .scene-actor.left, .has-fig:has(.right2.on) .scene-actor.right { visibility: hidden; }
+.has-fig .scene-actor.left2, .has-fig .scene-actor.right2 { display: none; } .has-fig .scene-actor.left2.on { display: block; z-index: 2; } .has-fig .scene-actor.right2.on { display: block; z-index: 2; } .has-fig:has(.left2.on) .scene-actor.left, .has-fig:has(.right2.on) .scene-actor.right { visibility: hidden; }
 /* 名前と見た目を選ぶ場面: 入力欄のぶん、絵を小さくして1画面に収める */
 .scene:not(.mission) .scene-frame:has(.name-form), .scene:not(.mission) .scene-frame:has([data-body]) { width: min(960px, 100%, calc((100dvh - 320px) * 16 / 9)); }
 /* 題名のロゴ(assets の logo-root)と敵 */
