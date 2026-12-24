@@ -25,6 +25,10 @@ const GUIDES = {
     [".ship", ["roku", "歩いている仲間に触れると、なにか話しますも。タンタにも、どうぞですも。", "smile"]] ] },
   live: { title: "季節と時間", on: "home", when: () => has(".cockpit"), open: () => go("home", { room: 0 }, true), steps: [
     [".ship", ["mio", "基地の外は、本当の時間と季節に合わせて変わるよ。朝、昼、夕方、夜で、空の色がちがうんだ。行事の日には、飾りと、もらえる品物もあるからね。", "smile"]] ] },
+  toys: { title: "家具で遊ぶ", on: "home", when: () => has(".cockpit"), open: () => go("home", { room: 0 }, true), steps: [
+    [".ship", ["ao", "家具に触ると、しかけが動くようになったよ！ ラジオで曲が変わったり、ランプで部屋が暗くなったり。いろいろ触ってみて！", "smile"]] ] },
+  care: { title: "タンタのお世話", on: "home", when: () => has(".care-link"), open: () => go("home", { room: 0 }, true), steps: [
+    [".care-link", ["roku", "タンタに、おやつをくれたり、なでたりできますも。なかよくなると、しぐさと着せかえが増えますも。1日お休みしても、だいじょうぶですも。", "smile"]] ] },
   sound: { title: "音の入り切り", on: "home", open: () => go("home", { room: 0 }, true), steps: [
     ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできますも。音の大きさは「設定」で変えられますも。"]] ] },
   map: { title: "地図の見方", on: "map", also: ["chip", "back"], open: () => go("map", { pick: here() }, true), steps: [

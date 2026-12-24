@@ -1,0 +1,10 @@
+/* 秘密基地の家具で遊ぶ(toys.js)と、タンタのお世話(care.js) */
+.poke { position: absolute; padding: 0; border: 0; border-radius: 8px; background: none; } .poke:focus-visible, .care-pet:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+@media (hover: hover) { .poke:hover { background: #fff3; } }
+canvas.scope { display: block; width: min(260px, 60vw, 45vh); margin: 0 auto 10px; image-rendering: pixelated; }
+.care .stage canvas { aspect-ratio: 160 / 112; image-rendering: pixelated; } .care-pet { position: absolute; left: 24%; top: 26%; width: 52%; height: 66%; padding: 0; border: 0; border-radius: 40%; background: none; touch-action: none; cursor: grab; } .care h3 small { margin-left: 10px; font-size: 13px; color: var(--muted); }
+.snacks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; } .snack { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 0 8px; min-height: 58px; padding: 6px 8px; border: 3px solid var(--line); border-radius: 8px; background: #fff; text-align: left; line-height: 1.4; } .snack canvas { grid-row: 1 / 3; width: 40px; image-rendering: pixelated; } .snack b { font-size: 14px; } .snack small { font-size: 12px; color: var(--muted); } .snack em { display: inline-block; white-space: nowrap; margin: 2px 0 0; padding: 0 6px; border-radius: 4px; background: #b9480f; color: #fff; font-style: normal; } .snack:disabled { background: #e4ddce; cursor: default; }
+.care-row { flex-wrap: wrap; justify-content: flex-start; margin-top: 6px; } .care-row .btn { padding: 7px 12px; font-size: 14px; }
+@media (max-width: 389px) { .snack { grid-template-columns: 30px 1fr; padding: 5px; } .snack canvas { width: 30px; } .snack b { font-size: 13px; } }
+/* せまい画面では、下のおやつを選ぶあいだもタンタが見えるように、絵を上にとめる */
+@media (max-width: 860px) and (min-height: 521px) { .care .stage { position: sticky; top: -9px; z-index: 5; width: min(100%, 34vh * 1.43); margin-inline: auto; } }

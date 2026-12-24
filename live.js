@@ -102,7 +102,7 @@ const Live = (() => {
     for (const f of [a => P(0, N - a, 0), a => P(a, 0, 0)]) { let old = null; for (let a = .25; a < N; a += .5, n++) { const [x, y0] = f(a), y = y0 - WALL + 4 + Math.round(Math.abs(Math.sin(a * Math.PI / 2)) * 3); if (old) line(INK, ...old, x, y, 1); old = [x, y]; } for (let a = .25; a < N; a += .5, n++) { const [x, y0] = f(a); e.hang(Math.round(x), Math.round(y0 - WALL + 4 + Math.abs(Math.sin(a * Math.PI / 2)) * 3), n, t); } }
   }
   const TOP = { mio: 0, ao: 0, shin: 0, roku: 3 };
-  function wear(who, x, y, t) { const e = shown(), im = CAST[who] && sprite(artOf(who) + "-s"); if (e?.hat && im?.width) e.hat(Math.round(x), Math.round(y) - im.height - 2 + TOP[who] - Math.floor(t * 6) % 2, t); }
+  function wear(who, x, y, t) { if (who === "roku" && Care.dress(Math.round(x), Math.round(y) - Math.floor(t * 6) % 2)) return; const e = shown(), im = CAST[who] && sprite(artOf(who) + "-s"); if (e?.hat && im?.width) e.hat(Math.round(x), Math.round(y) - im.height - 2 + TOP[who] - Math.floor(t * 6) % 2, t); }
 
   /* ===== 品物と、もらうところ ===== */
   const idOf = e => `season${e.id}`, mine = e => !!state.home?.season?.includes(e.id);

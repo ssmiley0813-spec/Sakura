@@ -34,6 +34,7 @@ PCとスマホの連携(link.js)は、Firebase の Firestore を保存場所に�
 - chats.js: 秘密基地で仲間に触れたときのひとこと(少年期と青年期)
 - home.js: 秘密基地、お店、品物(SHOPS)、コインの計算 / home.css: その見た目
 - live.js: 秘密基地の季節と時間(空、木の色、雪や花びら、行事の飾りと品物)
+- toys.js: 秘密基地の家具のしかけと、仲間の家具の使い方 / care.js: タンタのお世話 / toys.css: その見た目
 - math.js / math.css: 数式の表示。問題、選択肢、セリフの中の `$...$` が、教科書と同じ形の分数、ルート、指数になる。書き方は math.js の先頭
 - formulas.js / formulas.css: 「公式ヒント」のボタンと画面、公式集。カードの書き方は formulas.js の先頭。まちがえたときのリツのひとこと(talks.js の HINT)とは別のもの
 - formulas-1.js(中学の復習と数学Ⅰ) / formulas-a.js / formulas-2.js / formulas-b.js: 公式カードの中身と、任務ごとのカードの一覧 / formula-figs.js: カードの図 / test/formulas.test.js: 式と例の検算(node test/formulas.test.js)

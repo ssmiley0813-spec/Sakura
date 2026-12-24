@@ -4,7 +4,7 @@
                           extra=復習でもらったコイン  rev=その日の復習の記録
    品物の kind: floor=床に置く  rug=床にしく(上に物を置ける)  wall=壁にかける  paper=壁の模様  tile=床の模様
                           rooms=増えた部屋の飾り {部屋の番号: {put, wall, floor}}(put / wall / floor は、もとからある作戦室の分)
-                          gifts、grown、pots、spent、daily、visit、seen は、増えた部屋(rooms.js)の記録  season、bare は季節の品物と飾り(live.js)
+                          gifts、grown、pots、spent、daily、visit、seen は、増えた部屋(rooms.js)の記録  season、bare は季節の品物と飾り(live.js)  tanta はタンタのお世話(care.js)
    品物は1つずつなので、同じ物は1つの部屋にだけ置ける。秘密基地は、すべての科目で共通。
    goal: true の品物は、その町の任務をすべて解決すると買える */
 const SHOPS = [
@@ -303,18 +303,32 @@ const Home = (() => {
     poly("#fff6e0", [P(3.2, .15, 11.5), P(4.3, .15, 11.5), P(4.3, .62, 11.5), P(3.2, .62, 11.5)]); poly("#8fc48a", [P(3.28, .2, 11.6), P(3.9, .2, 11.6), P(3.9, .56, 11.6), P(3.28, .56, 11.6)]); const [mx, my] = P(4.05, .4, 12); R("#d8495a", mx, my, 2, 2); const [lx, ly] = P(4.7, .35, 11); R("#b08a3a", lx - 3, ly - 2, 7, 3); R("#ffe9a8", lx - 2, ly - 9, 5, 7); glow(lx, ly - 6, 8, "#ffe9a8", .22); R(INK, lx - 2, ly - 10, 5, 1);
   }
 
-  /* 仲間は、あいているマスを気ままに歩く */
+  /* 仲間は、あいているマスを気ままに歩く。ときどき家具のところへ行って使う(goal=行き先の家具、use=使っている家具と終わる時刻。使い方は toys.js) */
+  const at2 = id => spot().put[id];
   const crew = [["ao", 3, 2], ["mio", 5, 4], ["shin", 1, 2], ["roku", 2, 5]].map(([who, i, j], n) => ({ who, i, j, ti: i, tj: j, from: 0, wait: n * 1.3 })); let clock = 0, guests = [];
   const walkers = () => cur && ROOMS[cur].guests ? [...crew, ...guests] : crew;
   const open = (i, j) => i >= 0 && j >= 0 && i < N && j < N && !isFixed(i, j) && !at(i, j, "floor");
-  const spotOf = (p, t) => { const q = p.from ? Math.min(1, t - p.from) : 0; return P(p.i + (p.ti - p.i) * q + .5, p.j + (p.tj - p.j) * q + .5); }; // 立っている所(絵の座標)
+  const spotOf = (p, t) => { const seat = p.use && at2(p.use.id) && Toys.seatAt(p.use.id, at2(p.use.id)); if (seat) return seat; const q = p.from ? Math.min(1, t - p.from) : 0; return P(p.i + (p.ti - p.i) * q + .5, p.j + (p.tj - p.j) * q + .5); }; // 立っている所(絵の座標)
   /* 仲間に触れると、ひとこと話す。セリフは chats.js。触れる所は、人の動きに合わせて動く透明なボタン */
   let talk = null; const said = {};
   const touches = () => walkers().map((p, n) => `<button class="touch" ${p.ci === undefined ? `data-talk="${n}"` : `data-act="talk" data-arg="${p.ci}"`} aria-label="${safe(whoIs(p.who).name)}に話しかける"></button>`).join("") + `<div class="chat" aria-live="polite" hidden></div>`;
-  function talkTo(p) {
-    const list = CHATS[era][p.who], key = era + p.who, n = said[key] = ((said[key] ?? Math.floor(Math.random() * list.length)) + 1) % list.length, [text, face] = list[n], box = view.querySelector(".chat"); if (!box) return;
-    const now = performance.now(); talk = { p, at: now, end: now + 4000 + text.length * 110 };
+  function say2(p, text, face) { // 吹き出しを出す
+    const box = view.querySelector(".chat"); if (!box) return; const now = performance.now(); talk = { p, at: now, end: now + 4000 + text.length * 110 };
     box.style.setProperty("--who", whoIs(p.who).color); box.innerHTML = `<b>${safe(whoIs(p.who).name)}</b><p>${safe(say(text))}</p>${emote(face)}`; box.hidden = false; bubbleAt(box.parentElement, clock);
+  }
+  function talkTo(p) {
+    const list = CHATS[era][p.who], key = era + p.who, n = said[key] = ((said[key] ?? Math.floor(Math.random() * list.length)) + 1) % list.length, [text, face] = list[n]; say2(p, text, face); if (p.who === "roku") Care.pet(p);
+  }
+  // 家具のとなりまでの道。次の1マスを返す。もう着いていれば true、行けなければ null
+  function toward(p, id) {
+    const to = at2(id); if (!to) return null; const cells = cellsOf(id, to), near = (i, j) => cells.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) === 1), from = { [`${p.i},${p.j}`]: null }, line = [[p.i, p.j]];
+    if (near(p.i, p.j)) return true;
+    for (const [i, j] of line) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b, k = `${x},${y}`; if (k in from || !open(x, y)) continue; from[k] = [i, j]; if (near(x, y)) { let q = [x, y]; while (from[q.join()] && (from[q.join()][0] !== p.i || from[q.join()][1] !== p.j)) q = from[q.join()]; return q; } line.push([x, y]); }
+    return null;
+  }
+  const taken = (p, id) => crew.some(q => q !== p && (q.goal === id || q.use?.id === id));
+  function wish(p) { // つぎに使う家具を選ぶ
+    const list = placed("floor").filter(id => !taken(p, id)).flatMap(id => Array(Toys.weight(id)).fill(id)); return list[Math.floor(Math.random() * list.length)];
   }
   function bubbleAt(stage, t) { // 触れる所と吹き出しを、いまの立ち位置に合わせる
     const k = stage.clientWidth / W, box = stage.querySelector(".chat"), all = walkers(); if (!box) return;
@@ -324,11 +338,20 @@ const Home = (() => {
     box.style.left = `${left}px`; box.style.top = `${below ? (y + 4) * k + 6 : up}px`; box.classList.toggle("below", below); box.style.setProperty("--tail", `${x * k - left}px`);
   }
   function walk(t) {
-    if (t < clock) walkers().forEach(p => { p.i = p.ti; p.j = p.tj; p.from = 0; p.wait = Math.random() * 2; }); clock = t;
+    if (t < clock) walkers().forEach(p => { p.i = p.ti; p.j = p.tj; p.from = 0; p.wait = Math.random() * 2; if (p.use) p.use.end = t + 5; }); clock = t;
     walkers().forEach(p => {
+      if (p.use) { if (at2(p.use.id) && (t < p.use.end || p === talk?.p)) return; p.use = null; p.wait = t + 1; }
       if (!open(p.ti, p.tj)) { const free = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (open(i, j) && !walkers().some(q => q !== p && q.ti === i && q.tj === j)) free.push([i, j]); if (free.length) [p.i, p.j] = [p.ti, p.tj] = free.sort((a, b) => Math.hypot(a[0] - p.ti, a[1] - p.tj) - Math.hypot(b[0] - p.ti, b[1] - p.tj))[0]; p.from = 0; p.wait = t + 1; }
       if (p.from && t - p.from >= 1) { p.i = p.ti; p.j = p.tj; p.from = 0; p.wait = t + (Math.random() < .4 ? 1 + Math.random() * 3 : 0); }
       if (p === talk?.p) { p.wait = t + 1; return; } // 話しているあいだは、立ち止まる
+      if (!p.from && t >= p.wait && crew.includes(p)) {
+        if (!p.goal && Math.random() < .2) { p.goal = wish(p); p.tries = 0; }
+        if (p.goal) {
+          const q = toward(p, p.goal); if (q === true) { p.use = { id: p.goal, end: t + Toys.stay(p.goal) }; Toys.begin(p.goal); p.goal = null; return; }
+          if (q && !walkers().some(o => o !== p && o.ti === q[0] && o.tj === q[1])) { [p.ti, p.tj] = q; p.from = t; return; }
+          if (!q || ++p.tries > 5) p.goal = null; p.wait = t + .4; return;
+        }
+      }
       if (!p.from && t >= p.wait) { const to = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [p.i + a, p.j + b]).filter(([a, b]) => open(a, b) && !walkers().some(q => q !== p && q.ti === a && q.tj === b)); if (!to.length) { p.wait = t + 1; return; } [p.ti, p.tj] = to[Math.floor(Math.random() * to.length)]; p.from = t; }
     });
   }
@@ -336,13 +359,14 @@ const Home = (() => {
     Field.draw.use(c = ctx); ox = W / 2; oy = 62; data(); const h = spot(), def = ROOMS[cur]; hull(t);
     if (!roomOpen(cur)) return shell(t);
     for (let k = N - 1; k >= 0; k--) { drawWall(h.wall, "L", k, t); drawWall(h.wall, "R", k, t); }
-    line("#8f80ae", ...P(0, 0), ...P(0, 0, WALL), 1); def.back(t); placed("wall").forEach(id => ART[id](wallKit(...h.put[id]), t)); Live.hang(t);
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) drawTile(h.floor, i, j, t); placed("rug").forEach(id => drawItem(id, ...h.put[id], t));
+    line("#8f80ae", ...P(0, 0), ...P(0, 0, WALL), 1); def.back(t); placed("wall").forEach(id => Toys.draw(id, t, u => ART[id](wallKit(...h.put[id]), u))); Live.hang(t);
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) drawTile(h.floor, i, j, t); placed("rug").forEach(id => Toys.draw(id, t, u => drawItem(id, ...h.put[id], u)));
     if (!calm.matches) walk(t); else walkers().forEach(p => { if (!open(p.i, p.j)) walk(t); });
-    const list = [...def.solids(t), ...placed("floor").map(id => { const p = h.put[id], [w, d] = sizeOf(id, p[2]); return { a: [p[0], p[1], p[0] + w, p[1] + d], f: () => drawItem(id, ...p, t) }; }),
-      ...walkers().map(p => { const q = p.from ? Math.min(1, t - p.from) : 0, i = p.i + (p.ti - p.i) * q + .5, j = p.j + (p.tj - p.j) * q + .5, left = p.ti - p.i - p.tj + p.j < 0; return { a: [i - .15, j - .15, i + .15, j + .15], f: () => { const [x, y] = P(i, j), up = p === talk?.p && !calm.matches ? Math.max(0, Math.sin((performance.now() - talk.at) / 55)) * 4 * (performance.now() - talk.at < 340) : 0; person(x, y - up, p.who, p.from ? t : 0, null, left); Live.wear(p.who, x, y - up, p.from ? t : 0); } }; })];
+    const list = [...def.solids(t), ...placed("floor").map(id => { const p = h.put[id], [w, d] = sizeOf(id, p[2]); return { a: [p[0], p[1], p[0] + w, p[1] + d], f: () => { const who = crew.filter(q => q.use?.id === id); who.forEach(q => Toys.seated(q, true)); Toys.draw(id, t, u => drawItem(id, ...p, u)); who.forEach(q => Toys.seated(q, false)); } }; }),
+      ...walkers().filter(p => !(p.use && Toys.SEATS[p.use.id])).map(p => { const q = p.from ? Math.min(1, t - p.from) : 0, i = p.i + (p.ti - p.i) * q + .5, j = p.j + (p.tj - p.j) * q + .5, left = p.ti - p.i - p.tj + p.j < 0; return { a: [i - .15, j - .15, i + .15, j + .15], f: () => { const [x, y] = P(i, j), up = p === talk?.p && !calm.matches ? Math.max(0, Math.sin((performance.now() - talk.at) / 55)) * 4 * (performance.now() - talk.at < 340) : 0; if (p.who === "roku") { if (Care.move(x, y - up, t)) return; Care.back(x, y - up); } person(x, y - up, p.who, p.from ? t : 0, null, left); Live.wear(p.who, x, y - up, p.from ? t : 0); } }; })];
     // 奥にある物から順に描く
     while (list.length) { let n = list.findIndex(x => !list.some(y => y !== x && y.a[0] < x.a[2] - .01 && y.a[1] < x.a[3] - .01 && (y.a[2] <= x.a[0] + .01 || y.a[3] <= x.a[1] + .01))); if (n < 0) n = 0; list.splice(n, 1)[0].f(); }
+    if (!edit) { crew.filter(p => p.use && p !== talk?.p).forEach(p => Toys.sign(p, t)); Toys.over(t); }
     if (edit?.id && h.put[edit.id]) mark(edit.id, t);
   }
   function shell(t) { // まだ開いていない部屋。骨組みだけの暗い部屋
@@ -386,7 +410,7 @@ const Home = (() => {
   /* 部屋の切り替え */
   const isNew = k => k > 0 && roomOpen(k) && !(data().seen || []).includes(k);
   const roomTabs = () => `<div class="room-tabs" role="group" aria-label="秘密基地の部屋">${ROOMS.map((q, k) => `<button data-room="${k}" class="${k === cur ? "active" : ""} ${roomOpen(k) ? "" : "locked"}" ${k === cur ? 'aria-current="true"' : ""}>${roomOpen(k) ? "" : `<i aria-hidden="true"></i><span class="sr">まだ開いていない部屋、</span>`}${q.name}${isNew(k) ? "<em>NEW</em>" : ""}</button>`).join("")}</div>`;
-  const stageOf = inner => `<div class="stage ship ${edit ? "editing" : ""}"><canvas width="${W}" height="${H}" data-anim="room" role="img" aria-label="${ROOMS[cur].name}の様子"></canvas>${inner}${edit || !roomOpen(cur) ? "" : touches()}</div>`;
+  const stageOf = inner => `<div class="stage ship ${edit ? "editing" : ""}"><canvas width="${W}" height="${H}" data-anim="room" role="img" aria-label="${ROOMS[cur].name}の様子"></canvas>${inner}${edit || !roomOpen(cur) ? "" : Toys.pokes() + touches()}</div>`;
   function lockedPanel(k) {
     const q = ROOMS[k], c = COURSES[q.course], n = doneIn(q.course), all = totalLessons(q.course);
     return `<section class="win"><h2 class="win-head">${q.name}<span class="tag">まだ開いていない</span></h2><div class="win-body"><div class="talks">${talkRow(q.promise)}</div><p class="room-need"><b>${c.name}の任務をぜんぶ解決すると、この部屋が開きます。</b></p>${c.ready ? `<div class="gauge"><span style="width:${n / all * 100}%"></span><b>${c.name} ${n}/${all}</b></div><button class="btn wide" data-course="${q.course}">${c.name}の冒険に出る</button>` : `<p class="note">${c.name}は準備中です。公開されたら、挑戦できるようになります。</p>`}</div></section>`;
@@ -398,9 +422,10 @@ const Home = (() => {
       if (params.page) return `<h1 class="sr">${q.name}</h1>${q.page(params.page)}`;
       if (!edit) return `<h1 class="sr">${q.name}</h1>${roomTabs()}<div class="split">${stageOf("")}<section class="win"><h2 class="win-head">${q.name}<span class="tag">${yen(coins())}</span></h2><div class="win-body">${q.panel()}<button class="btn sub wide" data-home="edit">この部屋をもようがえする</button></div></section></div>`;
     }
+    if (params.page === "care") return Care.page();
     const stage = stageOf(`${edit ? spots() : `<button class="cockpit" style="${pct(...[W / 2 + 56, 66])}" data-nav="map"><span>地図へ</span></button>`}`);
     if (edit) return `<h1 class="sr">${ROOMS[cur].name}のもようがえ</h1><div class="split">${stage}${editPanel()}</div>`;
-    return `<h1 class="sr">秘密基地 ORBIT</h1>${roomTabs()}<div class="split">${stage}<section class="win"><h2 class="win-head">秘密基地 ORBIT<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">地図をひらいて出かける</button><button class="btn sub wide" data-home="edit">もようがえをする</button>${Live.toggle()}<button class="btn sub wide" data-nav="course">科目をえらぶ<small>いまは${course().name}</small></button><button class="btn sub wide" data-shop="${ci}">${PLANETS[ci].name}の町のお店「${SHOPS[ci].name}」</button>
+    return `<h1 class="sr">秘密基地 ORBIT</h1>${roomTabs()}<div class="split">${stage}<section class="win"><h2 class="win-head">秘密基地 ORBIT<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">地図をひらいて出かける</button><button class="btn sub wide" data-home="edit">もようがえをする</button>${Care.button()}${Live.toggle()}<button class="btn sub wide" data-nav="course">科目をえらぶ<small>いまは${course().name}</small></button><button class="btn sub wide" data-shop="${ci}">${PLANETS[ci].name}の町のお店「${SHOPS[ci].name}」</button>
     <div class="gauge"><span style="width:${h.own.length / GOODS.length * 100}%"></span><b>集めた品物 ${h.own.length}/${GOODS.length}</b></div><details class="how"><summary>コインのもらい方</summary><ul><li>任務を初めて解決すると ${yen(10 * COIN_PER_XP)}</li><li>町の任務をぜんぶ解決すると、さらに ${yen(SHARD)}</li><li>解決ずみの任務を別の日に復習すると ${yen(REVIEW)}（1日${REVIEW_MAX}つまで）</li><li>銀と金の王冠は、1つ ${yen(Crown.COIN)}</li><li>町の王冠がそろうと、銀の町で ${yen(Crown.TOWN[2])}、金の町で ${yen(Crown.TOWN[3])}</li></ul><p>買い物をしても、XPと階級は減りません。</p></details></div></section></div>`;
   }
   function spots() { // もようがえ中にタップできるマス
@@ -440,7 +465,7 @@ const Home = (() => {
   function refresh(sel) { talk = null; const top = view.scrollTop; render(); view.scrollTop = top; const el = sel && view.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
   /* ボタンの操作。受け取ったら true を返す */
   function click(d) {
-    const h = data(); if (Live.click(d)) return true;
+    const h = data(); if (Live.click(d) || Care.click(d)) return true; if (d.poke) { Toys.poke(d.poke); return true; }
     if (d.room !== undefined) { go("home", { room: Number(d.room) }).then(() => view.querySelector(`[data-room="${d.room}"]`)?.focus({ preventScroll: true })); return true; }
     if (d.talk !== undefined) { talkTo(walkers()[d.talk]); return true; }
     if (d.act && cur && roomOpen(cur) && ROOMS[cur].click) { ROOMS[cur].click(d.act, d.arg); return true; }
@@ -472,7 +497,7 @@ const Home = (() => {
   function enter(name, p) { // ほかの画面に移ったら、もようがえと、おしゃべりを終える
     talk = null;
     if (!(name === "home" && p.keep)) edit = null; if (name !== "home") return;
-    data(); cur = ROOMS[p.room] ? p.room : 0; const h = state.home; Live.visit();
+    data(); cur = ROOMS[p.room] ? p.room : 0; const h = state.home; Live.visit(); Toys.enter(); crew.forEach(q => { q.goal = q.use = null; });
     if (cur && roomOpen(cur)) { if (!(h.seen ||= []).includes(cur)) { h.seen.push(cur); save(); } ROOMS[cur].enter?.(p); }
   }
   /* rooms.js から部屋を足す */
@@ -481,6 +506,8 @@ const Home = (() => {
   const roomFor = k => ROOMS.findIndex(q => q.course === k); // 科目 k で開く部屋
   const setGuests = who => { guests = who.map(([w, ci], n) => ({ who: w, ci, i: 1 + n * 2, j: 4, ti: 1 + n * 2, tj: 4, from: 0, wait: n })); };
   const tools = { N, INK, P, poly, prism, kit, wallKit, wave, glow, edge, ctx: () => c };
-  function paint(x, kind, t) { const g = x.getContext("2d"); if (kind === "room") { room(g, t); bubbleAt(x.parentElement, t); } else if (kind === "shop") shopFront(g, params.ci, t); else if (kind === "item") thumb(g, x.dataset.item, x.dataset.kind, t); else if (kind === "art") { Field.draw.use(c = g); ox = Number(x.dataset.ox); oy = Number(x.dataset.oy); g.clearRect(0, 0, x.width, x.height); ROOMS[cur].art(x.dataset.art, t, g); } else return false; return true; }
-  return { addRoom, addItems, roomFor, setGuests, tools, refresh, data, items: ITEMS, shopOf: ci => ci, homeTemplate, shopTemplate, click, enter, paint, reward, coins, yen };
+  function paint(x, kind, t) { const g = x.getContext("2d"); if (kind === "care") { Field.draw.use(c = g); Care.paint(g, t); } else if (kind === "room") { room(g, t); bubbleAt(x.parentElement, t); } else if (kind === "shop") shopFront(g, params.ci, t); else if (kind === "item") thumb(g, x.dataset.item, x.dataset.kind, t); else if (kind === "art") { Field.draw.use(c = g); ox = Number(x.dataset.ox); oy = Number(x.dataset.oy); g.clearRect(0, 0, x.width, x.height); ROOMS[cur].art(x.dataset.art, t, g); } else return false; return true; }
+  // toys.js と care.js から使う入り口
+  const crewApi = { room: () => cur, put: () => spot().put, size: sizeOf, spotOf, send: (who, id) => { const p = crew.find(q => q.who === who); if (p && !taken(p, id) && p.use?.id !== id) { p.use = null; p.goal = id; p.tries = 0; } }, speak: (who, text, face) => say2(crew.find(p => p.who === who), text, face) };
+  return { crew: crewApi, addRoom, addItems, roomFor, setGuests, tools, refresh, data, items: ITEMS, shopOf: ci => ci, homeTemplate, shopTemplate, click, enter, paint, reward, coins, yen };
 })();

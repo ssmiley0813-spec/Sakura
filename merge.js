@@ -35,6 +35,7 @@ const Merge = (() => {
         else if (k === "pots") o.pots = Array.from({ length: Math.max(m.pots?.length || 0, f.pots?.length || 0) }, (_, i) => choose(!!b, b?.pots?.[i] ?? null, m.pots?.[i] ?? null, f.pots?.[i] ?? null));
         else if (k === "rev") o.rev = daily(m.rev, f.rev, (x, y) => ({ day: y.day, ids: union(y.ids, x.ids), fresh: union(y.fresh, x.fresh) })) || null;
         else if (k === "visit") { const v = daily(m.visit, f.visit, (x, y) => ({ day: y.day, met: union(y.met, x.met) })); if (v) o.visit = v; }
+        else if (k === "tanta") { const v = daily(m.tanta, f.tanta, (x, y) => ({ ...y, ...best({ pet: x.pet, fed: x.fed, free: x.free }, { pet: y.pet, fed: y.fed, free: y.free }) })); if (v) o.tanta = { ...v, heart: count(b ? num(b.tanta?.heart) : undefined, m.tanta?.heart, f.tanta?.heart), wear: pick(b?.tanta?.wear, m.tanta?.wear, f.tanta?.wear) || "" }; }
         else if (k === "daily") { const v = daily(m.daily, f.daily, (x, y) => x.ok && !y.ok ? x : y); if (v) o.daily = { ...v, n: count(b ? num(b.daily?.n) : undefined, m.daily?.n, f.daily?.n) }; }
         else o[k] = flat(m[k]) && flat(f[k]) ? union(f[k], m[k]) : pick(b?.[k], m[k], f[k]);
       }

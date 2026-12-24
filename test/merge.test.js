@@ -16,6 +16,10 @@ const full = st({ done: ["0-0"], xp: 10, course: 1, at: { 1: 6 }, player: { name
 assert.ok(M.same(M.states(null, { done: [], cleared: [], xp: 0, scenes: [], guides: [], story: 4 }, full), full));
 // 日づけは文字の順でなく日の順で比べる
 m = M.states(null, st({ home: home({ rev: { day: "2026-12-9", ids: ["0-0"], fresh: [] } }) }), st({ home: home({ rev: { day: "2026-12-10", ids: [], fresh: ["0-1"] } }) })); assert.equal(m.home.rev.day, "2026-12-10");
+// タンタのお世話: ♥は増えた分を足し、その日の回数は多いほう、着せかえは変わったほう
+const tanta = o => ({ heart: 10, day: 5, pet: 1, fed: 1, free: 0, wear: "", ...o });
+m = M.states(st({ home: home({ tanta: tanta() }) }), st({ home: home({ tanta: tanta({ heart: 13, pet: 4, wear: "scarf" }) }) }), st({ home: home({ tanta: tanta({ heart: 15, fed: 2, free: 1 }) }) }));
+assert.deepEqual(m.home.tanta, tanta({ heart: 18, pet: 4, fed: 2, free: 1, wear: "scarf" }));
 // 知らない項目を消さない
 const raw = { done: ["0-0", "20-0"], neu: { a: 1 }, home: { own: ["x", "sofa"], put: { x: [1, 1, 0], sofa: [2, 2, 0] } } }, clean = { done: ["0-0"], home: { own: ["sofa"], put: { sofa: [2, 2, 0] } } };
 assert.deepEqual(M.carry(raw, clean, { done: ["0-0", "0-1"], home: { own: ["sofa"], put: {} } }), { done: ["0-0", "0-1", "20-0"], neu: { a: 1 }, home: { own: ["sofa", "x"], put: { x: [1, 1, 0] } } });

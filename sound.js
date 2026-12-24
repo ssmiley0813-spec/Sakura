@@ -75,6 +75,11 @@ const Sound = (() => {
     clear: t => { run("p25", [72, 72, 72, 77, 79, 77, 79], .15, .12, .19, t); run("tri", [53, 53, 53, 58, 60, 58, 60], .15, .12, .3, t); [72, 76, 79, 84, 88].forEach((m, i) => tone(seBus, "p25", m, t + 1.2 + i * .05, 1.1, .09)); hiss(seBus, t + 1.2, .9, .14, 5000, 5000, "highpass"); duck(2.8); },
     buy: t => { tone(seBus, "p25", 83, t, .06, .2); tone(seBus, "p25", 88, t + .07, .3, .2); hiss(seBus, t + .07, .12, .1, 5200); },
     put: t => { tone(seBus, "tri", 55, t, .07, .28, 43); hiss(seBus, t, .05, .18, 900); },
+    // 秘密基地の家具とタンタ(toys.js、care.js)
+    boing: t => { tone(seBus, "tri", 50, t, .12, .32, 62); tone(seBus, "tri", 57, t + .13, .12, .2, 66); }, pop: t => tone(seBus, "p50", 72, t, .05, .2, 86), clank: t => { tone(seBus, "p25", 91, t, .03, .1); tone(seBus, "p25", 86, t + .07, .05, .1); hiss(seBus, t, .05, .1, 3800); }, puff: t => hiss(seBus, t, .5, .2, 2400, 700), rustle: t => [0, .11, .2].forEach(d => hiss(seBus, t + d, .1, .15, 4200, 2600)),
+    water: t => { [84, 88, 81, 86].forEach((m, i) => tone(seBus, "sine", m, t + i * .07, .05, .16, m + 5)); hiss(seBus, t, .5, .07, 2600); }, light: t => { hiss(seBus, t, .02, .22, 2200); tone(seBus, "tri", 79, t, .02, .2); }, twinkle: t => run("tri", [84, 88, 91, 96], .07, .1, .14, t), bell: t => { [52, 64, 71].forEach(m => tone(seBus, "sine", m, t, 1, .2)); [64, 76].forEach(m => tone(seBus, "sine", m, t + .5, .7, .16)); }, bells2: t => run("tri", [88, 88, 88, 0, 88, 88, 88].map(m => m || 84), .15, .06, .13, t),
+    beep: t => run("p50", [84, 91, 84], .08, .04, .13, t), boom: t => { tone(seBus, "tri", 45, t, .25, .4, 28); hiss(seBus, t, .4, .26, 900, 200); }, roll: t => [0, .07, .13, .22, .34].forEach((d, i) => tone(seBus, "tri", 74 - i * 2, t + d, .02, .22)), coin: t => run("p25", [88, 93, 91, 95], .06, .05, .13, t), ring: t => { tone(seBus, "sine", 96, t, .1, .18); tone(seBus, "sine", 96, t + .16, .3, .18); }, cuckoo: t => { tone(seBus, "tri", 79, t, .14, .28); tone(seBus, "tri", 75, t + .24, .26, .28); }, drum: t => [0, .2].forEach(d => tone(seBus, "tri", 50, t + d, .08, .34, 38)), tune: t => run("p25", [76, 79, 83, 79, 84], .09, .07, .12, t),
+    eat: t => [0, .16, .32].forEach(d => { hiss(seBus, t + d, .06, .2, 1500, 700); tone(seBus, "tri", 60, t + d, .03, .12); }), purr: t => run("sine", [72, 76, 79], .07, .09, .18, t),
     wake: t => run("p25", [72, 79, 84], .08, .07, .16, t)
   };
   function duck(sec) { const g = bgmBus.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(level(set.bgmVol) * .15, t, .04); g.setTargetAtTime(level(set.bgmVol) * .8, t + sec, .3); }
@@ -111,7 +116,10 @@ const Sound = (() => {
     }, 120);
   }
   const planetTune = ci => TUNES[`planet${ci}`] ? `planet${ci}` : `planet${(Number(ci) || 0) % 5}`; // 曲のない町が増えても、今ある曲をじゅんばんに使う
-  function screen(name, ci) { base = name === "planet" ? [planetTune(ci)] : [{ title: "title", home: "home", map: "map", shop: "shop" }[name] || "home", name === "lab" || name === "quest" || name === "book"]; sync(); }
+  // 秘密基地のラジオ。触るたびに次の曲へ。秘密基地にいるあいだだけ鳴り、曲の名前を返す(BGM が切れていれば空)
+  const RADIO = [["home", "ひみつの基地"], ["map", "旅のしたく"], ["shop", "お買いもの"], ["title", "ぼうけんの道"], ["planet0", "歯車の町"], ["planet1", "霧の港"], ["planet2", "南の浜べ"], ["planet3", "水晶の谷"], ["planet4", "風の草原"]]; let dial = 0;
+  function radio() { if (!set.bgm) return ""; dial = (dial + 1) % RADIO.length; base = [RADIO[dial][0]]; sync(); return RADIO[dial][1]; }
+  function screen(name, ci) { base = name === "home" ? [RADIO[dial][0]] : name === "planet" ? [planetTune(ci)] : [{ title: "title", home: "home", map: "map", shop: "shop" }[name] || "home", name === "lab" || name === "quest" || name === "book"]; sync(); }
   // 会話の背景から曲を選ぶ。job は任務(問題を解くところ)。null で画面の曲にもどす
   function scene(bg) {
     if (!bg) over = null; else {
@@ -134,7 +142,7 @@ const Sound = (() => {
   document.addEventListener("click", e => {
     const b = e.target.closest?.("button"); if (!b) return; const d = b.dataset;
     if (d.sound) { e.stopPropagation(); toggle(d.sound); return; } // 会話の中で押しても、話は進めない
-    wake(); if (b.matches(".scene-next") || d.buy || d.cell || d.wall) return;
+    wake(); if (b.matches(".scene-next") || d.poke || d.care || d.buy || d.cell || d.wall) return;
     se(d.land !== undefined ? "launch" : b.matches(".scene-quit, .brand") || d.home === "done" ? "back" : d.nav || d.road !== undefined || d.shop !== undefined || d.place || b.id === "startGame" ? "move" : "tap");
   }, true);
   let ticked = 0;
@@ -144,5 +152,5 @@ const Sound = (() => {
   });
   // ほかのアプリやタブに移ったら止め、もどったら続きから
   document.addEventListener("visibilitychange", () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {}); });
-  return { se, screen, scene, buttons, panel };
+  return { se, radio, screen, scene, buttons, panel };
 })();
