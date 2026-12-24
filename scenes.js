@@ -4,7 +4,7 @@ const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const atoms = s => (s.match(/\$[^$]+\$|[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[0] === "$" && a.length > 2 ? MathText.html(a) : a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
 const rich = s => atoms(s).join("");
 const plain = s => (s.includes("$") ? MathText.read(s) : s).replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
-const imgSrc = name => `assets/${name}.png?v=k1224y`;
+const imgSrc = name => `assets/${name}.png?v=k1225a`;
 const faceSrc = who => who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(リツ、シン、町の人)は左を向いて、向かい合う
 const iconSrc = who => who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
 const EMOTE = { smile: "♪", shock: "！", serious: "…" }; // 表情のしるし
@@ -137,10 +137,10 @@ const Scene = (() => {
     clear: t => { sky(t, ["#3f5fa8", "#7a7cc0", "#c98fb0", "#f6bf96"]); R("#fff0c0", 238, 74, 26, 26); for (let y = 104; y < 150; y += 4) R(y % 8 ? "#4a7fb0" : "#5a92c0", 0, y, W, 4); for (let i = 0; i < 26; i++) R("#ffe9c8", (i * 47 + Math.sin(t + i) * 4 + W) % W, 106 + i * 11 % 40, 9, 1); R("#6f7a68", 30, 98, 66, 12); R("#8a957c", 36, 94, 54, 8); lighthouse(62, 72, t); hills("#5b9a68", 156, 5, 4); for (let i = 0; i < 40; i++) R("#7fbf84", i * 53 % W, 158 + i * 17 % 22, 2, 4); party(160, 166, t, 24); c.globalAlpha = .8 * Math.max(0, 1 - (calm.matches ? 9 : t) * .5); R("#ffffff", 0, 0, W, H); c.globalAlpha = 1; }
   };
 
-  PLANETS.forEach((p, ci) => { BG["star" + ci] = t => Field.starmap(c, t, ci, planetsOf(courseOf(ci)), chapterDone, false, courseOf(ci)); BG["arrive" + ci] = t => Field.arrive(c, ci, t); BG["land" + ci] = t => Field.planet(c, ci, t, doneFlags(ci)); p.missions.forEach((_, li) => { BG[`job${ci}-${li}`] = (t, fx) => fx?.study ? Field.board(c) : Field.job(c, ci, li, t, fx); }); });
+  PLANETS.forEach((p, ci) => { BG["star" + ci] = t => Field.starmap(c, t, ci, planetsOf(courseOf(ci)), chapterDone, false, courseOf(ci)); BG["arrive" + ci] = t => Field.arrive(c, ci, t); BG["land" + ci] = t => Field.planet(c, ci, t, doneFlags(ci), Crown.rank(ci)); p.missions.forEach((_, li) => { BG[`job${ci}-${li}`] = (t, fx) => fx?.study ? Field.board(c) : Field.job(c, ci, li, t, fx); }); });
 
   /* 場面の時代。導入は少年期、ほかは科目で決まる */
-  const eraFor = id => { if (typeof id !== "string") id = id.steps[0].bg; if (/^(prologue|tutorial)$/.test(id)) return "kid"; const n = id.match(/^(?:open|close|job)(\d+)/), k = n ? courseOf(Number(n[1])) : COURSES.findIndex(x => x.open === id || x.end === id); return eraOf(Math.max(0, k)); };
+  const eraFor = id => { if (typeof id !== "string") id = id.steps[0].bg; if (/^(prologue|tutorial)$/.test(id)) return "kid"; const n = id.match(/^(?:open|close|job|land)(\d+)/), k = n ? courseOf(Number(n[1])) : COURSES.findIndex(x => x.open === id || x.end === id); return eraOf(Math.max(0, k)); };
   const SLOT = { ao: ".left", roku: ".left2", shin: ".right2" }; // そのほかの人(リツ、町の人、ナゼナシ)は右の端
   let box = null;
   /* 立ち絵の大きさと位置。絵ごとに頭の大きさがちがうので、全身の高さではなく、頭の大きさと目の高さをそろえて、全員が同じ距離に立って見えるようにする。

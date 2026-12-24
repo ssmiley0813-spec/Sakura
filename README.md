@@ -43,6 +43,7 @@ PCとスマホの連携(link.js)は、Firebase の Firestore を保存場所に�
 - chalk.js: 3段階になっていない問題で、黒板に問題の式と解説の式を書く。式は問題文と解説から自動で取り出す
 - test/play.js: 3段階の任務をブラウザで最後まで解いてみる
 - test/drill.test.js: 出題と判定の検算(node) / test/drill_check.py(フォルミナ)、test/check-1.py(数学Ⅰの残り): 別の計算(Python の sympy)での検算
+- crowns.js / crowns.css: 王冠集め。任務ごとに銅、銀、金の3つ(76任務で228個)。数は保存せず state.modes から計算する。町の全任務で銀、金がそろうと町の絵が豪華になる(絵は field.js の dress)
 - lessons.js: 5章・25ステージと、準備の1問目
 - quiz.js: 準備の2・3問目
 - planets.js: 町、25の任務の依頼、その数学が必要な理由、本番の問題

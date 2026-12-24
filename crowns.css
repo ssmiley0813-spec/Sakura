@@ -1,0 +1,5 @@
+/* 王冠集め(crowns.js) */
+.crown { width: 20px; height: 16px; vertical-align: -3px; }
+.crowns { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: middle; white-space: nowrap; }
+.crown-card { border-top: 2px dashed #d8c9a0; } .crown-card h3 { margin-top: 0; } .crown-sum { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 10px; margin: 8px 0; } .crown-sum .crown { width: 34px; height: 27px; } .crown-sum .gauge { margin: 0; } .crown-sum .gauge span { background: #ffd977; } .crown-card > p { font-size: 13px; line-height: 1.7; }
+.crown-log ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; margin-top: 6px; } .crown-log li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 7px; font-size: 14px; } .crown-log > p { margin-top: 12px; font-size: 13px; }

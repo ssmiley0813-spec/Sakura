@@ -105,12 +105,13 @@ function mapTemplate() {
 function planetTemplate() {
   const ci = params.ci, p = PLANETS[ci], next = nextIn(ci);
   return `<h1 class="sr">${p.name}の町</h1><div class="split"><div class="stage"><canvas width="320" height="180" data-anim="planet" aria-hidden="true"></canvas><button class="btn sub to-map" data-nav="map">地図にもどる</button>${p.missions.map((m, li) => { const [x, y] = Field.lotXY(Field.LOTS[li]); return `<button class="lot-pin ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" style="left:${x / 3.2}%;top:${(y - 2) / 1.8}%" data-mission="${li}" aria-label="任務${li + 1} ${m.place}"><span>${isDone(ci, li) ? "✓" : li + 1}</span></button>`; }).join("")}</div>
-  <section class="win"><h2 class="win-head">${p.name}の任務<span class="tag">${doneCount(ci)}/${p.missions.length} 解決</span></h2>${Drill.has(ci, 0) ? Drill.card() : ""}<ol class="missions">${p.missions.map((m, li) => `<li><button class="mission-row ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" data-mission="${li}"><i>${isDone(ci, li) ? "✓" : li + 1}</i><span><b>${m.place}</b><small>${chapters[ci].lessons[li][0]}${levelTag(m)}${Drill.badge(ci, li)}</small></span>${li === next ? `<img class="route-me" src="${faceSrc("ao")}" alt="">` : ""}<em>${isDone(ci, li) ? "解決" : li === next ? (chapterDone(ci) ? "新しい依頼" : "次はここ！") : "依頼あり"}</em></button></li>`).join("")}</ol>${levelGuide(p.missions)}${chapterDone(ci) ? `<div class="win-body"><button class="btn wide" data-nav="map">地図にもどって次の町へ</button></div>` : ""}<div class="win-body book-link"><button class="btn sub wide" data-nav="book">${course().name}の公式集を見る</button></div><div class="win-body shop-link"><button class="btn sub wide" data-shop="${Home.shopOf(ci)}">お店「${SHOPS[Home.shopOf(ci)].name}」をのぞく<small>${Home.yen(Home.coins())}</small></button></div></section></div>`;
+  <section class="win"><h2 class="win-head">${p.name}の任務<span class="tag">${doneCount(ci)}/${p.missions.length} 解決</span></h2>${Drill.has(ci, 0) ? Drill.card() : ""}<ol class="missions">${p.missions.map((m, li) => `<li><button class="mission-row ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" data-mission="${li}"><i>${isDone(ci, li) ? "✓" : li + 1}</i><span><b>${m.place}</b><small>${chapters[ci].lessons[li][0]}${levelTag(m)}${Crown.row(ci, li)}</small></span>${li === next ? `<img class="route-me" src="${faceSrc("ao")}" alt="">` : ""}<em>${isDone(ci, li) ? "解決" : li === next ? (chapterDone(ci) ? "新しい依頼" : "次はここ！") : "依頼あり"}</em></button></li>`).join("")}</ol>${levelGuide(p.missions)}${Crown.card(ci)}${chapterDone(ci) ? `<div class="win-body"><button class="btn wide" data-nav="map">地図にもどって次の町へ</button></div>` : ""}<div class="win-body book-link"><button class="btn sub wide" data-nav="book">${course().name}の公式集を見る</button></div><div class="win-body shop-link"><button class="btn sub wide" data-shop="${Home.shopOf(ci)}">お店「${SHOPS[Home.shopOf(ci)].name}」をのぞく<small>${Home.yen(Home.coins())}</small></button></div></section></div>`;
 }
 
 function logTemplate() {
   const ids = ["prologue", "tutorial", course().open, ...list().flatMap(ci => [`open${ci}`, `close${ci}`]), course().end];
   return `<div class="page"><h1>記録</h1>${Story.link("ストーリーを読む<small>問題を解かなくても、ぜんぶ読めます</small>", "btn wide story-link")}<section class="win"><h2 class="win-head">冒険の成果<span class="tag">${rank()}</span></h2><div class="win-body"><p class="big-number">${state.xp}<small> XP　${COURSES.filter(c => c.ready).length}科目で解決 ${state.done.length}</small></p>${COURSES.map((c, k) => c.ready ? `<h3>${c.name}　${c.token} ${foundIn(k)}/${c.size}</h3><ul class="unit-list">${planetsOf(k).map(ci => [PLANETS[ci], ci]).map(([p, ci]) => `<li><span>${p.unit}</span><div class="gauge"><span style="width:${doneCount(ci) / p.missions.length * 100}%"></span><b>${doneCount(ci)}/${p.missions.length}</b></div></li>`).join("")}</ul>` : "").join("")}</div></section>
+  ${Crown.panel()}
   <section class="win"><h2 class="win-head">冒険日記（${course().name}）<span class="tag">${ids.filter(sceneOpen).length}/${ids.length}話</span></h2><div class="win-body scene-grid">${ids.map(id => sceneOpen(id) ? `<button class="scene-card" data-scene="${id}"><canvas width="320" height="180" data-still="${id}" aria-hidden="true"></canvas><span>${SCENES[id].title}</span></button>` : `<div class="scene-card locked"><div class="scene-lock">？</div><span>物語を進めるとひらく</span></div>`).join("")}</div></section>
   <section class="win"><h2 class="win-head">秘密基地の仲間</h2><div class="win-body crew-grid">${Object.entries(CAST).map(([id, p]) => `<article class="crew"><img src="${faceSrc(id)}" alt=""><div><h3>${esc(p.name)}<small>${p.role[era]}</small></h3><p>${esc(say(p.bio[era]))}</p></div></article>`).join("")}</div></section></div>`;
 }
@@ -167,8 +168,10 @@ function missionScene(ci, li, onSolve) {
   ] }] };
 }
 async function startMission(ci, li) {
-  let first = false, got = ""; Guide.close();
+  let first = false, got = ""; const had = Crown.snap(ci, li); Guide.close();
   const how = await Scene.play(missionScene(ci, li, () => { first = complete(ci, li); const coin = Home.reward(ci, li, first); got = first ? `任務を解決！ 10 XP と ${coin}` : `復習が完了！${coin && ` ${coin}`}`; }));
+  const crown = Crown.news(ci, li, had), party = Crown.party(ci, had); if (crown) got = `${got} ${crown}`.trim();
+  if (party) { Sound.se("clear"); await Scene.play(party); }
   const tell = () => { if (got && !Guide.on()) showToast(got); }; // もらったものは、会話を止めずに、もどった画面で短く知らせる
   if (first && clearedNow === ci) { Sound.se("clear"); await playScene(`close${ci}`); if (allDone()) { await playScene(course().end); await go("home", { room: Home.roomFor(courseNo()) }); return tell(); } await go("map", { pick: nextPlanet() }); return tell(); }
   render(); if (how !== "quit") view.querySelector(".mission-row.next")?.focus({ preventScroll: true });
@@ -190,8 +193,8 @@ function paint(now) {
   view.querySelectorAll("canvas[data-anim]").forEach(x => {
     const g = x.getContext("2d"), kind = x.dataset.anim;
     if (Home.paint(x, kind, t)) return;
-    if (kind === "map" || kind === "title") Field.starmap(g, t, here(), list(), chapterDone, allDone(), courseNo());
-    else if (kind === "planet") Field.planet(g, params.ci, t, doneFlags(params.ci));
+    if (kind === "map" || kind === "title") Field.starmap(g, t, here(), list(), chapterDone, allDone(), courseNo(), Crown.rank);
+    else if (kind === "planet") Field.planet(g, params.ci, t, doneFlags(params.ci), Crown.rank(params.ci));
   });
 }
 requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (document.hidden || now - last < (calm.matches ? 1000 : 50) || document.querySelector(".scene")) return; last = now; paint(now); });
