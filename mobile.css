@@ -1,7 +1,7 @@
 /* スマホだけの見た目。index.html の media で、せまい画面(横向きのスマホも)だけに効く。パソコンの見た目には影響しない。いちばん最後に読み込む */
 
 /* 触ったときの動き: 2回つづけて押しても拡大しない。長押しで文字が選ばれない。ページ全体は動かさず、まん中だけをスクロールする */
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { min-width: 0; } html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 button, summary, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .view, .scene { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .btn:active, .tabs button:active, .scene button:active, .goods:active, .lab-card:active { filter: brightness(.88); }
@@ -9,6 +9,11 @@ button, summary, label { touch-action: manipulation; -webkit-tap-highlight-color
 /* 上の帯 */
 .hud { padding: 5px 8px; gap: 6px; } .brand { padding: 9px 2px; } .screen-name { margin-right: auto; }
 .save-btn, .hud .sound button { height: 40px; } .hud .sound button { width: 40px; justify-content: center; } .hud .save-btn { padding: 0 9px; font-size: 13px; }
+
+/* 中身が長くても、画面の幅より広げない。上の帯に入りきらないと、画面ぜんぶが右に切れる(iPhone SE、幅320px) */
+.app { grid-template-columns: minmax(0, 1fr); } .hud .coin { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .title-copy { padding-inline: 8px; }
+@media (max-width: 430px) { .hud { gap: 4px; } }
+@media (max-width: 389px) { .hud #xpLabel { display: none; } } /* XP は「記録」で見られる */
 
 /* 道のり: 町の並びは「地図」だけで見せて、ほかの画面では「いまここ」の1行にする */
 .app:not([data-screen="map"]) .road { display: none; } .app:not([data-screen="map"]) .roadmap .now { border-top: 0; }
@@ -65,9 +70,29 @@ input[type="range"] { height: 36px; margin: 0; }
   .scene-choice button:hover { background: #14306a; } .work-parts button:hover, .work-line button:hover { background: #ffe9a8; } .work .go:hover { background: var(--gold); } .work .blank:hover { background: #fff; } .work .blank.miss:hover { background: #ffe3e6; } .work .keys .op:hover { background: #274a94; } .work .del:hover { background: #34305e; } .work .mode-btn:hover { background: none; } .work .mode:hover { background: #fff; } .work .mode[aria-pressed="true"]:hover { background: var(--m); } .work-picks button:disabled:hover { background: #2b2140; }
 }
 
+/* 入れ物より広い中身(主人公の絵、長い公式)で、画面が広がらないようにする */
+.page { grid-template-columns: minmax(0, 1fr); } .bodies { width: 100%; gap: 8px; } .bodies .body-pick { flex: 0 1 auto; min-width: 0; padding: 8px; } .bodies .body-pick img { max-width: 100%; object-fit: contain; }
+.fx-list, .fx-in, .fx-row, .fx-row > div, .fx-main { grid-template-columns: minmax(0, 1fr); } .fx-in p { overflow-x: auto; overflow-y: hidden; }
+
+/* とても幅のせまいスマホ(iPhone SE の幅320pxなど) */
+@media (max-width: 345px) {
+  .brand { font-size: 15px; } .hud .xp { padding: 3px 5px; font-size: 11px; } .hud .coin::before { margin-right: 3px; } .hud .save-btn { padding: 0 6px; font-size: 12px; } .hud .sound { gap: 4px; }
+  .road-name { font-size: 10px; letter-spacing: -.5px; white-space: nowrap; } .tabs button { font-size: 12px; } .now .resume, .course-chip { padding-inline: 7px; font-size: 13px; }
+  .scene-skip { font-size: 11px; white-space: nowrap; } .work-row { grid-template-columns: auto 1fr; } .work .work-row .del { font-size: 14px; white-space: nowrap; padding-inline: 8px; }
+}
+/* 縦向きで高さの低いスマホ(iPhone SE で Safari のバーが上下に出ているとき)。会話と問題が、なるべく1画面に入るようにつめる */
+@media (orientation: portrait) and (max-height: 520px) {
+  .tabs button { min-height: 50px; gap: 1px; } .hud { padding-block: 2px; }
+  .title-screen .sound button { padding: 0 9px; } .title-screen .sound button span { display: none; } .title-copy { padding-top: 46px; } .title-copy .logo { width: min(66vw, 240px); }
+  .scene.mission .scene-head { flex-wrap: nowrap; } .scene.mission .scene-head > span:first-child { flex: 1 1 0; } .scene.mission .hint-btn { flex: none; } .scene.mission .scene-head > :is(.scene-quit, .hint-btn) { padding: 4px 8px; font-size: 12px; } .scene-head .hint-btn::before { margin-right: 3px; }
+  .scene-stage { height: min(56vw, max(96px, 100dvh - 296px)); } .has-fig .scene-stage, .drill.has-fig .scene-stage { height: 108px; }
+  .scene-text { font-size: 16px; line-height: 1.6; } .scene .scene-box, .drill .scene-box { padding: 8px 12px 64px; } .scene-next, .scene-skip { min-height: 46px; }
+  .work-line { min-height: 44px; margin-bottom: 6px; } .work-picks button { min-height: 44px; } .work .keys button { min-height: 40px; } .scene-choice.work { gap: 5px; margin-top: 0; }
+}
+
 /* 横向きのスマホ: 高さがないので、会話と問題は絵を左、文を右にならべる。下のメニューは絵と名前を横にならべて低くする */
 @media (orientation: landscape) and (max-height: 500px) {
-  .hud { padding-block: 2px; } .hud .sound span { display: none; } .app .roadmap .road { display: none; } .split > .stage, .stage.ship { width: min(100%, (100dvh - 170px) * 1.6); margin-inline: auto; } .lab-stage .lab-fig { max-height: calc(100dvh - 130px); } .tabs button { min-height: 40px; grid-auto-flow: column; justify-content: center; align-items: center; gap: 6px; } .tabs button::before { width: 20px; height: 20px; } .tabs em { right: 4px; margin: 0; }
+  .hud { padding-block: 2px; } .hud .sound span { display: none; } .app .roadmap .road { display: none; } .split > .stage, .stage.ship { width: min(100%, max(300px, (100dvh - 170px) * 1.6)); margin-inline: auto; } .lab-stage .lab-fig { max-height: calc(100dvh - 130px); } .tabs button { min-height: 40px; grid-auto-flow: column; justify-content: center; align-items: center; gap: 6px; } .tabs button::before { width: 20px; height: 20px; } .tabs em { right: 4px; margin: 0; }
   .scene .scene-frame, .mission .scene-frame, .drill .scene-frame, .scene:not(.mission) .scene-frame:has(.name-form), .scene:not(.mission) .scene-frame:has([data-body]) { display: grid; grid-template-columns: 44% minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .scene-head { grid-column: 1 / -1; } .scene .scene-stage, .scene:not(.has-fig) .scene-stage:has(+ .scene-box .scene-choice button), .mission.has-fig .scene-stage, .drill.has-fig .scene-stage { position: sticky; top: 0; height: calc(100dvh - 66px); border-bottom: 3px solid #46539b; }
   .scene .scene-stage canvas { height: 100%; object-fit: cover; } .mission.has-fig .scene-fig, .mission.has-fig .scene-fig.chalk { left: 0; top: 0; width: 100% !important; height: 100% !important; transform: none; aspect-ratio: auto; border: 0; border-radius: 0; background: #fff; } .mission.has-fig .scene-fig.chalk { background: #1f4a3d; } .has-fig .scene-actor { visibility: hidden; }
