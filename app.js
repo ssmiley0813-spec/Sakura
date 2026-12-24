@@ -60,10 +60,10 @@ async function start() {
   if (!seen(course().open)) await playScene(course().open);
   await go("home");
 }
-// 科目を選ぶ。はじめて選んだ科目では、旅立ちの場面を見る
+// 科目を選ぶ。その科目の任務を1つも解決していないうちは、選ぶたびに旅立ちの場面を見る
 async function pickCourse(k) {
   if (!COURSES[k].ready) return; state.course = k; save();
-  if (!seen(COURSES[k].open)) await playScene(COURSES[k].open);
+  if (!seen(COURSES[k].open) || !doneIn(k)) await playScene(COURSES[k].open);
   await (state.guides.includes("home") ? go("map", { pick: here() }) : go("home"));
 }
 async function land(ci) { state.at = { ...state.at, [courseNo()]: ci }; if (ci < 5) state.here = ci; save(); const fresh = !seen(`open${ci}`); await go("planet", { ci }, fresh); if (fresh) { await playScene(`open${ci}`); render(); Guide.next(); } }
@@ -94,7 +94,7 @@ function titleTemplate() {
   return `<div class="title-screen">${Sound.buttons()}<canvas width="320" height="180" data-anim="title" aria-hidden="true"></canvas><div class="title-copy"><h1 aria-label="${TITLE.name} ${TITLE.sub}">${TITLE.logo ? `<img class="logo" src="${imgSrc(TITLE.logo)}" alt="">` : `<span aria-hidden="true">${TITLE.name}</span>`}<small aria-hidden="true">〜${TITLE.sub}〜</small></h1><p>${TITLE.lede}</p>${Save.title()}</div></div>`;
 }
 function courseTemplate() {
-  return `<div class="page"><h1>科目をえらぶ</h1><p class="lede">どの科目から始めても、あとで変えてもだいじょうぶ。名前、XP、コイン、秘密基地の品物は、すべての科目で共通です。</p><section class="course-grid">${COURSES.map((c, k) => { const n = doneIn(k), all = totalLessons(k), now = state.course === k; return `<article class="win course ${c.ready ? "" : "soon"}"><h2 class="win-head">${c.name}<span class="tag">${!c.ready ? "準備中" : allDone(k) ? "すべて解決" : now ? "いまの科目" : n ? "冒険中" : "まだ"}</span></h2><div class="win-body"><p class="unit-name">${c.chart}</p><p>${esc(say(c.text))}</p><ol class="course-units">${c.units.map((u, i) => `<li>${c.ready ? `<canvas width="81" height="81" data-globe="${c.from + i}" aria-hidden="true"></canvas>` : `<span class="no-globe" aria-hidden="true">？</span>`}<span><b>${u}</b>${c.ready ? `<small>${PLANETS[c.from + i].name}の町　${chapterDone(c.from + i) ? "解決" : `${doneCount(c.from + i)}/${PLANETS[c.from + i].missions.length}`}</small>` : ""}</span></li>`).join("")}</ol>${c.ready ? `<div class="gauge"><span style="width:${n / all * 100}%"></span><b>解決 ${n}/${all}</b></div><button class="btn wide" data-course="${k}">${now ? "この科目をつづける" : n ? "この科目にもどる" : "この科目で冒険に出る"}</button>` : `<button class="btn wide" disabled>この冒険は準備中です</button>`}</div></article>`; }).join("")}</section></div>`;
+  return `<div class="page"><h1>科目をえらぶ</h1><p class="lede">どの科目から始めても、あとで変えてもだいじょうぶ。名前、XP、コイン、秘密基地の品物は、すべての科目で共通です。</p><section class="course-grid">${COURSES.map((c, k) => { const n = doneIn(k), all = totalLessons(k), now = state.course === k; return `<article class="win course ${c.ready ? "" : "soon"}"><h2 class="win-head">${c.name}<span class="tag">${!c.ready ? "準備中" : allDone(k) ? "すべて解決" : !n ? "まだ" : now ? "いまの科目" : "冒険中"}</span></h2><div class="win-body"><p class="unit-name">${c.chart}</p><p>${esc(say(c.text))}</p><ol class="course-units">${c.units.map((u, i) => `<li>${c.ready ? `<canvas width="81" height="81" data-globe="${c.from + i}" aria-hidden="true"></canvas>` : `<span class="no-globe" aria-hidden="true">？</span>`}<span><b>${u}</b>${c.ready ? `<small>${PLANETS[c.from + i].name}の町　${chapterDone(c.from + i) ? "解決" : `${doneCount(c.from + i)}/${PLANETS[c.from + i].missions.length}`}</small>` : ""}</span></li>`).join("")}</ol>${c.ready ? `<div class="gauge"><span style="width:${n / all * 100}%"></span><b>解決 ${n}/${all}</b></div><button class="btn wide" data-course="${k}">${!n ? "この科目で冒険に出る" : now ? "この科目をつづける" : "この科目にもどる"}</button>` : `<button class="btn wide" disabled>この冒険は準備中です</button>`}</div></article>`; }).join("")}</section></div>`;
 }
 function mapTemplate() {
   const ci = params.pick ?? here(), p = PLANETS[ci], next = nextPlanet(), st = chapterDone(ci) ? "解決ずみ" : ci === next ? "次の目的地" : doneCount(ci) ? "冒険中" : "まだ行っていない";
