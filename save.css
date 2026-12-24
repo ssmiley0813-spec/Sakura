@@ -20,3 +20,8 @@
 .link-state { font-size: 14px; color: var(--muted); } .link-state.bad { color: #b3202f; font-weight: 700; }
 .ask input[name="pass"] { display: block; width: 100%; margin-top: 4px; padding: 10px; border: 3px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: 18px/1.5 monospace; text-transform: uppercase; }
 .ask-note.bad { color: #b3202f; font-weight: 700; }
+/* 小さいスマホでも、確認の窓が画面に収まるようにする。文が長いときは中だけを送り、ボタンの列はいつも下に見せる */
+.ask { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); } .ask[open] { display: flex; flex-direction: column; } .ask .win-head { flex: none; }
+.ask .win-body { flex: 1 1 auto; min-height: 0; overflow: hidden auto; padding-inline: 14px; overscroll-behavior: contain; padding-bottom: 0; }
+.ask .win-body > .row:last-child { position: sticky; bottom: 0; margin: 0 -14px; padding: 10px 14px 12px; border-top: 2px solid var(--paper2); background: var(--paper); }
+@media (max-width: 600px) { .ask .row { gap: 8px; } .ask .btn { padding: 8px 12px; font-size: 14px; } .ask .btn small { margin-left: 0; } .ask p { line-height: 1.6; } }

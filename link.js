@@ -141,7 +141,8 @@ const Link = (() => {
   }
   async function join() {
     let pass = null, theirs = null;
-    const how = await Save.ask("合言葉を入れる", `<p>もう1台の端末の「設定」に出ている合言葉を入れてください。小文字でも、「-」がなくても読めます。</p><label>合言葉<input name="pass" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX"></label><p class="ask-note bad" role="alert"></p><div class="row"><button type="button" class="btn" data-check>つなぐ</button></div>`, [["no", "やめる"]], box => {
+    const how = await Save.ask("合言葉を入れる", `<p>もう1台の端末の「設定」に出ている合言葉を入れてください。小文字でも、「-」がなくても読めます。</p><label>合言葉<input name="pass" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX"></label><p class="ask-note bad" role="alert"></p>`, [["no", "やめる"]], box => {
+      box.querySelector(".row").insertAdjacentHTML("beforeend", `<button type="button" class="btn" data-check>つなぐ</button>`);
       const input = box.querySelector("input"), tell = box.querySelector(".ask-note"), go = box.querySelector("[data-check]"); input.focus();
       const check = async () => {
         if (go.disabled) return; const p = clean(input.value); if (!p) { tell.textContent = "合言葉は、数字とアルファベットの16文字です。"; return; }
@@ -157,7 +158,7 @@ const Link = (() => {
     let n = Save.slots.find(k => !Save.look(k));
     if (Save.slots.some(Save.look)) {
       const open = Save.slots.filter(k => !has(k) || !Save.look(k)); if (!open.length) return showToast("3つのデータが、どれも別の合言葉で連携中です");
-      n = Number(await Save.ask("どのデータで遊びますか？", `${Save.who(theirs)}<p>この記録を入れる場所を選んでください。「合わせる」を選ぶと、解決した任務や品物は両方とも残り、名前や家具の場所は、あとでセーブしたほうになります。合わせたあとは、もとの2つには分けられません。</p>`, [...open.map(k => { const s = Save.look(k); return [k, s ? `データ${k}と合わせる<small>${esc(s.player ? cleanName(s.player.name) : "名前はまだない")} の記録</small>` : `データ${k}<small>空き</small>`, s ? "sub" : ""]; }), ["0", "やめる"]]));
+      n = Number(await Save.ask("どのデータで遊びますか？", `${Save.who(theirs)}<p>この記録を入れる場所を選んでください。</p><p>「合わせる」は、解決した任務や品物を両方とも残します。名前や家具の場所は、あとでセーブしたほうになります。あとから2つには分けられません。</p>`, [...open.map(k => { const s = Save.look(k); return [k, s ? `データ${k}と合わせる<small>${esc(s.player ? cleanName(s.player.name) : "名前はまだない")} の記録</small>` : `データ${k}<small>空き</small>`, s ? "sub" : ""]; }), ["0", "やめる"]]));
     }
     if (!n) return;
     if (!Save.look(n)) { Save.store.del(`orbit-math-state${n === 1 ? "" : "-" + n}`); Save.open(n, Save.fresh()); } else if (n !== Save.now()) Save.open(n);
