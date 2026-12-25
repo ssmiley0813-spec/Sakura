@@ -4,7 +4,7 @@ const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const atoms = s => (s.match(/\$[^$]+\$|[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[0] === "$" && a.length > 2 ? MathText.html(a) : a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
 const rich = s => atoms(s).join("");
 const plain = s => (s.includes("$") ? MathText.read(s) : s).replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
-const imgSrc = name => `assets/${name}.png?v=k1225n`;
+const imgSrc = name => `assets/${name}.png?v=k1225p`;
 const faceSrc = who => who[0] === "!" ? Boss.src(who.slice(1)) : who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(リツ、シン、町の人)は左を向いて、向かい合う
 const iconSrc = who => who[0] === "!" ? Boss.src(who.slice(1), true) : who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
 const EMOTE = { smile: "♪", shock: "！", serious: "…" }; // 表情のしるし
@@ -175,6 +175,7 @@ const Scene = (() => {
     const stage = box?.querySelector(".scene-stage"); if (!stage) return; const W = stage.clientWidth, H = stage.clientHeight, fig = box.querySelector(".scene-fig"), study = box.classList.contains("has-fig"), kid = era === "kid";
     fig.style.width = fig.style.height = ""; const tall = study && getComputedStyle(stage).getPropertyValue("--tall").trim() === "1"; // iPad(tablet.css): 図を上に大きく出し、人物はその下に立つ
     if (study && innerWidth > 700 && !fig.classList.contains("chalk")) { const w = tall ? Math.min(H * 1.08, W * .92) : Math.min(H * 1.56, W * .58); fig.style.width = `${w}px`; fig.style.height = `${w / 2}px`; }
+    if (study && fig.classList.contains("chalk") && fig.firstElementChild) Chalk.fit(fig); // 黒板の大きさが変わったら、字の大きさも合わせなおす
     const waist = getComputedStyle(stage).getPropertyValue("--waist").trim() === "1"; // iPad: 絵が縦に長くても、腰から上だけを見せる
     const under = tall ? fig.offsetTop + fig.offsetHeight : 0; // 図の下のはし
     const side = tall ? W * .46 : study ? (W - fig.offsetWidth) / 2 - 6 : 0, head = Math.min(H * (kid ? .34 : .3), tall ? (H - under) * .5 : W, study ? side * (kid ? .53 : .42) : W * .2), at = {}; // head: 頭の大きさ。図が出ているあいだは、両はしのすき間に入る大きさにする

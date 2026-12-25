@@ -32,7 +32,7 @@ input[type="range"] { height: 44px; margin: 0; } summary, .today .how summary { 
 
 /* 会話: 画面いっぱいに使う。絵が残りの高さをとり、文はいつも下 */
 .scene { padding: 8px 14px calc(12px + env(safe-area-inset-bottom)); } .scene[open], .drill.scene[open] { display: block; }
-.scene .scene-frame, .mission .scene-frame, .mission:not(.drill) .scene-frame, .drill .scene-frame, .scene:not(.mission) .scene-frame:has(.name-form), .scene:not(.mission) .scene-frame:has([data-body]) { width: 100%; min-width: 0; min-height: 100%; display: flex; flex-direction: column; }
+.scene .scene-frame, .mission .scene-frame, .mission:not(.drill) .scene-frame, .drill .scene-frame, .scene:not(.mission) .scene-frame:has(.name-form), .scene:not(.mission) .scene-frame:has([data-body]) { width: 100%; min-width: 0; min-height: 100%; max-height: none; display: flex; flex-direction: column; }
 .scene-head { flex: none; flex-wrap: nowrap; gap: 8px; font-size: 16px; } .scene-head > span:first-child { flex: 1 1 0; min-width: 0; order: 0; overflow: hidden; text-overflow: ellipsis; } .scene-head .sound { order: 0; margin: 0; } .scene-head .sound button { height: 44px; min-width: 44px; padding: 0 10px; } .scene-head .sound button::after { top: 20px; } .scene-head .sound span { display: none; }
 .scene-head :is(.scene-quit, .scene-skip, .hint-btn) { min-height: 44px; padding: 0 16px; font-size: 15px; }
 .scene .scene-stage, .mission:not(.drill) .scene-stage, .drill .scene-stage { flex: 1 1 0; height: auto; min-height: 260px; } .scene .scene-stage canvas, .mission:not(.drill) .scene-stage canvas, .drill .scene-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

@@ -6,13 +6,15 @@
 .win-body.mode-card:has(+ .missions) { border-bottom: 2px dashed #d8c9a0; }
 
 /* 会話の画面の中の、問題のパネル */
-.drill.scene[open] { place-items: start center; } .work-ask:focus { outline: none; } .work-fill > span { display: inline-block; }
+.drill.scene[open] { place-items: center; } .work-ask:focus { outline: none; } .work-fill > span { display: inline-block; }
 .drill .scene-frame { cursor: default; }
-/* パソコンでは、答えのボタンまで1画面に入るよう、上の絵の高さを画面の高さから決める */
+/* パソコンでは、窓の高さをいっぱいに使う。上の絵は会話でも問題でも同じ高さにして(切りかわりで動かないように)、答えの欄が長いときだけ、ボタンまで1画面に入るように縮む。大きい窓では820pxまでにして、まん中に置く。
+   スマホの横向き(mobile.css)とiPad(tablet.css)は、それぞれの配置で上書きする */
 @media (min-width: 701px) {
-  .drill .scene-frame { width: min(860px, 100%); } .drill .scene-stage { height: clamp(176px, calc(100dvh - 520px), 440px); } .drill .scene-stage canvas { height: 100%; object-fit: fill; }
-  /* 会話のあいだは、町の絵の縦横の比を変えない(引きのばすのは、問題中の黒板だけ)。問題のパネルがないので、絵を高くする */
-  .drill:not(.has-fig) .scene-stage canvas { object-fit: cover; } .drill:not(.has-fig):not(:has(.scene-choice.work)) .scene-stage { height: clamp(176px, calc(100dvh - 336px), 484px); }
+  .drill .scene-frame { width: min(860px, 100%); display: flex; flex-direction: column; min-height: min(100dvh - 24px, 820px); max-height: calc(100dvh - 24px); } .drill .scene-head { flex: none; } .drill .scene-box { flex: 1 0 auto; }
+  .drill .scene-stage { flex: 0 1 clamp(176px, 100dvh - 336px, 484px); min-height: 176px; } .drill .scene-stage canvas { position: absolute; inset: 0; height: 100%; object-fit: fill; }
+  /* 会話のあいだは、町の絵の縦横の比を変えない(引きのばすのは、問題中の黒板だけ) */
+  .drill:not(.has-fig) .scene-stage canvas { object-fit: cover; }
   .drill .scene-fig { left: 50%; top: 5%; width: auto; height: 78%; aspect-ratio: 2; transform: translateX(-50%); }
   .drill .keys.few { grid-template-columns: repeat(12, 1fr); } .drill .scene-box.asking { padding: 10px 22px 12px; }
 }
@@ -40,6 +42,6 @@
 .work-help { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .work-help p { flex: 1 0 100%; } .work-help button { padding: 7px 12px; font-size: 14px; }
 .work-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .work-tools[hidden] { display: none; } .work-tools > button { padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 500; } .work .mode-btn { border-color: var(--m); background: none; } .mode-row { flex: 1 0 100%; } .mode-row[hidden] { display: none; } .work .mode { padding: 6px 2px; border-color: var(--m); background: #fff; color: #33284a; }
 /* 高さの低いパソコンの画面では、すきまをつめて、答えのボタンまで1画面に入れる */
-@media (min-width: 701px) and (max-height: 860px) { .drill .scene-stage { height: clamp(176px, calc(100dvh - 545px), 440px); } .drill .scene-choice.work { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 44px; } .scene-choice.work > * { flex: 1 0 100%; min-width: 0; } }
+@media (min-width: 701px) and (max-height: 860px) { .drill .scene-choice.work { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 44px; } .scene-choice.work > * { flex: 1 0 100%; min-width: 0; } }
 @media (max-width: 700px) { .drill .scene-frame { width: 100%; } .drill .has-fig .scene-fig, .drill.has-fig .scene-fig { left: 0; top: 0; width: 100%; } .drill .scene-box { padding: 10px 12px 44px; } .drill .scene-box.asking { padding-bottom: 12px; } .drill .scene-box.asking .scene-name { display: none; } .work-ask { font-size: 15px; margin-bottom: 6px; } .work-fill { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }

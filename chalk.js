@@ -74,5 +74,5 @@ const Chalk = (() => {
     if (out) out.innerHTML = k.length ? k.flatMap(s => split(s).map((x, _, all) => row(x, false, all.reduce((a, b) => b.length > a.length ? b : a)))).join("") : row(right, true);
     fit(el);
   }
-  return { pick, steps, tex, ask, why };
+  return { pick, steps, tex, ask, why, fit };
 })();
