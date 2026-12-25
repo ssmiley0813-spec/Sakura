@@ -83,6 +83,9 @@ const Save = (() => {
     if (isObj(r.raids)) s.raids = Object.fromEntries(Object.entries(r.raids).filter(([id, v]) => /^(\d|1[0-5])-[1-3]$/.test(id) && [1, 2].includes(v))); else delete s.raids;
     if (isObj(r.combo)) { const best = count(r.combo.best, 99999); s.combo = { now: Math.min(best, count(r.combo.now, 99999)), best, wins: count(r.combo.wins, 99999) }; } else delete s.combo;
     if (Number.isInteger(r.raidDay) && r.raidDay > 0 && r.raidDay < 99999) s.raidDay = r.raidDay; else delete s.raidDay;
+    // ボス戦(boss.js)の記録
+    if (isObj(r.bosses)) s.bosses = Object.fromEntries(Object.entries(r.bosses).filter(([id, v]) => /^(\d|1[0-5])$/.test(id) && [1, 2].includes(v))); else delete s.bosses;
+    if (isObj(r.bossMarks)) s.bossMarks = Object.fromEntries(Object.entries(r.bossMarks).filter(([id, v]) => isLesson(id) && [1, 2, 3].includes(v))); else delete s.bossMarks;
     // 今日の任務(today.js)の、報酬を受け取った印。学習の記録(study.js)は state に入れない
     if (isObj(r.errand) && Number.isInteger(r.errand.day) && r.errand.day > 0 && r.errand.day < 99999) s.errand = { day: r.errand.day, got: count(r.errand.got, 7) }; else delete s.errand;
     return s;

@@ -1,6 +1,6 @@
 /* ORBIT の物語データ。セリフを直すときは、このファイルだけを編集します。
    1行の形: ["話す人", "セリフ", "表情(省略可)"]
-   話す人: ao / mio / shin / roku(タンタ) / nazo(ナゼナシ) / n(ナレーション) / "@名前"(町の人。絵は名前から自動で作る)   表情: normal / smile / shock / serious
+   話す人: ao / mio / shin / roku(タンタ) / nazo(ナゼナシ) / n(ナレーション) / "!番号"(その町のボス。bosses.js) / "@名前"(町の人。絵は名前から自動で作る)   表情: normal / smile / shock / serious
    絵は、数学ⅠとAでは少年期(kid)、数学ⅡとBでは青年期(teen)に、自動で切り替わる(setEra)。表情は、顔の横の小さなしるしで見せる。
    問題: { ask: ["問題", ["選択肢", ...], 正解の番号], ok: [正解のセリフ], ng: [まちがえたときのセリフ。このあと同じ問題にもどる] }
    入力: { input: "name" }(名前) / { input: "body" }(見た目)。セリフの {name} は主人公の名前、{me} は一人称に置きかわる。ao は主人公。
@@ -22,7 +22,7 @@ const setEra = e => { era = e; };
 
 /* 町の人は、名前から顔の色や髪形を決める。seed は同じ名前ならいつも同じ */
 const seedOf = name => [...name].reduce((n, ch) => (n * 31 + ch.codePointAt(0)) >>> 0, 7);
-const whoIs = id => id[0] === "@" ? { name: id.slice(1), color: "#ffe39a", folk: true } : CAST[id];
+const whoIs = id => id[0] === "!" ? { name: BOSSES[id.slice(1)].name, color: "#ff9fb4", boss: true } : id[0] === "@" ? { name: id.slice(1), color: "#ffe39a", folk: true } : CAST[id];
 
 /* 主人公。名前と見た目はプロローグで選び、「設定」の画面でも変えられる */
 const BODIES = { girl: { label: "女の子", me: "あたし" }, boy: { label: "男の子", me: "オレ" } };

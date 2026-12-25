@@ -52,6 +52,7 @@ const Merge = (() => {
       log: () => mine.log || far.log, // 画面には使っていない古い項目
       modes: () => best(mine.modes, far.modes),
       // 再襲来: 記録はよいほう、連続正解はいまの数だけ「変わったほう」、追いはらった回数は増えた分を足す
+      bosses: () => best(mine.bosses, far.bosses), bossMarks: () => best(mine.bossMarks, far.bossMarks),
       raids: () => best(mine.raids, far.raids), raidDay: () => Math.max(num(mine.raidDay), num(far.raidDay)),
       combo: () => { const [b, m, f] = [base?.combo, mine.combo, far.combo], top = Math.max(num(m?.best), num(f?.best)); return { now: Math.min(top, num(pick(b?.now, m?.now, f?.now))), best: top, wins: count(base ? num(b?.wins) : undefined, m?.wins, f?.wins) }; },
       at: () => { const o = {}; for (const k of keys(far.at, mine.at)) o[k] = pick(base?.at?.[k], mine.at?.[k], far.at?.[k]); return o; },

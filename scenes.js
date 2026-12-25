@@ -4,9 +4,9 @@ const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const atoms = s => (s.match(/\$[^$]+\$|[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[0] === "$" && a.length > 2 ? MathText.html(a) : a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
 const rich = s => atoms(s).join("");
 const plain = s => (s.includes("$") ? MathText.read(s) : s).replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
-const imgSrc = name => `assets/${name}.png?v=k1225h`;
-const faceSrc = who => who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(リツ、シン、町の人)は左を向いて、向かい合う
-const iconSrc = who => who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
+const imgSrc = name => `assets/${name}.png?v=k1225i`;
+const faceSrc = who => who[0] === "!" ? Boss.src(who.slice(1)) : who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(リツ、シン、町の人)は左を向いて、向かい合う
+const iconSrc = who => who[0] === "!" ? Boss.src(who.slice(1), true) : who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
 const EMOTE = { smile: "♪", shock: "！", serious: "…" }; // 表情のしるし
 const emote = face => EMOTE[face] ? `<i class="emote ${face}" aria-hidden="true">${EMOTE[face]}</i>` : "";
 const sprites = {}; // キャンバスに描く小さな絵
@@ -106,6 +106,16 @@ const Scene = (() => {
     if (go < 1) put("nazenashi-m", 112 + Math.sin(t) * 5 + go * go * 190, 14 + Math.sin(t * 1.7) * 5 - go * 130);
     if (step === 4) for (let i = 0; i < 18; i++) R(["#ffd36d", "#ff9bab", "#8fe8ff"][i % 3], (i * 47 + Math.sin(t * 2 + i) * 6 + W) % W, (i * 31 + t * 26) % H, 3, 3);
   }
+  // ボス戦(boss.js)の背景。ゆらゆらゆれる、町の色の模様。手下の絵は boss.js が上に重ねるので、物語を読む画面(fx なし)のときだけ、ここでかく
+  function boss(ci, t, fx) {
+    if (fx?.study) return Field.board(c); const [a, b, e] = BOSSES[ci].cols, kind = ci % 4; R(a, 0, 0, W, H);
+    for (let y = 0; y < H; y += 3) {
+      const s = Math.sin(y * .045 + t * 1.1) * 22 + Math.sin(y * .1 - t * .7) * 7, n = Math.floor((y + Math.sin(t * .8) * 9 + 40) / 20);
+      for (let i = -2; i < 9; i++) { const x = i * 44 + s + (kind === 1 ? y * .7 % 44 : n % 2 * (kind === 3 ? 0 : 22)); c.globalAlpha = .62; if (kind !== 2 || (n + i) % 3) R(b, x, y, 22, 3); c.globalAlpha = .3; R(e, x + (kind === 2 ? 9 : 20), y, 3, 3); }
+    }
+    c.globalAlpha = .45; for (let y = 0; y < H; y += 3) { const w = 34 + Math.sin(y * .05 + t) * 8 + Math.abs(y - 80) * .45; R("#0a0718", 0, y, w, 3); R("#0a0718", W - w, y, w, 3); } c.globalAlpha = 1;
+    if (!fx) { const im = sprite(BOSSES[ci].art || "boss-shadow"); if (im.width) { const h = 130; put(BOSSES[ci].art || "boss-shadow", 160 - im.width / im.height * h / 2, 22 + Math.sin(t * 1.4) * 3, im.width / im.height * h); } }
+  }
   function shard(x, y, k) { const col = ["#ffd36d", "#71edb5", "#6de2ff", "#ff9bab", "#c9b8ff"][k % 5]; c.globalAlpha = .25; R(col, x - 7, y - 7, 15, 15); c.globalAlpha = 1; for (let d = -6; d <= 6; d++) R(d < 0 ? "#ffffff" : col, x - (6 - Math.abs(d)) * .6, y + d, (6 - Math.abs(d)) * 1.2 + 1, 1); }
   /* チュートリアルの秘密基地。step は直した数、s は直してからの秒数、bad はまちがえてからの秒数 */
   function cabin(t, { step = 0, s = 9, bad = 9 } = {}) {
@@ -145,10 +155,10 @@ const Scene = (() => {
     clear: t => { sky(t, ["#3f5fa8", "#7a7cc0", "#c98fb0", "#f6bf96"]); R("#fff0c0", 238, 74, 26, 26); for (let y = 104; y < 150; y += 4) R(y % 8 ? "#4a7fb0" : "#5a92c0", 0, y, W, 4); for (let i = 0; i < 26; i++) R("#ffe9c8", (i * 47 + Math.sin(t + i) * 4 + W) % W, 106 + i * 11 % 40, 9, 1); R("#6f7a68", 30, 98, 66, 12); R("#8a957c", 36, 94, 54, 8); lighthouse(62, 72, t); hills("#5b9a68", 156, 5, 4); for (let i = 0; i < 40; i++) R("#7fbf84", i * 53 % W, 158 + i * 17 % 22, 2, 4); party(160, 166, t, 24); c.globalAlpha = .8 * Math.max(0, 1 - (calm.matches ? 9 : t) * .5); R("#ffffff", 0, 0, W, H); c.globalAlpha = 1; }
   };
 
-  PLANETS.forEach((p, ci) => { BG["star" + ci] = t => Field.starmap(c, t, ci, planetsOf(courseOf(ci)), chapterDone, false, courseOf(ci)); BG["arrive" + ci] = t => Field.arrive(c, ci, t); BG["raid" + ci] = (t, fx) => raid(ci, t, fx); BG["land" + ci] = t => Field.planet(c, ci, t, doneFlags(ci), Crown.rank(ci)); p.missions.forEach((_, li) => { BG[`job${ci}-${li}`] = (t, fx) => fx?.study ? Field.board(c) : Field.job(c, ci, li, t, fx); }); });
+  PLANETS.forEach((p, ci) => { BG["star" + ci] = t => Field.starmap(c, t, ci, planetsOf(courseOf(ci)), chapterDone, false, courseOf(ci)); BG["arrive" + ci] = t => Field.arrive(c, ci, t); BG["raid" + ci] = (t, fx) => raid(ci, t, fx); BG["boss" + ci] = (t, fx) => boss(ci, t, fx); BG["land" + ci] = t => Field.planet(c, ci, t, doneFlags(ci), Crown.rank(ci)); p.missions.forEach((_, li) => { BG[`job${ci}-${li}`] = (t, fx) => fx?.study ? Field.board(c) : Field.job(c, ci, li, t, fx); }); });
 
   /* 場面の時代。導入は少年期、ほかは科目で決まる */
-  const eraFor = id => { if (typeof id !== "string") id = id.steps[0].bg; if (/^(prologue|tutorial)$/.test(id)) return "kid"; if (id === "base") return eraOf(courseNo()); const n = id.match(/^(?:open|close|job|land|raid)(\d+)/), k = n ? courseOf(Number(n[1])) : COURSES.findIndex(x => x.open === id || x.end === id); return eraOf(Math.max(0, k)); };
+  const eraFor = id => { if (typeof id !== "string") id = id.steps[0].bg; if (/^(prologue|tutorial)$/.test(id)) return "kid"; if (id === "base") return eraOf(courseNo()); const n = id.match(/^(?:open|close|job|land|raid|boss)(\d+)/), k = n ? courseOf(Number(n[1])) : COURSES.findIndex(x => x.open === id || x.end === id); return eraOf(Math.max(0, k)); };
   const SLOT = { ao: ".left", roku: ".left2", shin: ".right2" }; // そのほかの人(リツ、町の人、ナゼナシ)は右の端
   let box = null;
   /* 立ち絵の大きさと位置。絵ごとに頭の大きさがちがうので、全身の高さではなく、頭の大きさと目の高さをそろえて、全員が同じ距離に立って見えるようにする。
@@ -183,7 +193,7 @@ const Scene = (() => {
     }
   }
   /* id は SCENES の名前か、同じ形の場面そのもの(任務は app.js が組み立てる)。quit があると、途中でやめるボタンが出て、「とばす」は次の問題まで進む。
-     場面の中には、セリフと入力のほかに { head: 上の見出し }、{ fig: [章, 任務] または null }、{ mark: 目印, do: 処理 }、{ card: 公式ヒントで先に開くカード }、{ more: 続きの会話を返す関数 }、{ work: 3段階の問題 } を置ける。hint: "章-任務" があると、「公式ヒント」のボタンが出る */
+     場面の中には、セリフと入力のほかに { head: 上の見出し }、{ fig: [章, 任務] または null }、{ mark: 目印, do: 処理 }、{ card: 公式ヒントで先に開くカード }、{ more: 続きの会話を返す関数 }、{ bg: 背景を変える }、{ work: 3段階の問題 } を置ける。hint: "章-任務" があると、「公式ヒント」のボタンが出る */
   function play(id) {
     if (box) return Promise.resolve();
     const def = typeof id === "string" ? SCENES[id] : id; setEra(eraFor(id));
@@ -207,17 +217,19 @@ const Scene = (() => {
         slot.onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; e.stopPropagation(); slot.innerHTML = ""; slot.onclick = null; next.hidden = false; next.focus({ preventScroll: true }); then(Number(b.dataset.pick)); show(); };
       };
       // 会話ではない項目(見出し、図、処理)を行う
+      const place = b => { if (b === bg) return; bg = b; Sound.scene(bg); t0 = performance.now(); box.querySelectorAll(".scene-actor").forEach(a => a.hidden = true); };
       const run = l => {
+        if (l.bg) place(l.bg);
         if (l.head) q(".scene-head span").textContent = l.head;
         if (l.fig !== undefined) { const f = q(".scene-fig"); f.hidden = !l.fig; f.classList.remove("chalk"); f.innerHTML = l.fig ? Fig.html(...l.fig) : ""; box.classList.toggle("has-fig", !!l.fig); }
-        if (l.do) l.do(fx);
+        if (l.do) { l.do(fx); last = -9e9; } // 動きを減らす設定でも、背景をすぐに描き直す
         if (l.card !== undefined && q(".scene-hint")) q(".scene-hint").dataset.card = l.card; // 公式ヒントで、先に開くカード(formulas.js)
       };
       const show = () => {
-        while (queue.length && (queue[0].l.head || queue[0].l.fig !== undefined || queue[0].l.mark || queue[0].l.more || queue[0].l.card !== undefined)) { const l = queue.shift().l; if (l.more) queue = l.more().map(x => ({ l: x })).concat(queue); else run(l); }
+        while (queue.length && (queue[0].l.head || queue[0].l.fig !== undefined || queue[0].l.mark || queue[0].l.more || queue[0].l.bg || queue[0].l.card !== undefined)) { const l = queue.shift().l; if (l.more) queue = l.more().map(x => ({ l: x })).concat(queue); else run(l); }
         const item = queue.shift(); if (!item) return end();
         q(".scene-box").classList.remove("asking");
-        if (item.bg && item.bg !== bg) { bg = item.bg; Sound.scene(bg); t0 = performance.now(); box.querySelectorAll(".scene-actor").forEach(a => a.hidden = true); }
+        if (item.bg) place(item.bg);
         if (item.l.input) {
           clearInterval(timer); timer = 0; next.hidden = true; q(".scene-box").classList.add("asking"); const slot = q(".scene-choice"), isName = item.l.input === "name";
           const pick = v => { setPlayer(isName ? { name: v } : { body: v }); slot.innerHTML = ""; slot.onclick = null; next.hidden = false; next.focus(); show(); };
@@ -251,7 +263,7 @@ const Scene = (() => {
         const [who, raw, face] = item.l, cast = who === "n" ? null : whoIs(who), s = say(raw), cut = atoms(s); full = cut.join("");
         q(".scene-name").textContent = cast ? cast.name : ""; q(".scene-box").classList.toggle("narration", !cast); q(".scene-box").style.setProperty("--who", cast ? cast.color : "#eaf3ff");
         box.querySelectorAll(".scene-actor").forEach(a => { a.classList.remove("on"); a.lastChild.className = "emote"; a.lastChild.textContent = ""; });
-        if (cast) { const a = q(SLOT[who] || ".right"); a.firstChild.src = faceSrc(who); a.dataset.who = cast.folk ? Folk.radio(cast.name) ? "radio" : "folk" : who; a.hidden = who === "nazo" && /^(nazo|core|raid\d+)$/.test(bg); /* 背景に大きく描いてある場面では重ねない */ a.classList.add("on"); if (EMOTE[face]) { a.lastChild.className = `emote ${face}`; a.lastChild.textContent = EMOTE[face]; } layout(); }
+        if (cast && !cast.boss) { const a = q(SLOT[who] || ".right"); a.firstChild.src = faceSrc(who); a.dataset.who = cast.folk ? Folk.radio(cast.name) ? "radio" : "folk" : who; a.hidden = who === "nazo" && /^(nazo|core|raid\d+)$/.test(bg); /* 背景に大きく描いてある場面では重ねない */ a.classList.add("on"); if (EMOTE[face]) { a.lastChild.className = `emote ${face}`; a.lastChild.textContent = EMOTE[face]; } layout(); }
         q(".scene-face").hidden = !cast; if (cast) q(".scene-face").src = iconSrc(who);
         q(".scene-live").textContent = (cast ? cast.name + "。" : "") + plain(s);
         const el = q(".scene-text"); clearInterval(timer); timer = 0; el.style.minHeight = ""; el.innerHTML = full; el.style.minHeight = el.offsetHeight + "px"; // 文字を送る間に箱の高さが変わらないようにする
@@ -278,4 +290,4 @@ const Scene = (() => {
 })();
 // 切り替えで画像がちらつかないよう、先に読み込んでおく。町の地図や秘密基地の絵で使う小さい絵は、sprite に入れる
 ["kid", "teen"].forEach(e => { ["girl", "boy", "mio", "shin", "kemon"].forEach(n => { ["", "-face"].forEach(x => { new Image().src = imgSrc(`${e}-${n}${x}`); }); sprite(`${e}-${n}-s`); }); ["mio-l", "shin-l"].forEach(n => { new Image().src = imgSrc(`${e}-${n}`); }); });
-["nazenashi", "nazenashi-face"].forEach(n => { new Image().src = imgSrc(n); }); sprite("nazenashi-m"); sprite("mob-s"); sprite("mob-shop");
+["nazenashi", "nazenashi-face"].forEach(n => { new Image().src = imgSrc(n); }); sprite("nazenashi-m"); sprite("boss-shadow"); BOSSES.forEach(b => b.art && sprite(b.art)); sprite("mob-s"); sprite("mob-shop");

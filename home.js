@@ -125,7 +125,7 @@ const Home = (() => {
   const whereIs = id => ROOMS.findIndex((_, k) => (k ? state.home.rooms[k]?.put : state.home.put)?.[id]);
   function putAt(id, to) { const k = whereIs(id); if (k >= 0) delete (k ? state.home.rooms[k] : state.home).put[id]; if (to) spot().put[id] = to; save(); }
   const has = id => STARTER.some(s => s.id === id) || state.home.own.includes(id) || EXTRA.some(x => x.id === id && x.got());
-  const coins = () => Math.max(0, state.xp * COIN_PER_XP + shards() * SHARD + Crown.coins() + Raid.coins() + data().extra - (data().spent || 0) - data().own.reduce((n, id) => n + ITEMS[id].price, 0));
+  const coins = () => Math.max(0, state.xp * COIN_PER_XP + shards() * SHARD + Crown.coins() + Raid.coins() + Boss.coins() + data().extra - (data().spent || 0) - data().own.reduce((n, id) => n + ITEMS[id].price, 0));
   const yen = n => `${n.toLocaleString("ja-JP")}コイン`;
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const bonus = n => { data().extra += n; save(); }; // 今日の襲来(raid.js)のコイン
@@ -428,7 +428,7 @@ const Home = (() => {
     const stage = stageOf(`${edit ? spots() : `<button class="cockpit" style="${pct(...[W / 2 + 56, 66])}" data-nav="map"><span>地図へ</span></button>`}`);
     if (edit) return `<h1 class="sr">${ROOMS[cur].name}のもようがえ</h1><div class="split">${stage}${editPanel()}</div>`;
     return `<h1 class="sr">秘密基地 ORBIT</h1>${roomTabs()}<div class="split">${stage}<section class="win"><h2 class="win-head">秘密基地 ORBIT<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">地図をひらいて出かける</button>${Today.button()}<button class="btn sub wide" data-home="edit">もようがえをする</button>${Care.button()}${Live.toggle()}<button class="btn sub wide" data-nav="course">科目をえらぶ<small>いまは${course().name}</small></button><button class="btn sub wide" data-shop="${ci}">${PLANETS[ci].name}の町のお店「${SHOPS[ci].name}」</button>
-    <div class="gauge"><span style="width:${h.own.length / GOODS.length * 100}%"></span><b>集めた品物 ${h.own.length}/${GOODS.length}</b></div><details class="how"><summary>コインのもらい方</summary><ul><li>任務を初めて解決すると ${yen(10 * COIN_PER_XP)}</li><li>町の任務をぜんぶ解決すると、さらに ${yen(SHARD)}</li><li>解決ずみの任務を別の日に復習すると ${yen(REVIEW)}（1日${REVIEW_MAX}つまで）</li><li>銀と金の王冠は、1つ ${yen(Crown.COIN)}</li><li>町の王冠がそろうと、銀の町で ${yen(Crown.TOWN[2])}、金の町で ${yen(Crown.TOWN[3])}</li><li>再襲来のナゼナシを追いはらうと、町と解き方ごとに ${yen(Raid.WIN)}。ノーミスなら、さらに ${yen(Raid.CLEAN)}</li><li>「今日の襲来」を追いはらうと ${yen(Raid.DAY)}（1日1回）</li><li>「今日の任務」を達成すると、1つ ${yen(Today.COIN)}（1日3つ）</li></ul><p>買い物をしても、XPと階級は減りません。</p></details></div></section></div>`;
+    <div class="gauge"><span style="width:${h.own.length / GOODS.length * 100}%"></span><b>集めた品物 ${h.own.length}/${GOODS.length}</b></div><details class="how"><summary>コインのもらい方</summary><ul><li>任務を初めて解決すると ${yen(10 * COIN_PER_XP)}</li><li>町の任務をぜんぶ解決すると、さらに ${yen(SHARD)}</li><li>解決ずみの任務を別の日に復習すると ${yen(REVIEW)}（1日${REVIEW_MAX}つまで）</li><li>銀と金の王冠は、1つ ${yen(Crown.COIN)}</li><li>町の王冠がそろうと、銀の町で ${yen(Crown.TOWN[2])}、金の町で ${yen(Crown.TOWN[3])}</li><li>町のボスに初めて勝つと ${yen(Boss.WIN)}。理解度がぜんぶ◎なら、さらに ${yen(Boss.FULL)}</li><li>再襲来のナゼナシを追いはらうと、町と解き方ごとに ${yen(Raid.WIN)}。ノーミスなら、さらに ${yen(Raid.CLEAN)}</li><li>「今日の襲来」を追いはらうと ${yen(Raid.DAY)}（1日1回）</li><li>「今日の任務」を達成すると、1つ ${yen(Today.COIN)}（1日3つ）</li></ul><p>買い物をしても、XPと階級は減りません。</p></details></div></section></div>`;
   }
   function spots() { // もようがえ中にタップできるマス
     const id = edit.id, kind = id && ITEMS[id].kind, out = [], h = data();

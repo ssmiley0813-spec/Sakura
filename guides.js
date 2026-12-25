@@ -55,6 +55,8 @@ const GUIDES = {
   crown: { title: "王冠集め", on: "planet", when: () => state.done.length && has(".crown-card"), open: () => go("planet", { ci: here() }, true), steps: [
     [".mission-row .crowns", ["mio", "任務には、王冠が3つずつあるよ。「きほん」で銅、「ひょうじゅん」で銀、「チャレンジ」で金。むずかしいほうで解くと、下の王冠もいっしょにもらえるよ。", "smile"]],
     [".crown-card", ["ao", "町の王冠がそろうと、町の見た目が豪華になるんだって！ 解決した任務は「本番だけ解く」でも、王冠が取れるよ。", "smile"]] ] },
+  boss: { title: "町のボス", on: "planet", when: () => Boss.open(params.ci) && has(".boss-row"), open: () => go("planet", { ci: list().find(Boss.open) ?? here() }, true), steps: [
+    [".boss-row", ["mio", "任務をぜんぶ解決した町には、さいごにボスがいるよ。計算して作戦を立てると、すごく強い攻撃ができるんだ。負けることはないから、気軽にためしてみて。", "smile"]] ] },
   raid: { title: "ナゼナシ再襲来", on: "planet", when: () => has(".raid-card"), open: () => go("planet", { ci: list().find(Raid.open) ?? here() }, true), steps: [
     [".raid-card", ["shin", "解決した町に、ナゼナシがまた来るみたいだ。問題の数字は毎回変わるから、答えをおぼえるだけでは追いはらえないよ。"]],
     [".raid-list", ["mio", "強さは「問題の解き方」と同じ3つ。一度もまちがえずに追いはらうと「ノーミス」の記録が残るよ。ためしたいときに、いつでもどうぞ。", "smile"]] ] },

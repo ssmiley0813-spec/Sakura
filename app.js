@@ -40,7 +40,7 @@ const rank = (xp = state.xp) => RANKS.filter(([need]) => xp >= need).pop()[1];
 function save() { if (!Save.write()) showToast("この端末では学習記録を保存できません"); }
 function showToast(text) { toast.textContent = text; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 2800); }
 
-function sceneOpen(id) { const k = COURSES.findIndex(c => c.end === id), ci = Number(id.replace(/\D/g, "")); if (k >= 0) return allDone(k); return !/^(open|close)\d+$/.test(id) ? true : id.startsWith("open") ? seen(id) || doneCount(ci) > 0 : chapterDone(ci); }
+function sceneOpen(id) { const k = COURSES.findIndex(c => c.end === id), ci = Number(id.replace(/\D/g, "")); if (k >= 0) return allDone(k); return !/^(open|close)\d+$/.test(id) ? true : id.startsWith("open") ? seen(id) || doneCount(ci) > 0 : chapterDone(ci) && (Boss.won(ci) || seen(id)); }
 async function playScene(id) { Guide.close(); const how = await Scene.play(id); if (!seen(id)) { state.scenes.push(id); save(); } return how; }
 
 /* 画面の切り替え。いったん暗くして、次の画面だけを出す。quiet なら、初めての画面の案内(guides.js)を出さない */
@@ -71,7 +71,7 @@ async function land(ci) { state.at = { ...state.at, [courseNo()]: ci }; if (ci <
 /* ===== いまの位置(どの画面でも上に出るロードマップ) ===== */
 function roadTemplate() {
   const h = here(), m = nextIn(h), ms = PLANETS[h].missions;
-  const now = m < 0 ? (allDone() ? "すべての任務を解決しました" : "この町の任務はすべて解決しました") : `任務 ${m + 1}/${ms.length}「${ms[m].place}」${chapters[h].lessons[m][0]} ${stars(ms[m])}`;
+  const now = m < 0 ? (allDone() ? "すべての任務を解決しました" : Boss.waiting(h) ? "任務はすべて解決。でも、この町には、まだなにかが……" : "この町の任務はすべて解決しました") : `任務 ${m + 1}/${ms.length}「${ms[m].place}」${chapters[h].lessons[m][0]} ${stars(ms[m])}`;
   return `<ol class="road" aria-label="${course().name}のロードマップ" style="--n:${list().length + 1}">${list().map(ci => [PLANETS[ci], ci]).map(([p, ci]) => `<li class="${chapterDone(ci) ? "done" : ""} ${ci === h ? "here" : ""}"><button data-road="${ci}" ${ci === h ? 'aria-current="step"' : ""}><canvas width="81" height="81" data-globe="${ci}" aria-hidden="true"></canvas>${ci === h ? `<img class="here-ship" src="${imgSrc(heroSprite())}" alt="">` : ""}<span class="road-name">${p.name}</span><span class="road-unit">${p.unit}</span><span class="road-count">${chapterDone(ci) ? "解決" : `${doneCount(ci)}/${p.missions.length}`}</span></button></li>`).join("")}<li class="goal ${allDone() ? "done" : ""}"><canvas class="goal-pic" width="81" height="81" data-goal="${courseNo()}" aria-hidden="true"></canvas><span class="road-name">${course().goal}</span><span class="road-unit">${course().token} ${foundIn()}/${list().length}</span></li></ol>
   <p class="now"><button class="course-chip" data-nav="course" aria-label="科目をえらぶ。いまは${course().name}">${course().name}<i aria-hidden="true">▼</i></button><b>いまここ</b><span>${PLANETS[h].name}の町<i class="now-unit">（${PLANETS[h].unit}）</i>　${now}</span>${m < 0 ? (allDone() || screen === "map" ? "" : `<button class="btn resume" data-nav="map">次の町へ</button>`) : screen === "planet" ? "" : `<button class="btn resume" data-resume>つづきへ</button>`}</p>`;
 }
@@ -99,18 +99,19 @@ function courseTemplate() {
 function mapTemplate() {
   const ci = params.pick ?? here(), p = PLANETS[ci], next = nextPlanet(), st = chapterDone(ci) ? "解決ずみ" : ci === next ? "次の目的地" : doneCount(ci) ? "冒険中" : "まだ行っていない";
   const ids = list(), pos = Field.mapOf(ids.length);
-  return `<h1 class="sr">地図</h1><div class="split"><div class="stage"><canvas width="320" height="180" data-anim="map" aria-hidden="true"></canvas>${ids.map((k, n) => [PLANETS[k], k, n]).map(([q, k, n]) => `<button class="map-pin ${k === ci ? "active" : ""}" style="left:${pos[n][0] / 3.2}%;top:${pos[n][1] / 1.8}%" data-pick="${k}" aria-label="${q.name}の町を調べる${k === here() ? "（いまここ）" : ""}"><span>${n + 1} ${q.name}</span>${Raid.badge(k)}</button>`).join("")}</div>
-  <section class="win"><h2 class="win-head">${ids.indexOf(ci) + 1}. ${p.name}の町<span class="tag">${st}</span></h2><div class="win-body"><p class="unit-name">${course().name}「${p.unit}」<small>${p.catch}</small></p><button class="btn wide" data-land="${ci}">この町へ行く</button>${Raid.note(ci)}<h3>困りごと</h3><p>${p.trouble}</p><h3>「${p.unit}」が必要な理由</h3><p>${p.why}</p><div class="gauge"><span style="width:${doneCount(ci) / p.missions.length * 100}%"></span><b>解決 ${doneCount(ci)}/${p.missions.length}</b></div>${ci > next && !doneCount(ci) ? `<p class="note">物語の順番では、次は${PLANETS[next].name}の町です。先にこの単元を学ぶこともできます。</p>` : ""}</div></section></div>${allDone() ? `<button class="btn wide ending-btn" data-scene="${course().end}">${course().goal}の場面を見る</button>` : ""}`;
+  return `<h1 class="sr">地図</h1><div class="split"><div class="stage"><canvas width="320" height="180" data-anim="map" aria-hidden="true"></canvas>${ids.map((k, n) => [PLANETS[k], k, n]).map(([q, k, n]) => `<button class="map-pin ${k === ci ? "active" : ""}" style="left:${pos[n][0] / 3.2}%;top:${pos[n][1] / 1.8}%" data-pick="${k}" aria-label="${q.name}の町を調べる${k === here() ? "（いまここ）" : ""}"><span>${n + 1} ${q.name}</span>${Raid.badge(k)}${Boss.badge(k)}</button>`).join("")}</div>
+  <section class="win"><h2 class="win-head">${ids.indexOf(ci) + 1}. ${p.name}の町<span class="tag">${st}</span></h2><div class="win-body"><p class="unit-name">${course().name}「${p.unit}」<small>${p.catch}</small></p><button class="btn wide" data-land="${ci}">この町へ行く</button>${Boss.note(ci)}${Raid.note(ci)}<h3>困りごと</h3><p>${p.trouble}</p><h3>「${p.unit}」が必要な理由</h3><p>${p.why}</p><div class="gauge"><span style="width:${doneCount(ci) / p.missions.length * 100}%"></span><b>解決 ${doneCount(ci)}/${p.missions.length}</b></div>${ci > next && !doneCount(ci) ? `<p class="note">物語の順番では、次は${PLANETS[next].name}の町です。先にこの単元を学ぶこともできます。</p>` : ""}</div></section></div>${allDone() ? `<button class="btn wide ending-btn" data-scene="${course().end}">${course().goal}の場面を見る</button>` : ""}`;
 }
 function planetTemplate() {
   const ci = params.ci, p = PLANETS[ci], next = nextIn(ci);
   return `<h1 class="sr">${p.name}の町</h1><div class="split"><div class="stage"><canvas width="320" height="180" data-anim="planet" aria-hidden="true"></canvas><button class="btn sub to-map" data-nav="map">地図にもどる</button>${p.missions.map((m, li) => { const [x, y] = Field.lotXY(Field.LOTS[li]); return `<button class="lot-pin ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" style="left:${x / 3.2}%;top:${(y - 2) / 1.8}%" data-mission="${li}" aria-label="任務${li + 1} ${m.place}"><span>${isDone(ci, li) ? "✓" : li + 1}</span></button>`; }).join("")}</div>
-  <section class="win"><h2 class="win-head">${p.name}の任務<span class="tag">${doneCount(ci)}/${p.missions.length} 解決</span></h2>${Drill.has(ci, 0) ? Drill.card() : ""}<ol class="missions">${p.missions.map((m, li) => `<li><button class="mission-row ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" data-mission="${li}"><i>${isDone(ci, li) ? "✓" : li + 1}</i><span><b>${m.place}</b><small>${chapters[ci].lessons[li][0]}${levelTag(m)}${Crown.row(ci, li)}</small></span>${li === next ? `<img class="route-me" src="${faceSrc("ao")}" alt="">` : ""}<em>${isDone(ci, li) ? "解決" : li === next ? (chapterDone(ci) ? "新しい依頼" : "次はここ！") : "依頼あり"}</em></button></li>`).join("")}</ol>${levelGuide(p.missions)}${Crown.card(ci)}${Raid.card(ci)}${chapterDone(ci) ? `<div class="win-body"><button class="btn wide" data-nav="map">地図にもどって次の町へ</button></div>` : ""}<div class="win-body book-link"><button class="btn sub wide" data-nav="book">${course().name}の公式集を見る</button></div><div class="win-body shop-link"><button class="btn sub wide" data-shop="${Home.shopOf(ci)}">お店「${SHOPS[Home.shopOf(ci)].name}」をのぞく<small>${Home.yen(Home.coins())}</small></button></div></section></div>`;
+  <section class="win"><h2 class="win-head">${p.name}の任務<span class="tag">${doneCount(ci)}/${p.missions.length} 解決</span></h2>${Drill.has(ci, 0) ? Drill.card() : ""}<ol class="missions">${p.missions.map((m, li) => `<li><button class="mission-row ${isDone(ci, li) ? "done" : li === next ? "next" : ""}" data-mission="${li}"><i>${isDone(ci, li) ? "✓" : li + 1}</i><span><b>${m.place}</b><small>${chapters[ci].lessons[li][0]}${levelTag(m)}${Crown.row(ci, li)}</small></span>${li === next ? `<img class="route-me" src="${faceSrc("ao")}" alt="">` : ""}<em>${isDone(ci, li) ? "解決" : li === next ? (chapterDone(ci) ? "新しい依頼" : "次はここ！") : "依頼あり"}</em></button></li>`).join("")}${Boss.row(ci)}</ol>${levelGuide(p.missions)}${Boss.card(ci)}${Crown.card(ci)}${Raid.card(ci)}${chapterDone(ci) ? `<div class="win-body"><button class="btn wide" data-nav="map">地図にもどって次の町へ</button></div>` : ""}<div class="win-body book-link"><button class="btn sub wide" data-nav="book">${course().name}の公式集を見る</button></div><div class="win-body shop-link"><button class="btn sub wide" data-shop="${Home.shopOf(ci)}">お店「${SHOPS[Home.shopOf(ci)].name}」をのぞく<small>${Home.yen(Home.coins())}</small></button></div></section></div>`;
 }
 
 function logTemplate() {
   const ids = ["prologue", "tutorial", course().open, ...list().flatMap(ci => [`open${ci}`, `close${ci}`]), course().end];
   return `<div class="page"><h1>記録</h1>${Story.link("ストーリーを読む<small>問題を解かなくても、ぜんぶ読めます</small>", "btn wide story-link")}<section class="win"><h2 class="win-head">冒険の成果<span class="tag">${rank()}</span></h2><div class="win-body"><p class="big-number">${state.xp}<small> XP　${COURSES.filter(c => c.ready).length}科目で解決 ${state.done.length}</small></p>${COURSES.map((c, k) => c.ready ? `<h3>${c.name}　${c.token} ${foundIn(k)}/${c.size}</h3><ul class="unit-list">${planetsOf(k).map(ci => [PLANETS[ci], ci]).map(([p, ci]) => `<li><span>${p.unit}</span><div class="gauge"><span style="width:${doneCount(ci) / p.missions.length * 100}%"></span><b>${doneCount(ci)}/${p.missions.length}</b></div></li>`).join("")}</ul>` : "").join("")}</div></section>
+  ${Boss.records()}
   ${Crown.panel()}
   ${Raid.panel()}
   <section class="win"><h2 class="win-head">冒険日記（${course().name}）<span class="tag">${ids.filter(sceneOpen).length}/${ids.length}話</span></h2><div class="win-body scene-grid">${ids.map(id => sceneOpen(id) ? `<button class="scene-card" data-scene="${id}"><canvas width="320" height="180" data-still="${id}" aria-hidden="true"></canvas><span>${SCENES[id].title}</span></button>` : `<div class="scene-card locked"><div class="scene-lock">？</div><span>物語を進めるとひらく</span></div>`).join("")}</div></section>
@@ -168,13 +169,27 @@ function missionScene(ci, li, onSolve) {
     { mark: "real", do: fx => { fx.step = 3; fx.study = true; } }, { head: `本番${stars(m)}｜${m.place}`, fig: [ci, li], card: Formula.first(key, 3) }, QTALK[key][3], real
   ] }] };
 }
+/* 町の終わり。ボス戦(boss.js)に勝つと、かけらを手に入れる場面へ進む。途中でやめたときは、町の「ボス」の行からいつでも戦える。
+   [ほかの画面へ動いたか, 知らせる文字] を返す */
+async function closeTown(ci) {
+  let news = "";
+  if (!Boss.won(ci)) { Sound.se("solve"); news = await Boss.play(ci); if (!Boss.won(ci)) return [false, news]; }
+  if (seen(`close${ci}`)) return [false, news];
+  Sound.se("clear"); await playScene(`close${ci}`);
+  if (allDone() && !seen(course().end)) { await playScene(course().end); await go("home", { room: Home.roomFor(courseNo()) }); } else await go("map", { pick: nextPlanet() });
+  return [true, news];
+}
+async function startBoss(ci) {
+  const again = Boss.won(ci), [moved, news] = again ? [false, await Boss.play(ci)] : await closeTown(ci);
+  if (!moved) { render(); view.querySelector(Boss.won(ci) ? ".boss-card" : ".boss-row")?.scrollIntoView({ block: "center" }); view.querySelector(".boss-row").focus({ preventScroll: true }); } if (news && !Guide.on()) showToast(news);
+}
 async function startMission(ci, li) {
   let first = false, got = ""; const had = Crown.snap(ci, li); Guide.close();
   const how = await Scene.play(missionScene(ci, li, () => { first = complete(ci, li); const coin = Home.reward(ci, li, first); got = first ? `任務を解決！ 10 XP と ${coin}` : `復習が完了！${coin && ` ${coin}`}`; }));
   const crown = Crown.news(ci, li, had), party = Crown.party(ci, had); if (crown) got = `${got} ${crown}`.trim();
   if (party) { Sound.se("clear"); await Scene.play(party); }
   const tell = () => { if (got && !Guide.on()) showToast(got); }; // もらったものは、会話を止めずに、もどった画面で短く知らせる
-  if (first && clearedNow === ci) { Sound.se("clear"); await playScene(`close${ci}`); if (allDone()) { await playScene(course().end); await go("home", { room: Home.roomFor(courseNo()) }); return tell(); } await go("map", { pick: nextPlanet() }); return tell(); }
+  if (first && clearedNow === ci) { const [moved, more] = await closeTown(ci); got = `${got} ${more}`.trim(); if (moved) return tell(); }
   render(); if (how !== "quit") view.querySelector(".mission-row.next")?.focus({ preventScroll: true });
   if (first) Guide.next();
   tell();
@@ -217,6 +232,7 @@ app.addEventListener("click", e => {
   if (d.pick !== undefined) { if (Number(d.pick) === (params.pick ?? here())) return land(Number(d.pick)); params.pick = Number(d.pick); render(); view.querySelector(`[data-pick="${d.pick}"]`).focus({ preventScroll: true }); return; }
   if (d.land !== undefined) return land(Number(d.land));
   if (d.mission !== undefined) return startMission(params.ci, Number(d.mission));
+  if (d.boss !== undefined) return startBoss(Number(d.boss));
   if (d.book) { params = { k: d.book === "j" ? "j" : Number(d.book) }; render(); view.querySelector(`[data-book="${d.book}"]`).focus({ preventScroll: true }); return; }
   if (d.scene) return playScene(d.scene).then(render);
   if (b.classList.contains("brand")) return go("title");

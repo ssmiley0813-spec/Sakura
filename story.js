@@ -26,7 +26,7 @@ const Story = (() => {
   function itemsOf(id) {
     const scene = s => SCENES[s].steps.flatMap(x => [{ bg: x.bg }, ...x.lines]), ci = townOf(id);
     if (ci < 0) return scene(id);
-    return [...scene(`open${ci}`), ...PLANETS[ci].missions.flatMap((m, li) => [{ part: `依頼${li + 1}　${m.place}` }, { bg: `job${ci}-${li}` }, ...m.talk, ["n", m.why], { solve: chapters[ci].lessons[li][0] }, m.after]), { part: "町の困りごとが、ぜんぶ解決した" }, ...scene(`close${ci}`)];
+    return [...scene(`open${ci}`), ...PLANETS[ci].missions.flatMap((m, li) => [{ part: `依頼${li + 1}　${m.place}` }, { bg: `job${ci}-${li}` }, ...m.talk, ["n", m.why], { solve: chapters[ci].lessons[li][0] }, m.after]), ...Boss.story(ci), { part: "町の困りごとが、ぜんぶ解決した" }, ...scene(`close${ci}`)];
   }
   const textOf = x => Array.isArray(x) ? (Array.isArray(x[0]) ? x.map(textOf).join("") : x[1]) : x.ask ? x.ask[0] + textOf(x.ok) : x.choice ? x.choice.map(c => c[0] + textOf(c[1])).join("") : "";
   const minutes = id => Math.max(1, Math.round([...itemsOf(id).map(textOf).join("")].length / 450));

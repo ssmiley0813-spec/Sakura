@@ -14,6 +14,8 @@ const Sound = (() => {
     map: { bpm: 84, wave: "tri", beat: "", bars: ["Dm|d5 - - - a5 - - -", "Bb|f5 - - g5 f5 - d5 -", "F|c5 - - - a5 - - -", "C|g5 - - e5 c5 - - -", "Dm|d5 - f5 - a5 - d6 -", "Bb|bb5 - - a5 f5 - - -", "Gm|g5 - bb5 - d6 - - -", "C|c6 - g5 - e5 - - ."] },
     shop: { bpm: 120, wave: "p25", beat: "soft", bars: ["C|c5 . e5 g5 . e5 c5 .", "Am|a4 . c5 e5 . c5 a4 .", "Dm|d5 . f5 a5 . f5 d5 .", "G|g5 - f5 d5 b4 - - .", "C|g5 . c6 . g5 e5 c5 .", "Am|e5 . a5 . e5 c5 a4 .", "F|f5 a5 c6 . a5 . f5 .", "G|g5 . b5 . g5 - - ."] },
     tense: { bpm: 76, wave: "tri", beat: "", bars: ["Am|a4 - - - . . c5 b4", "Am|e4 - - - - - - .", "F|f4 - a4 - c5 - - -", "E|b4 - - g#4 e4 - - ."] },
+    // ボス戦。すっとぼけた、うろうろする調子
+    boss: { bpm: 132, wave: "p25", beat: "march", bars: ["Cm|c4 . eb4 . f#4 g4 . c5", "Cm|. bb4 . g4 eb4 . . .", "Ab|ab4 . c5 . d5 eb5 . c5", "G|. b4 . g4 f4 . d4 .", "Cm|c5 . c5 eb5 . d5 . g4", "Fm|ab4 . f4 . c5 - ab4 .", "Ab|eb5 - c5 . ab4 . f#4 .", "G|g4 . . g4 b4 . d5 ."] },
     // 町の曲。フォルミナ(工場)、ロジカ(霧)、パラボ(投げる)、トリゴナ(谷)、スタティア(風)
     planet0: { bpm: 116, wave: "p25", beat: "march", bars: ["G|g4 b4 d5 . g5 . d5 b4", "Em|e5 . e5 g5 b4 - - .", "C|c5 e5 g5 . e5 . c5 e5", "D|d5 - f#5 - a5 - - .", "G|b5 . g5 . d5 g5 b5 -", "Em|g5 - e5 - b4 - e5 -", "C|e5 g5 c6 . g5 . e5 .", "D|f#5 - d5 - a4 - - ."] },
     planet1: { bpm: 88, wave: "tri", beat: "", bars: ["Am|a4 - - c5 e5 - - -", "F|f5 - - e5 c5 - - -", "Dm|d5 - - f5 a5 - - -", "E|g#5 - - e5 b4 - - -", "Am|a5 - e5 - c5 - e5 -", "F|a5 - - f5 c5 - - -", "Dm|f5 - d5 - a4 - d5 -", "E|e5 - - - b4 - - ."] },
@@ -124,7 +126,7 @@ const Sound = (() => {
   function scene(bg) {
     if (!bg) over = null; else {
       const at = bg.match(/^(arrive|land|job)(\d+)/);
-      over = at ? [planetTune(at[2]), at[1] === "job"] : /^(drift|wake|hill|hillStar|nazo|core|signal|raid\d+)$/.test(bg) ? ["tense"] : bg === "cabin" || bg === "base" ? ["home", true] : /^(bridgeOn|clear)$/.test(bg) ? ["title"] : [{ engineOn: "planet0", towerOn: "planet1", curveOld: "planet2", curveNew: "planet2", triangle: "planet3", scatter: "planet4" }[bg] || "map"];
+      over = at ? [planetTune(at[2]), at[1] === "job"] : /^boss\d+$/.test(bg) ? ["boss"] : /^(drift|wake|hill|hillStar|nazo|core|signal|raid\d+)$/.test(bg) ? ["tense"] : bg === "cabin" || bg === "base" ? ["home", true] : /^(bridgeOn|clear)$/.test(bg) ? ["title"] : [{ engineOn: "planet0", towerOn: "planet1", curveOld: "planet2", curveNew: "planet2", triangle: "planet3", scatter: "planet4" }[bg] || "map"];
     }
     sync();
   }
