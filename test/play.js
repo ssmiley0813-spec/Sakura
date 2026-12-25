@@ -1,7 +1,7 @@
 // 3段階の任務を、ブラウザで最後まで解いてみる(playwright が必要)。node test/play.js <段階 1〜3> <惑星-任務> [画像の名前] [幅] [高さ]
-// 解けた数、エラー、はみ出しを出す。sh=縦のはみ出し(px)。画像の名前を付けると /tmp に1手ごとの画像を残す。SITE=公開URL を付けると公開サイトで試す
+// 解けた数、エラー、はみ出しを出す。sh=縦のはみ出し(px)。画像の名前を付けると /tmp に1手ごとの画像を残す。iPadの画面は、TOUCH=1 を付けて幅と高さを入れる(例 1080 735)。SITE=公開URL を付けると公開サイトで試す
 const {chromium}=require('playwright');const [,,MODE,KEY,SHOT,W,H]=process.argv;
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:+W||390,height:+H||844},deviceScaleFactor:SHOT?2:1,reducedMotion:SHOT?"no-preference":"reduce"});
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:+W||390,height:+H||844},deviceScaleFactor:SHOT?2:1,hasTouch:!!process.env.TOUCH,isMobile:!!process.env.TOUCH,reducedMotion:SHOT?"no-preference":"reduce"});
 const errs=[];p.on("pageerror",e=>errs.push(e.message));p.on("console",m=>m.type()=="error"&&!/ERR_|Failed to load/.test(m.text())&&errs.push(m.text()));
 await p.addInitScript(m=>{if(!localStorage.getItem("orbit-math-state"))localStorage.setItem("orbit-math-state",JSON.stringify({done:[],cleared:[],xp:0,log:[],scenes:["prologue","tutorial","depart","open0"],guides:["home","map","planet","star","coin","mode","save","db"],story:4,course:0,mode:m,player:{name:"カイ",body:"girl"}}))},+MODE);
 await p.goto(process.env.SITE||"file://"+require("path").resolve(__dirname,"../index.html"));await p.waitForTimeout(300);

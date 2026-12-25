@@ -1,10 +1,4 @@
-/* スマホだけの見た目。index.html の media で、せまい画面(横向きのスマホも)だけに効く。パソコンの見た目には影響しない。いちばん最後に読み込む */
-
-/* 触ったときの動き: 2回つづけて押しても拡大しない。長押しで文字が選ばれない。ページ全体は動かさず、まん中だけをスクロールする */
-body { min-width: 0; } html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-button, summary, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.view, .scene { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.btn:active, .tabs button:active, .scene button:active, .goods:active, .lab-card:active { filter: brightness(.88); }
+/* スマホだけの見た目。指の操作に共通の決まりは touch.css。index.html の media で、せまい画面(横向きのスマホも)だけに効く。パソコンの見た目には影響しない。いちばん最後に読み込む */
 
 /* 上の帯 */
 .hud { padding: 5px 8px; gap: 6px; } .brand { padding: 9px 2px; } .screen-name { margin-right: auto; }
@@ -28,12 +22,6 @@ button, summary, label { touch-action: manipulation; -webkit-tap-highlight-color
 .tabs button::before { content: ""; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
 .tabs .active { background: var(--gold); box-shadow: inset 0 4px 0 #b9480f; color: var(--ink); }
 .tabs em { top: 3px; right: 50%; margin-right: -30px; font-size: 10px; padding: 0 3px; }
-[data-nav="home"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M5 1h2v1h1v1h1v1h1v1h1v2h-1v4H7V8H5v3H2V7H1V5h1V4h1V3h1V2h1z'/%3E%3C/svg%3E"); }
-[data-nav="map"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4 1h4v1h1v1h1v3H9v1H8v1H7v1H5V8H4V7H3V6H2V3h1V2h1zM5 3v2h2V3zM2 10h8v1H2z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
-[data-nav="lab"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4 1h4v1H7v3h1v1h1v2h1v2H9v1H3v-1H2V8h1V6h1V5h1V2H4zM5 6v1H4v1h4V7H7V6z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
-[data-nav="quest"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 2h4v1h2V2h4v8H7v1H5v-1H1zM2 3v6h3V4H4V3zM8 3v1H7v5h3V3z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
-[data-nav="log"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 1h8v10H2zM4 3v1h4V3zM4 5v1h4V5zM4 7v1h3V7z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
-[data-nav="set"] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M5 1h2v1h1v1h1V2h1v1h-1v1h1v1h1v2h-1v1H9v1h1v1H9V9H8v1H7v1H5v-1H4V9H3v1H2V9h1V8H2V7H1V5h1V4h1V3H2V2h1v1h1V2h1zM5 5v2h2V5z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
 
 /* 画面の中: 文字とボタンを大きめに */
 .view { padding: 9px 8px 18px; } .page > h1 { font-size: 23px; } .lede { font-size: 15px; } .win-body { padding: 12px 13px 14px; } .win-body > p { font-size: 16px; }
@@ -63,12 +51,6 @@ input[type="range"] { height: 36px; margin: 0; }
 .scene-skip { position: absolute; z-index: 2; left: 13px; bottom: 13px; width: calc(38% - 24px); min-height: 54px; padding: 0 4px; border-radius: 10px; }
 .scene-choice:not(.work) button { min-height: 52px; font-size: 17px; }
 .work-tools { flex-wrap: nowrap; } .work-tools:has(.mode-row:not([hidden])) { flex-wrap: wrap; } .work-tools > button { flex: 1 1 auto; min-height: 42px; padding: 4px 8px; white-space: nowrap; } .work-help button { min-height: 42px; } .work .keys button { min-height: 44px; }
-
-/* 指で押したあとに、乗せたときの色が残ると、選んだように見える。元の色にもどす */
-@media (hover: none) {
-  .btn:hover { background: var(--gold); } .btn.sub:hover { background: #fff; } .btn.danger:hover { background: #c23446; } .btn:disabled:hover { background: #e4ddce; } .mission-row:hover { background: none; } .mission-row.next:hover { background: #ffe9b3; }
-  .scene-choice button:hover { background: #14306a; } .work-parts button:hover, .work-line button:hover { background: #ffe9a8; } .work .go:hover { background: var(--gold); } .work .blank:hover { background: #fff; } .work .blank.miss:hover { background: #ffe3e6; } .work .keys .op:hover { background: #274a94; } .work .del:hover { background: #34305e; } .work .mode-btn:hover { background: none; } .work .mode:hover { background: #fff; } .work .mode[aria-pressed="true"]:hover { background: var(--m); } .work-picks button:disabled:hover { background: #2b2140; }
-}
 
 /* 入れ物より広い中身(主人公の絵、長い公式)で、画面が広がらないようにする */
 .page { grid-template-columns: minmax(0, 1fr); } .bodies { width: 100%; gap: 8px; } .bodies .body-pick { flex: 0 1 auto; min-width: 0; padding: 8px; } .bodies .body-pick img { max-width: 100%; object-fit: contain; }

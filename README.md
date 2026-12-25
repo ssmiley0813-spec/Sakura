@@ -42,6 +42,7 @@ PCとスマホの連携(link.js)は、Firebase の Firestore を保存場所に�
 - drills-1.js(数学Ⅰの残り) / drills-a.js(数学A) / drills-2.js(数学Ⅱ) / drills-b.js(数学B): 3段階の問題を足すところ。科目だけの図と判定も、この中に足す
 - drill.js / drill.css: 3段階の問題の画面と、解き方のえらび方 / judge.js: 数式の答えの判定(形のちがいも見分ける) / boards.js: 問題そのものが動く図
 - `mobile.css`: スマホだけの見た目。index.html の media でせまい画面だけに効く(最後に読み込む)
+- `touch.css`: 指で使う画面(スマホとiPad)に共通の決まりと、下のメニューの絵 / `tablet.css`: iPadの見た目(幅701px以上、高さ501px以上で、指で触れる画面だけ)。横向きの問題は黒板が左、答える所が右。図と人物の位置は scenes.js の layout が --tall と --waist を見て決める
 - chalk.js: 3段階になっていない問題で、黒板に問題の式と解説の式を書く。式は問題文と解説から自動で取り出す
 - test/play.js: 3段階の任務をブラウザで最後まで解いてみる
 - test/drill.test.js: 出題と判定の検算(node) / test/drill_check.py(フォルミナ)、test/check-1.py(数学Ⅰの残り): 別の計算(Python の sympy)での検算

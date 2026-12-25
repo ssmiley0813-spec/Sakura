@@ -4,7 +4,7 @@ const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const atoms = s => (s.match(/\$[^$]+\$|[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[0] === "$" && a.length > 2 ? MathText.html(a) : a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
 const rich = s => atoms(s).join("");
 const plain = s => (s.includes("$") ? MathText.read(s) : s).replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
-const imgSrc = name => `assets/${name}.png?v=k1225f`;
+const imgSrc = name => `assets/${name}.png?v=k1225p`;
 const faceSrc = who => who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(リツ、シン、町の人)は左を向いて、向かい合う
 const iconSrc = who => who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
 const EMOTE = { smile: "♪", shock: "！", serious: "…" }; // 表情のしるし
@@ -160,8 +160,11 @@ const Scene = (() => {
   };
   function layout() {
     const stage = box?.querySelector(".scene-stage"); if (!stage) return; const W = stage.clientWidth, H = stage.clientHeight, fig = box.querySelector(".scene-fig"), study = box.classList.contains("has-fig"), kid = era === "kid";
-    fig.style.width = fig.style.height = ""; if (study && innerWidth > 700 && !fig.classList.contains("chalk")) { const w = Math.min(H * 1.56, W * .58); fig.style.width = `${w}px`; fig.style.height = `${w / 2}px`; }
-    const side = study ? (W - fig.offsetWidth) / 2 - 6 : 0, head = Math.min(H * (kid ? .34 : .3), study ? side * (kid ? .53 : .42) : W * .2), at = {}; // head: 頭の大きさ。図が出ているあいだは、両はしのすき間に入る大きさにする
+    fig.style.width = fig.style.height = ""; const tall = study && getComputedStyle(stage).getPropertyValue("--tall").trim() === "1"; // iPad(tablet.css): 図を上に大きく出し、人物はその下に立つ
+    if (study && innerWidth > 700 && !fig.classList.contains("chalk")) { const w = tall ? Math.min(H * 1.08, W * .92) : Math.min(H * 1.56, W * .58); fig.style.width = `${w}px`; fig.style.height = `${w / 2}px`; }
+    const waist = getComputedStyle(stage).getPropertyValue("--waist").trim() === "1"; // iPad: 絵が縦に長くても、腰から上だけを見せる
+    const under = tall ? fig.offsetTop + fig.offsetHeight : 0; // 図の下のはし
+    const side = tall ? W * .46 : study ? (W - fig.offsetWidth) / 2 - 6 : 0, head = Math.min(H * (kid ? .34 : .3), tall ? (H - under) * .5 : W, study ? side * (kid ? .53 : .42) : W * .2), at = {}; // head: 頭の大きさ。図が出ているあいだは、両はしのすき間に入る大きさにする
     for (const k of ["left", "right", "left2", "right2"]) {
       const a = box.querySelector(`.scene-actor.${k}`), who = a.dataset.who; if (!who) continue; const left = k.startsWith("left"); let h, x, y, ex, ey;
       const m = HEAD[(a.firstChild.getAttribute("src").match(/assets\/((?:kid|teen)-[a-z]+|mob-[a-z]+)/) || [])[1]];
@@ -170,9 +173,9 @@ const Scene = (() => {
         if (study) x = (left ? side / 2 : W - side / 2) - (l + r) / 2 * z;
         else if (k === "right2" && at.right) x = at.right - head * 1.12 - cx * z;
         else x = left ? W * .015 - l * z : W * .985 - r * z;
-        y = H * (kid ? .53 : .49) - (folk ? head * .08 : 0) - eye * z; if (study) y = Math.max(y, H * .42 - eye * z); at[k] = x + cx * z; ex = cx * z + head * .52; ey = eye * z - head * .75;
+        y = H * (kid ? .53 : .49) - (folk ? head * .08 : 0) - eye * z; if (waist && !study) y = Math.max(y, H - head * (kid ? 1.42 : 1.75) - eye * z); if (tall) y = Math.max(under + head * .72, H - head * (kid ? 1.42 : 1.75)) - eye * z; else if (study) y = Math.max(y, H * .42 - eye * z); at[k] = x + cx * z; ex = cx * z + head * .52; ey = eye * z - head * .75;
       } else { // タンタ、ナゼナシ、ラジオは、絵の大きさだけで決める
-        const [part, hide] = who === "roku" ? [.54, .08] : who === "nazo" ? [.8, 0] : [.6, 0], wide = who === "nazo" ? .95 : 1; h = Math.min(H * part, study ? side * .98 : W); y = who === "nazo" ? H * .1 : H - h * (1 - hide);
+        const [part, hide] = who === "roku" ? [.54, .08] : who === "nazo" ? [.8, 0] : [.6, 0], wide = who === "nazo" ? .95 : 1; h = Math.min(H * part, tall ? (H - under) * .96 : W, study ? side * .98 : W); y = who === "nazo" && !tall ? H * .1 : H - h * (1 - hide);
         x = study ? (left ? side / 2 : W - side / 2) - h * wide / 2 : left ? (at.left ?? W * .1) + head * .72 : W * .97 - h * wide; ex = h * wide * .8; ey = 0;
       }
       a.style.cssText = `height:${h}px;left:${x}px;top:${y}px;--ex:${ex}px;--ey:${ey}px`;

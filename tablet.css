@@ -1,0 +1,76 @@
+/* iPadの見た目。index.html の media で、幅701px以上、高さ501px以上の、指で触れる画面だけに効く。パソコン(マウスだけ)の見た目には影響しない。いちばん最後に読み込む
+   幅の広さではなく、向きで配置を分ける。横向き=絵が左、文と操作が右。縦向き=絵が上、操作は手の届く下 */
+
+/* 画面を端まで使う。押す所は高さ44px以上、文字は13px以上 */
+.app { max-width: none; grid-template-columns: minmax(0, 1fr); }
+.hud { padding: 6px 16px; gap: 10px; white-space: nowrap; } .brand { min-height: 44px; min-width: 52px; font-size: 22px; } .save-btn, .sound button { height: 44px; padding: 0 12px; font-size: 14px; } .sound button::after { top: 20px; left: 10px; }
+.btn, .shop-top .btn, .slot .row .btn, .seeds .btn, .guest-list .btn, .editing + .win .row .btn, .guide-list .btn, .care-row .btn, .lab-link .btn, .lab-room header .btn, .to-map, .done-edit { min-height: 44px; font-size: 15px; } .btn.wide { min-height: 52px; font-size: 17px; }
+.course-chip { min-height: 44px; padding: 0 14px; font-size: 16px; } .course-chip i { font-size: 13px; } .now .resume { min-height: 44px; padding: 4px 20px; font-size: 16px; } .roadmap .now { font-size: 15px; } .road-name { font-size: 15px; } .road-unit, .road-count { font-size: 13px; }
+.room-tabs button, .shop-tabs button, .fx-tabs button, .lab-tabs button { min-height: 46px; font-size: 16px; }
+input[type="range"] { height: 44px; margin: 0; } summary { min-height: 44px; } .how summary { display: flex; align-items: center; }
+
+/* 下のメニュー: 絵と名前。画面のはしまで使う */
+.tabs { gap: 0; padding: 0 8px env(safe-area-inset-bottom); border-top: 3px solid var(--line); background: var(--paper); }
+.tabs button { flex: 1 1 0; min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 4px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--muted); font-size: 17px; }
+.tabs button::before { content: ""; flex: none; width: 26px; height: 26px; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+.tabs .active { background: var(--gold); box-shadow: inset 0 4px 0 #b9480f; color: var(--ink); } .tabs em { top: 4px; right: 8px; font-size: 13px; }
+
+/* 道のり: 町の並びは「地図」で見せて、ほかの画面では「いまここ」の1行にする。その分、絵と問題を大きく出す */
+.app:not([data-screen="map"]) .road { display: none; } .app:not([data-screen="map"]) .roadmap .now { border-top: 0; }
+
+/* 画面の中の文字 */
+.page > h1 { font-size: 28px; } .lede, .win-body > p, .talk-row p { font-size: 17px; } .win-body h3 { font-size: 16px; } .talk-row b, .unit-name small, .tag { font-size: 14px; } .note, .mode-note, .mode-card > p:last-child:not(.mode-note), .raid-note, .raid-card > p, .raid-log > p { font-size: 14px !important; }
+.mission-row { min-height: 76px; padding: 12px 14px; } .mission-row b { font-size: 18px; } .mission-row small, .mission-row em { font-size: 14px; line-height: 1.6; } .mode { min-height: 60px; } .mode b { font-size: 17px; } .mode small, .lv-guide, .raid-list li, .raid-log dt, .raid-card h3 em, .raid-card .btn small { font-size: 13px; }
+.map-pin span { font-size: 15px; } .lot-pin span { font-size: 18px; line-height: 26px; min-width: 32px; } .cockpit span { font-size: 16px; } .chat b { font-size: 13px; } .chat p { font-size: 16px; }
+.goods-grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); } .goods b, .goods small, .pots small, .snack small, .seeds small, .seeds p, .shelf small, .rare, .guest-list small, .room-tabs em { font-size: 13px; } .shelf h3 { font-size: 17px; } .shelf p { font-size: 15px; } .shelf .btn { font-size: 16px; }
+.course-units li { font-size: 16px; } .course-units small, .crew small, .slot-who small, .story-note i, .story-list em, .race small { font-size: 13px; } .scene-card { font-size: 14px; } .unit-list li { font-size: 15px; } .emote, .talk-face .emote { font-size: 14px; }
+.lab-card small { font-size: 14px; } .lab-card em, .lab-read dt, .lab-note, .versus p, .rmeter { font-size: 13px; } .lab-room header p, .lab-slide span, .lab-input span { font-size: 15px; } .lab-q { font-size: 18px; } .lab-formula { font-size: 22px; } .lab-input input { min-height: 48px; font-size: 18px; } .lab-btns .btn { min-height: 48px; font-size: 16px; }
+.db-card b { font-size: 16px; } .db-card small, .db-src h2, .db-src li { font-size: 14px; } .db-page .win-body > p { font-size: 17px; } .db-src a { display: inline-block; padding: 8px 0; }
+.fx { width: min(760px, calc(100vw - 32px)); } .fx-body { padding: 16px; } .fx-card summary b { font-size: 18px; } .fx-card summary small, .fx-main small, .fx-head p, .fx-sub { font-size: 14px; } .fx-card summary::after, .fx-row > b { font-size: 13px; } .fx-in p { font-size: 17px; } .fx-main p { font-size: 20px; } .fx-fig { width: min(100%, 420px); }
+.ask { width: min(600px, calc(100vw - 48px)); } .ask .btn { min-height: 48px; } .ask .btn small { font-size: 13px; } .title-copy .btn.big { min-height: 64px; font-size: 24px; } .title-link { min-height: 48px; font-size: 17px; } .title-screen > .sound button { height: 46px; }
+.shop { max-width: none; } .shop-front { height: 32dvh; object-fit: cover; object-position: 50% 100%; } .save-page, .story-page { width: 100%; }
+
+/* 会話: 画面いっぱいに使う。絵が残りの高さをとり、文はいつも下 */
+.scene { padding: 8px 14px calc(12px + env(safe-area-inset-bottom)); } .scene[open], .drill.scene[open] { display: block; }
+.scene .scene-frame, .mission .scene-frame, .mission:not(.drill) .scene-frame, .drill .scene-frame, .scene:not(.mission) .scene-frame:has(.name-form), .scene:not(.mission) .scene-frame:has([data-body]) { width: 100%; min-width: 0; min-height: 100%; display: flex; flex-direction: column; }
+.scene-head { flex: none; flex-wrap: nowrap; gap: 8px; font-size: 16px; } .scene-head > span:first-child { flex: 1 1 0; min-width: 0; order: 0; overflow: hidden; text-overflow: ellipsis; } .scene-head .sound { order: 0; margin: 0; } .scene-head .sound button { height: 44px; min-width: 44px; padding: 0 10px; } .scene-head .sound button::after { top: 20px; } .scene-head .sound span { display: none; }
+.scene-head :is(.scene-quit, .scene-skip, .hint-btn) { min-height: 44px; padding: 0 16px; font-size: 15px; }
+.scene .scene-stage, .mission:not(.drill) .scene-stage, .drill .scene-stage { flex: 1 1 0; height: auto; min-height: 260px; } .scene .scene-stage canvas, .mission:not(.drill) .scene-stage canvas, .drill .scene-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scene .scene-box, .drill .scene-box { flex: none; min-height: 212px; padding: 18px 26px 84px; } .scene .scene-box.asking, .scene .scene-box:has(.scene-next[hidden]) { padding-bottom: 22px; }
+.scene-stage { --waist: 1; } .scene-name { font-size: 17px; } .scene-text { font-size: 22px; line-height: 1.75; } .scene-actor .emote { font-size: 20px; }
+.scene .scene-next { right: 18px; bottom: 16px; min-width: 240px; min-height: 58px; border: 3px solid var(--line); border-radius: 10px; background: var(--gold); box-shadow: inset 0 -4px 0 #e3a93a; color: #33284a; font-size: 19px; font-weight: 800; }
+.scene-choice:not(.work) { margin-top: 14px; gap: 12px; } .scene-choice:not(.work) button, .scene-choice.four button { min-height: 62px; font-size: 19px; } .name-form label { font-size: 15px; } .name-form input { min-height: 56px; font-size: 20px; } .scene-choice .body-pick img { width: 100px; height: 120px; }
+
+/* 問題: 黒板と、答える所。大きさは向きごとに下で決める。--tall は scenes.js の layout が見て、図を上に大きく、人物を図の下にならべる */
+.has-fig .scene-stage { --tall: 1; } .scene.has-fig .scene-stage canvas { object-fit: fill; } .mission.has-fig .scene-fig, .mission.has-fig:not(.drill) .scene-fig:not(.chalk) { left: 50%; top: 4%; aspect-ratio: auto; transform: translateX(-50%); }
+.mission.has-fig .scene-fig.chalk, .drill.has-fig .scene-fig.chalk.raid-board { left: 5%; top: 5%; width: 90%; height: 52%; transform: none; }
+.mission.has-fig .scene-box { padding: 16px 20px 84px; } .mission.has-fig .scene-box.asking, .mission.has-fig .scene-box:has(.scene-next[hidden]) { padding-bottom: 16px; } .drill .asking .scene-text { min-height: 0; margin: 0; font-size: 20px; line-height: 1.65; }
+.drill .scene-choice.work { display: grid; gap: 12px; margin-top: 8px; justify-content: stretch; align-items: stretch; } .work-ask { font-size: 18px; margin-bottom: 10px; } .work-count i { width: 11px; height: 11px; } .work-ex { font-size: 27px; } .work-ex.sys, .work-ex.tags { font-size: 23px; }
+.work-picks { gap: 12px; } .work-picks button { min-height: 64px; font-size: 21px; } .work-picks.long button { font-size: 18px; } .work-line { min-height: 62px; font-size: 26px; } .work-line button, .work-parts button { min-width: 62px; min-height: 56px; font-size: 22px; } .work-line button { min-height: 46px; } .work-parts { gap: 10px; margin-bottom: 12px; } .work-row { gap: 12px; } .work-row button { min-height: 58px; font-size: 19px; }
+.keys, .drill .keys.few { grid-template-columns: repeat(6, 1fr); gap: 8px; } .work .keys button, .drill .work-now .keys button { min-height: 54px; font-size: 23px; } .work .keys .del, .drill .work-now .keys .del { font-size: 17px; } .work-fill { font-size: 21px; } .work .blank { min-width: 62px; min-height: 48px; font-size: 21px; }
+.work-tools { gap: 10px; } .work-tools > button, .work-help button { min-height: 46px; padding: 6px 16px; font-size: 15px; } .log-ask, .work-log em { font-size: 14px; } .log-ans { font-size: 19px; } .work-log li::before { font-size: 13px; } .work-note, .work-kept { font-size: 16px; }
+
+/* 横向き: 絵を左にとめて、右の一覧だけを送る。問題は、黒板を左、答える所を右 */
+@media (orientation: landscape) {
+  .split { grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr); } .split > .stage { position: sticky; top: 0; } .split > .stage.ship { width: min(100%, (100dvh - 260px) * 1.478); margin-inline: auto; } .lab-stage .lab-fig { max-height: calc(100dvh - 400px); }
+  .mission.has-fig .scene-frame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); grid-template-rows: auto minmax(0, 1fr); min-height: 100%; } .mission.has-fig .scene-head { grid-column: 1 / -1; }
+  .mission.has-fig .scene-stage { position: sticky; top: 0; height: calc(100dvh - 72px); border-bottom: 3px solid #46539b; border-right: 0; }
+  .has-fig .work-picks.tall { grid-template-columns: 1fr; }
+}
+/* 横向きで高さの低いiPad(Safari のタブの列が出ているとき)。前の手が残る問題でも、なるべく1画面に入るようにつめる */
+@media (orientation: landscape) and (max-height: 780px) {
+  .mission.has-fig .scene-box, .mission.has-fig .scene-box.asking { padding-top: 10px; } .drill .scene-choice.work { gap: 8px; margin-top: 4px; } .work-ask { margin-bottom: 6px; } .work-ex { font-size: 24px; }
+  .work-picks { gap: 8px; } .work-picks button { min-height: 54px; } .work-line { min-height: 54px; margin-bottom: 0; } .work-parts { margin-bottom: 8px; } .work-parts button, .work-row button { min-height: 52px; } .work .keys button, .drill .work-now .keys button { min-height: 50px; } .work-note { line-height: 1.55; } .work-log li { line-height: 1.45; } .work-tools > button, .work-help button { min-height: 44px; }
+}
+/* 縦向き: 1列にして、絵の下に一覧。問題は、黒板が上、答える所が下 */
+@media (orientation: portrait) {
+  .hud .rank { display: none; } .split { grid-template-columns: minmax(0, 1fr); } .shelf { grid-template-columns: 1fr 1fr; }
+  .scene .scene-box, .drill .scene-box { min-height: 28dvh; }
+  /* 秘密基地のボタンは、2つずつならべる */
+  .win-body:has(> .btn.wide[data-nav="map"] + .btn.wide) { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; } .win-body:has(> .btn.wide[data-nav="map"] + .btn.wide) > * { margin: 0; } .win-body:has(> .btn.wide[data-nav="map"] + .btn.wide) > :not(.btn.wide) { grid-column: 1 / -1; }
+  .lab-room { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "goal" "stage" "found" "read"; grid-template-rows: none; } .lab-stage .lab-fig { max-height: 58dvh; }
+  .stage.editing { position: sticky; top: -14px; z-index: 5; width: min(100%, 40dvh * 1.478); margin-inline: auto; } /* もようがえは、部屋を上にとめて、下の品物を送る */
+  .mission.has-fig .scene-stage { flex: none; height: 37dvh; } .mission.has-fig .scene-box { flex: 1 0 auto; }
+  /* 前の手が2つ以上残っている問題は、黒板を少し低くして、答える所を1画面に入れる */
+  .mission.has-fig:has(.work-now *):has(.work-log li:nth-child(2)) .scene-stage { height: 27dvh; }
+}

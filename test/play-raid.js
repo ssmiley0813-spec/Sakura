@@ -1,8 +1,8 @@
 // 再襲来を、ブラウザで最後まで解いてみる(playwright が必要)。node test/play-raid.js <段階 1〜3> <町,町,…> [画像の名前] [幅] [高さ] [まちがえる回数]
-// 町ごとに、解けた数、エラー、はみ出しを出す。画像の名前を付けると /tmp に残す。SITE=公開URL を付けると公開サイトで試す
+// 町ごとに、解けた数、エラー、はみ出しを出す。画像の名前を付けると /tmp に残す。iPadの画面は、TOUCH=1 を付けて幅と高さを入れる(例 1080 735)。SITE=公開URL を付けると公開サイトで試す
 const { chromium } = require("playwright"); const [, , MODE, TOWNS, SHOT, W, H, MISS] = process.argv;
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: +W || 1280, height: +H || 800 }, reducedMotion: "reduce", hasTouch: (+W || 1280) < 900, isMobile: (+W || 1280) < 900 }), errs = []; p.on("pageerror", e => errs.push(e.message));
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: +W || 1280, height: +H || 800 }, reducedMotion: "reduce", hasTouch: !!process.env.TOUCH || (+W || 1280) < 900, isMobile: !!process.env.TOUCH || (+W || 1280) < 900 }), errs = []; p.on("pageerror", e => errs.push(e.message));
   await p.addInitScript(m => { const done = [], modes = {}; for (let c = 0; c < 16; c++) for (let l = 0; l < 5; l++) if (c !== 7 && c !== 15 || l < 4) done.push(`${c}-${l}`); if (!localStorage.getItem("orbit-math-state")) localStorage.setItem("orbit-math-state", JSON.stringify({ done, cleared: [...Array(16).keys()], xp: 500, log: [], scenes: ["prologue", "tutorial", "depart"], guides: ["home", "map", "planet", "star", "coin", "mode", "save", "db", "crown", "raid", "formula", "rooms", "sound", "chat", "chip", "back", "log", "story", "shop", "live", "care", "toys"], story: 4, course: 0, mode: m, modes, player: { name: "カイ", body: "girl" } })); }, +MODE);
   await p.goto(process.env.SITE || "file://" + require("path").resolve(__dirname, "../index.html")); await p.waitForTimeout(300); let shots = 0;
   const shot = async t => { if (SHOT) await p.screenshot({ path: `/tmp/${SHOT}-${String(shots++).padStart(2, "0")}${t}.png` }); };
