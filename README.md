@@ -52,7 +52,7 @@ PCとスマホの連携(link.js)は、Firebase の Firestore を保存場所に�
 - test/raid.test.js: 再襲来の問題をたくさん作って形と判定を調べる(node) / test/raid_check.py: 別の計算で答えを確かめる / test/play-raid.js: ブラウザで最後まで対決する / test/raid-board.js: 黒板のはみ出しを全種類で調べる
 - study.js: 学習の記録(問題ごとの初回の正誤、解いた回数、ヒント、最後に解いた日)。端末の中の orbit-math-study だけに保存し、state には入れない(state に入れると、連携と引き継ぎコードで外へ出る)
 - boss.js / boss.css: 各町のボス戦(ナゼナシの手下)。町の任務を全部解決すると始まる。式で決まる場面で手を決めて攻撃し、「作戦を立てる」で問題を解くと、いちばん効く手(会心の一撃)がわかる。最後に単元ごとの理解度を ◎○△ で見せる。記録は state の bosses と bossMarks
-- bosses.js: 16体の名前、色、セリフと、絵の名前(art。assets の boss-番号 と boss-番号-face。null にすると黒い影)。絵の入れ方は先頭の説明
+- bosses.js: 16体の名前、色、セリフと、絵の名前(art。assets の boss-番号 と boss-番号-face。null にすると黒い影)。絵の入れ方は先頭の説明。9つの町には、手下のくせをうつされた町の人も出る(絵は mobs.js の GUEST、assets の mob-名前)
 - boss-1.js(町0〜7) / boss-2.js(町8〜15): ボス戦の場面と作戦の問題。1つの町に3種類。数字は毎回変わる
 - test/boss.test.js: 全部の手を試して、いちばん効く手が1つだけか調べる(node) / test/boss_check.py: 別の計算で確かめる / test/play-boss.js: ブラウザで最後まで戦う
 - today.js / today.css: 今日の任務。秘密基地で、リツ=復習、シン=苦手克服、タンタ=チャレンジの依頼を毎日3つ(ぜんぶで5問)出す。問題は study.js の記録から選び、再襲来の作り方(raid-*.js)で数字を変える。報酬を受け取った印だけが state.errand

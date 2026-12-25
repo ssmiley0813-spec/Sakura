@@ -16,9 +16,11 @@ const Mobs = (() => {
     braid: "帆をぬう人 灯籠づくりの親子 的当て屋 手紙を書いた子",
     lady: "さいしょの住人"
   };
+  // ボス戦の会話だけに出る、手下のくせをうつされた人。1人に1枚で、服の色ちがいはない(絵の作り方は /mnt/project-files/character-art/boss/guests.py)
+  const GUEST = { "まげたがりの見習い": "wrench", "たぶん名探偵": "sleuth", "いそぎの郵便屋さん": "postie", "きまぐれ予報係": "hood", "広場の警備隊長": "captain", "福ぶくろの子": "bag", "双眼鏡の見はり番": "lookout", "こけ薬の研究者": "potion", "うずまき技師": "spiral" };
   const kinds = Object.keys(WHO), table = {}; for (const k of kinds) WHO[k].split(" ").forEach((n, i) => { table[n] = [k, i % 4]; });
   const of = name => table[name] ||= [kinds[seedOf(name) % 12], Math.floor(seedOf(name) / 12) % 4];
-  const id = name => `mob-${of(name).join("")}`;                                  // 立ち絵は -l(左向き)、会話の横の顔は -face
+  const id = name => `mob-${GUEST[name] || of(name).join("")}`;                                  // 立ち絵は -l(左向き)、会話の横の顔は -face
   const cell = name => { const [k, v] = of(name); return [kinds.indexOf(k), v]; }; // 小さい絵をならべた1枚(mob-s、mob-shop)の、列と行
   // その町を歩いている人(町の番号から)。任務の順に、話しに出てくる人をならべる
   const town = ci => [...new Set(PLANETS[ci].missions.flatMap(m => m.talk).map(l => l[0]).filter(w => typeof w === "string" && w[0] === "@"))];

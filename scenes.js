@@ -4,7 +4,7 @@ const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const atoms = s => (s.match(/\$[^$]+\$|[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[0] === "$" && a.length > 2 ? MathText.html(a) : a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
 const rich = s => atoms(s).join("");
 const plain = s => (s.includes("$") ? MathText.read(s) : s).replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
-const imgSrc = name => `assets/${name}.png?v=k1225j`;
+const imgSrc = name => `assets/${name}.png?v=k1225k`;
 const faceSrc = who => who[0] === "!" ? Boss.src(who.slice(1)) : who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(リツ、シン、町の人)は左を向いて、向かい合う
 const iconSrc = who => who[0] === "!" ? Boss.src(who.slice(1), true) : who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
 const EMOTE = { smile: "♪", shock: "！", serious: "…" }; // 表情のしるし
@@ -167,7 +167,9 @@ const Scene = (() => {
     "kid-girl": [190, 135, 197, 0, 330], "kid-boy": [190, 133, 200, 0, 320], "kid-mio": [88, 150, 168, 0, 320], "kid-shin": [125, 143, 175, 5, 255],
     "teen-girl": [205, 112, 134, 75, 310], "teen-boy": [210, 112, 140, 70, 300], "teen-mio": [170, 132, 119, 68, 348], "teen-shin": [205, 95, 130, 78, 315],
     "mob-boy": [78, 95, 122, 0, 178], "mob-uncle": [110, 90, 140, 0, 246], "mob-woman": [82, 88, 122, 0, 195], "mob-granny": [78, 105, 122, 0, 200], "mob-grandpa": [108, 82, 138, 0, 244], "mob-youth": [80, 88, 122, 0, 192],
-    "mob-baker": [85, 82, 120, 0, 200], "mob-girl": [78, 88, 127, 0, 178], "mob-worker": [100, 85, 118, 0, 224], "mob-teacher": [85, 83, 122, 0, 195], "mob-braid": [72, 85, 120, 0, 185], "mob-lady": [82, 83, 121, 0, 205]
+    "mob-baker": [85, 82, 120, 0, 200], "mob-girl": [78, 88, 127, 0, 178], "mob-worker": [100, 85, 118, 0, 224], "mob-teacher": [85, 83, 122, 0, 195], "mob-braid": [72, 85, 120, 0, 185], "mob-lady": [82, 83, 121, 0, 205],
+    "mob-wrench": [105, 130, 158, 0, 241], "mob-sleuth": [112, 108, 128, 0, 267], "mob-postie": [110, 110, 132, 0, 237], "mob-hood": [121, 143, 150, 0, 273], "mob-captain": [176, 135, 172, 0, 378],
+    "mob-bag": [77, 104, 128, 0, 264], "mob-lookout": [97, 102, 126, 0, 249], "mob-potion": [121, 133, 128, 0, 265], "mob-spiral": [119, 112, 128, 0, 235]
   };
   function layout() {
     const stage = box?.querySelector(".scene-stage"); if (!stage) return; const W = stage.clientWidth, H = stage.clientHeight, fig = box.querySelector(".scene-fig"), study = box.classList.contains("has-fig"), kid = era === "kid";
