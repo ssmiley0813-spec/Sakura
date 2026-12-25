@@ -114,7 +114,7 @@ const Boss = (() => {
   async function play(ci) { news = ""; Guide.close(); await Scene.play(battle(ci)); return news; }
 
   /* ===== 町、地図、記録の画面 ===== */
-  const row = ci => { const B = BOSSES[ci], on = open(ci), w = won(ci); return `<li><button class="mission-row boss-row ${w ? "done" : on ? "next" : "locked"}" data-boss="${ci}" ${on ? "" : "disabled"}><i>${w ? "✓" : "！"}</i><span><b>${w ? `ボス　${B.name}` : on ? "なにかが、いる……" : "？？？"}</b><small>${w ? "もう一度たたかって、理解度をためせる" : on ? "町をおかしくしていたのは、だれ？" : "任務をぜんぶ解決すると、わかる"}</small></span>${w || on ? `<img class="boss-mini" src="${src(ci, true)}" alt="">` : ""}<em>${w ? "勝った" : on ? "次はここ！" : "まだ"}</em></button></li>`; };
+  const row = ci => { const B = BOSSES[ci], on = open(ci), w = won(ci); return `<li><button class="mission-row boss-row ${w ? "done" : on ? "next" : "locked"}" data-boss="${ci}" ${on ? "" : "disabled"}><i>${w ? "✓" : "！"}</i><span><b>${w ? `ボス　${B.name}` : on ? "なにかが、いる……" : "？？？"}</b><small>${w ? "もう一度たたかって、理解度をためせる" : on ? "町をおかしくしていたのは、だれ？" : "任務をぜんぶ解決すると、わかる"}</small></span>${w || on ? `<img class="boss-mini" src="${w ? src(ci, true) : imgSrc("boss-shadow-face")}" alt="">` : ""}<em>${w ? "勝った" : on ? "次はここ！" : "まだ"}</em></button></li>`; };
   function card(ci) {
     if (!won(ci)) return ""; const l = skills[ci].map(k => [k, mark(k)]);
     return `<div class="win-body boss-card"><h3>この町の理解度</h3>${marks(l)}${l.some(([, g]) => g < 3) ? `<p>ボス戦の結果です。もう一度たたかうと、よくなった分だけ書きかわります。</p>${l.filter(([, g]) => g === 1).map(([k]) => `<button class="btn sub wide" data-mission="${k.split("-")[1]}">「${unit(k)}」を復習する</button>`).join("")}` : `<p>ぜんぶ◎です。おみごと！</p>`}</div>`;
