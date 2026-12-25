@@ -37,7 +37,7 @@ const Care = (() => {
   function start(id) { play = { id, at: now() }; next = now() + 14 + Math.random() * 16; }
   // しぐさのあいだだけ、自分で体をかいて true を返す
   function move(x, y, t) {
-    if (calm.matches) return false; const n = now(); if (!next) next = n + 8; if (n > next && open("move").length) { const l = open("move"); start(l[Math.floor(Math.random() * l.length)]); if (play.id === "sing" || play.id === "dance") Toys.puff("note", x, y - 18, .8); }
+    const n = now(); if (!next) next = n + 8; if (n > next && open("move").length) { const l = open("move"); start(l[Math.floor(Math.random() * l.length)]); if (play.id === "sing" || play.id === "dance") Toys.puff("note", x, y - 18, .8); }
     if (!play || n - play.at > 2.4) { play = null; return false; } body(x, y, n - play.at, t); return true;
   }
   function body(x, y, q, t) {

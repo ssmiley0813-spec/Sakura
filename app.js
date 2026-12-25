@@ -189,8 +189,10 @@ function complete(ci, li) {
 
 /* キャンバスの動き */
 let t0 = performance.now(), last = 0;
+// 端末の「視差効果を減らす」では、空や雪、画面の切り替えの大きな動きだけを止める。秘密基地と町の、小さな人や家具は動かす
+const lively = () => !calm.matches || screen === "home" || screen === "planet";
 function paint(now) {
-  const t = calm.matches ? 1.5 : (now - t0) / 1000;
+  const t = lively() ? (now - t0) / 1000 : 1.5;
   view.querySelectorAll("canvas[data-anim]").forEach(x => {
     const g = x.getContext("2d"), kind = x.dataset.anim;
     if (Home.paint(x, kind, t)) return;
@@ -198,7 +200,7 @@ function paint(now) {
     else if (kind === "planet") Field.planet(g, params.ci, t, doneFlags(params.ci), Crown.rank(params.ci));
   });
 }
-requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (document.hidden || now - last < (calm.matches ? 1000 : 50) || document.querySelector(".scene")) return; last = now; paint(now); });
+requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); if (document.hidden || now - last < (lively() ? 50 : 1000) || document.querySelector(".scene")) return; last = now; paint(now); });
 
 /* 操作はすべてここで受ける */
 app.addEventListener("click", e => {

@@ -45,7 +45,7 @@ const Toys = (() => {
   const GLYPH = { note: ["0011", "0010", "0010", "1110", "1110"], heart: ["01010", "11111", "11111", "01110", "00100"], star: ["010", "111", "010"], z: ["1111", "0010", "0100", "1111"], dots: ["10101"], bang: ["1", "1", "1", "0", "1"] };
   const glyph = (name, x, y, col) => GLYPH[name].forEach((r, n) => [...r].forEach((v, m) => v === "1" && R(col, x + m, y + n, 1, 1)));
   let bits = [];
-  function puff(kind, x, y, k = 1) { if (calm.matches || !PUFF[kind]) return; const [cols, n, vx, vy, g, life, shape] = PUFF[kind]; for (let m = 0; m < Math.ceil(n * k); m++) bits.push({ x: x + roll(9) - 4, y, vx: (Math.random() - .5) * 2 * vx, vy: -vy * (.6 + Math.random() * .6), g, life: life * (.7 + Math.random() * .5), at: now() + (shape === "note" || shape === "puff" || shape === "heart" ? m * .09 : 0), col: cols[m % cols.length], shape }); if (bits.length > 160) bits.splice(0, bits.length - 160); }
+  function puff(kind, x, y, k = 1) { if (!PUFF[kind]) return; const [cols, n, vx, vy, g, life, shape] = PUFF[kind]; for (let m = 0; m < Math.ceil(n * k); m++) bits.push({ x: x + roll(9) - 4, y, vx: (Math.random() - .5) * 2 * vx, vy: -vy * (.6 + Math.random() * .6), g, life: life * (.7 + Math.random() * .5), at: now() + (shape === "note" || shape === "puff" || shape === "heart" ? m * .09 : 0), col: cols[m % cols.length], shape }); if (bits.length > 160) bits.splice(0, bits.length - 160); }
   function drawBits() {
     const c = ctx(), t = now(); bits = bits.filter(b => t - b.at < b.life);
     for (const b of bits) { const a = t - b.at; if (a < 0) continue; const x = b.x + b.vx * a, y = b.y + b.vy * a + b.g * a * a; c.globalAlpha = Math.min(1, (b.life - a) * 3);
@@ -58,7 +58,7 @@ const Toys = (() => {
   const RUN = 3, SPEED = 5;
   function act(id, moves, x, y, k) { live[id] = { at: now(), moves, n: k }; moves.forEach(m => puff(m, x, y, k)); }
   function draw(id, t, paint) { // 家具1つをかく。動いているあいだは、位置と時間をずらす
-    const a = live[id], c = ctx(); let tt = t + (ahead[id] || 0); if (!a || calm.matches) return paint(tt);
+    const a = live[id], c = ctx(); let tt = t + (ahead[id] || 0); if (!a) return paint(tt);
     const q = now() - a.at; if (a.moves.includes("run")) { if (q < RUN) tt += q * SPEED; else { tt += RUN * SPEED; ahead[id] = (ahead[id] || 0) + RUN * SPEED; } } if (q > RUN) delete live[id];
     const dy = a.moves.includes("hop") ? -Math.round(Math.abs(Math.sin(q * 9)) * 7 * Math.exp(-q * 2.6)) : 0, dx = a.moves.includes("shake") ? Math.round(Math.sin(q * 34) * 2.4 * Math.exp(-q * 3)) : 0;
     c.save(); c.translate(dx, dy); paint(tt); c.restore();

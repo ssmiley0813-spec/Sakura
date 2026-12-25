@@ -357,12 +357,12 @@ const Home = (() => {
     });
   }
   function room(ctx, t) {
-    Field.draw.use(c = ctx); ox = W / 2; oy = 62; data(); const h = spot(), def = ROOMS[cur]; hull(t);
+    Field.draw.use(c = ctx); ox = W / 2; oy = 62; data(); const h = spot(), def = ROOMS[cur], calmT = calm.matches ? 1.5 : t; hull(calmT);
     if (!roomOpen(cur)) return shell(t);
     for (let k = N - 1; k >= 0; k--) { drawWall(h.wall, "L", k, t); drawWall(h.wall, "R", k, t); }
-    line("#8f80ae", ...P(0, 0), ...P(0, 0, WALL), 1); def.back(t); placed("wall").forEach(id => Toys.draw(id, t, u => ART[id](wallKit(...h.put[id]), u))); Live.hang(t);
+    line("#8f80ae", ...P(0, 0), ...P(0, 0, WALL), 1); def.back(t); placed("wall").forEach(id => Toys.draw(id, t, u => ART[id](wallKit(...h.put[id]), u))); Live.hang(calmT);
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) drawTile(h.floor, i, j, t); placed("rug").forEach(id => Toys.draw(id, t, u => drawItem(id, ...h.put[id], u)));
-    if (!calm.matches) walk(t); else walkers().forEach(p => { if (!open(p.i, p.j)) walk(t); });
+    walk(t);
     const list = [...def.solids(t), ...placed("floor").map(id => { const p = h.put[id], [w, d] = sizeOf(id, p[2]); return { a: [p[0], p[1], p[0] + w, p[1] + d], f: () => { const who = crew.filter(q => q.use?.id === id); who.forEach(q => Toys.seated(q, true)); Toys.draw(id, t, u => drawItem(id, ...p, u)); who.forEach(q => Toys.seated(q, false)); } }; }),
       ...walkers().filter(p => !(p.use && Toys.SEATS[p.use.id])).map(p => { const q = p.from ? Math.min(1, t - p.from) : 0, i = p.i + (p.ti - p.i) * q + .5, j = p.j + (p.tj - p.j) * q + .5, left = p.ti - p.i - p.tj + p.j < 0; return { a: [i - .15, j - .15, i + .15, j + .15], f: () => { const [x, y] = P(i, j), up = p === talk?.p && !calm.matches ? Math.max(0, Math.sin((performance.now() - talk.at) / 55)) * 4 * (performance.now() - talk.at < 340) : 0; if (p.who === "roku") { if (Care.move(x, y - up, t)) return; Care.back(x, y - up); } person(x, y - up, p.who, p.from ? t : 0, null, left); Live.wear(p.who, x, y - up, p.from ? t : 0); } }; })];
     // 奥にある物から順に描く
