@@ -4,7 +4,7 @@ const safe = s => s.replace(/[&<>"']/g, m => `&#${m.charCodeAt(0)};`);
 const atoms = s => (s.match(/\$[^$]+\$|[\^_]\{[^}]*\}|[^]/gu) || []).map(a => a[0] === "$" && a.length > 2 ? MathText.html(a) : a[1] === "{" && a.length > 2 ? (t => `<${t}>${safe(a.slice(2, -1))}</${t}>`)(a[0] === "^" ? "sup" : "sub") : safe(a));
 const rich = s => atoms(s).join("");
 const plain = s => (s.includes("$") ? MathText.read(s) : s).replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "の$1乗");
-const imgSrc = name => `assets/${name}.png?v=k1225f`;
+const imgSrc = name => `assets/${name}.png?v=k1225g`;
 const faceSrc = who => who[0] === "@" ? Folk.src(who.slice(1)) : imgSrc(artOf(who) + (/^(mio|shin)$/.test(who) ? "-l" : "")); // 立ち絵。左の人は右を、右の人(リツ、シン、町の人)は左を向いて、向かい合う
 const iconSrc = who => who[0] === "@" ? Folk.src(who.slice(1), true) : imgSrc(artOf(who) + "-face");          // 会話の横に出す顔
 const EMOTE = { smile: "♪", shock: "！", serious: "…" }; // 表情のしるし
@@ -136,6 +136,7 @@ const Scene = (() => {
     nazo: t => { sky(t, ["#1a0a34", "#2f1150", "#4d1f6b", "#6d3078"]); for (let k = 0; k < 7; k++) { c.globalAlpha = .16; for (let x = 0; x < W; x += 3) R("#c98aff", x, 18 + k * 17 + Math.sin(x * .04 + t * 2 + k) * 7, 3, 3); } c.globalAlpha = 1; put("nazenashi-m", 112 + Math.sin(t) * 5, 14 + Math.sin(t * 1.7) * 5); hills("#1a1238", 146, 7, 2); lights(8, 158, t * 3); },
     bridge: t => bridge(t, true), bridgeOn: t => bridge(t, true), engine: t => engine(t, false), engineOn: t => engine(t, true), tower: t => tower(t, false), towerOn: t => tower(t, true),
     signal: t => { bridge(t, false); c.globalAlpha = .3 + Math.sin(t * 6) * .12; R("#6a2fb8", 0, 0, W, H); c.globalAlpha = .3; for (let y = Math.floor(t * 20) % 7; y < H; y += 7) R("#120824", 0, y, W, 2); c.globalAlpha = 1; dots("#e9d2ff", x => [x, 58 + Math.sin(x * .13 + t * 7) * 14 * Math.sin(x * .02)], 60, 260, 2, 2); },
+    base: (t, fx) => fx?.study ? Field.board(c) : bridge(t, true), // 今日の任務(today.js)
     dome: t => graph(t, 0), curveOld: t => graph(t, 1), curveNew: t => graph(t, 2), triangle, archive: t => archive(t, 0), scatter: t => archive(t, 1), core,
     // ほかの科目のエンディング: 星まつり、星の門、未来の町
     fest: t => { sky(t, ["#14103c", "#2a1a5c", "#4a2a72", "#7d3f7c"]); for (let k = 0; k < 4; k++) { const q = calm.matches ? .6 : (t * .45 + k * .27) % 1, x = 50 + k * 74, y = 44 + k % 2 * 24; c.globalAlpha = 1 - q; for (let a = 0; a < 6.28; a += .26) R(["#ffd36d", "#ff8fa8", "#8fe8ff", "#a9f0b8"][k], x + Math.cos(a) * q * 34, y + Math.sin(a) * q * 34, 3, 3); c.globalAlpha = 1; } R("#2c1d48", 0, 138, W, 42); R("#8a3040", 142, 84, 5, 56); R("#8a3040", 174, 84, 5, 56); R("#e0564f", 132, 78, 57, 7); R("#ffd36d", 140, 68, 41, 10); R("#f4ead8", 136, 108, 49, 5); for (let i = 0; i < 17; i++) { const x = i * 20, y = 100 + Math.sin(i * 1.05) * 6 + Math.abs(i - 8) * 1.5; R("#5a3d5e", x, y - 5, 20, 1); R("#ff7d5e", x + 6, y - 4, 8, 10); R(Math.floor(t * 2 + i) % 6 ? "#ffe27a" : "#fff6d6", x + 8, y - 1, 4, 5); } for (let i = 0; i < 22; i++) R(["#6f63c9", "#e8743b", "#3f9e98", "#d8495a"][i % 4], i * 15 + 2, 150 + i % 3 * 8 - (Math.floor(t * 4 + i) % 2), 7, 9); },
@@ -147,7 +148,7 @@ const Scene = (() => {
   PLANETS.forEach((p, ci) => { BG["star" + ci] = t => Field.starmap(c, t, ci, planetsOf(courseOf(ci)), chapterDone, false, courseOf(ci)); BG["arrive" + ci] = t => Field.arrive(c, ci, t); BG["raid" + ci] = (t, fx) => raid(ci, t, fx); BG["land" + ci] = t => Field.planet(c, ci, t, doneFlags(ci), Crown.rank(ci)); p.missions.forEach((_, li) => { BG[`job${ci}-${li}`] = (t, fx) => fx?.study ? Field.board(c) : Field.job(c, ci, li, t, fx); }); });
 
   /* 場面の時代。導入は少年期、ほかは科目で決まる */
-  const eraFor = id => { if (typeof id !== "string") id = id.steps[0].bg; if (/^(prologue|tutorial)$/.test(id)) return "kid"; const n = id.match(/^(?:open|close|job|land|raid)(\d+)/), k = n ? courseOf(Number(n[1])) : COURSES.findIndex(x => x.open === id || x.end === id); return eraOf(Math.max(0, k)); };
+  const eraFor = id => { if (typeof id !== "string") id = id.steps[0].bg; if (/^(prologue|tutorial)$/.test(id)) return "kid"; if (id === "base") return eraOf(courseNo()); const n = id.match(/^(?:open|close|job|land|raid)(\d+)/), k = n ? courseOf(Number(n[1])) : COURSES.findIndex(x => x.open === id || x.end === id); return eraOf(Math.max(0, k)); };
   const SLOT = { ao: ".left", roku: ".left2", shin: ".right2" }; // そのほかの人(リツ、町の人、ナゼナシ)は右の端
   let box = null;
   /* 立ち絵の大きさと位置。絵ごとに頭の大きさがちがうので、全身の高さではなく、頭の大きさと目の高さをそろえて、全員が同じ距離に立って見えるようにする。

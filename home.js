@@ -312,12 +312,13 @@ const Home = (() => {
   const spotOf = (p, t) => { const seat = p.use && at2(p.use.id) && Toys.seatAt(p.use.id, at2(p.use.id)); if (seat) return seat; const q = p.from ? Math.min(1, t - p.from) : 0; return P(p.i + (p.ti - p.i) * q + .5, p.j + (p.tj - p.j) * q + .5); }; // 立っている所(絵の座標)
   /* 仲間に触れると、ひとこと話す。セリフは chats.js。触れる所は、人の動きに合わせて動く透明なボタン */
   let talk = null; const said = {};
-  const touches = () => walkers().map((p, n) => `<button class="touch" ${p.ci === undefined ? `data-talk="${n}"` : `data-act="talk" data-arg="${p.ci}"`} aria-label="${safe(whoIs(p.who).name)}に話しかける"></button>`).join("") + `<div class="chat" aria-live="polite" hidden></div>`;
+  const touches = () => walkers().map((p, n) => `<button class="touch ${p.ci === undefined && !cur && Today.asks(p.who) ? "asks" : ""}" ${p.ci === undefined ? `data-talk="${n}"` : `data-act="talk" data-arg="${p.ci}"`} aria-label="${safe(whoIs(p.who).name)}に話しかける"></button>`).join("") + `<div class="chat" aria-live="polite" hidden></div>`;
   function say2(p, text, face) { // 吹き出しを出す
     const box = view.querySelector(".chat"); if (!box) return; const now = performance.now(); talk = { p, at: now, end: now + 4000 + text.length * 110 };
     box.style.setProperty("--who", whoIs(p.who).color); box.innerHTML = `<b>${safe(whoIs(p.who).name)}</b><p>${safe(say(text))}</p>${emote(face)}`; box.hidden = false; bubbleAt(box.parentElement, clock);
   }
   function talkTo(p) {
+    const ask = !cur && Today.hail(p.who); if (ask) return say2(p, ...ask); // 今日の任務の声かけ。1回だけ
     const list = CHATS[era][p.who], key = era + p.who, n = said[key] = ((said[key] ?? Math.floor(Math.random() * list.length)) + 1) % list.length, [text, face] = list[n]; say2(p, text, face); if (p.who === "roku") Care.pet(p);
   }
   // 家具のとなりまでの道。次の1マスを返す。もう着いていれば true、行けなければ null
@@ -423,11 +424,11 @@ const Home = (() => {
       if (params.page) return `<h1 class="sr">${q.name}</h1>${q.page(params.page)}`;
       if (!edit) return `<h1 class="sr">${q.name}</h1>${roomTabs()}<div class="split">${stageOf("")}<section class="win"><h2 class="win-head">${q.name}<span class="tag">${yen(coins())}</span></h2><div class="win-body">${q.panel()}<button class="btn sub wide" data-home="edit">この部屋をもようがえする</button></div></section></div>`;
     }
-    if (params.page === "care") return Care.page();
+    if (params.page === "care") return Care.page(); if (params.page === "today") return Today.page();
     const stage = stageOf(`${edit ? spots() : `<button class="cockpit" style="${pct(...[W / 2 + 56, 66])}" data-nav="map"><span>地図へ</span></button>`}`);
     if (edit) return `<h1 class="sr">${ROOMS[cur].name}のもようがえ</h1><div class="split">${stage}${editPanel()}</div>`;
-    return `<h1 class="sr">秘密基地 ORBIT</h1>${roomTabs()}<div class="split">${stage}<section class="win"><h2 class="win-head">秘密基地 ORBIT<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">地図をひらいて出かける</button><button class="btn sub wide" data-home="edit">もようがえをする</button>${Care.button()}${Live.toggle()}<button class="btn sub wide" data-nav="course">科目をえらぶ<small>いまは${course().name}</small></button><button class="btn sub wide" data-shop="${ci}">${PLANETS[ci].name}の町のお店「${SHOPS[ci].name}」</button>
-    <div class="gauge"><span style="width:${h.own.length / GOODS.length * 100}%"></span><b>集めた品物 ${h.own.length}/${GOODS.length}</b></div><details class="how"><summary>コインのもらい方</summary><ul><li>任務を初めて解決すると ${yen(10 * COIN_PER_XP)}</li><li>町の任務をぜんぶ解決すると、さらに ${yen(SHARD)}</li><li>解決ずみの任務を別の日に復習すると ${yen(REVIEW)}（1日${REVIEW_MAX}つまで）</li><li>銀と金の王冠は、1つ ${yen(Crown.COIN)}</li><li>町の王冠がそろうと、銀の町で ${yen(Crown.TOWN[2])}、金の町で ${yen(Crown.TOWN[3])}</li><li>再襲来のナゼナシを追いはらうと、町と解き方ごとに ${yen(Raid.WIN)}。ノーミスなら、さらに ${yen(Raid.CLEAN)}</li><li>「今日の襲来」を追いはらうと ${yen(Raid.DAY)}（1日1回）</li></ul><p>買い物をしても、XPと階級は減りません。</p></details></div></section></div>`;
+    return `<h1 class="sr">秘密基地 ORBIT</h1>${roomTabs()}<div class="split">${stage}<section class="win"><h2 class="win-head">秘密基地 ORBIT<span class="tag">${yen(coins())}</span></h2><div class="win-body"><div class="talks">${talkRow(LINES())}</div><button class="btn wide" data-nav="map">地図をひらいて出かける</button>${Today.button()}<button class="btn sub wide" data-home="edit">もようがえをする</button>${Care.button()}${Live.toggle()}<button class="btn sub wide" data-nav="course">科目をえらぶ<small>いまは${course().name}</small></button><button class="btn sub wide" data-shop="${ci}">${PLANETS[ci].name}の町のお店「${SHOPS[ci].name}」</button>
+    <div class="gauge"><span style="width:${h.own.length / GOODS.length * 100}%"></span><b>集めた品物 ${h.own.length}/${GOODS.length}</b></div><details class="how"><summary>コインのもらい方</summary><ul><li>任務を初めて解決すると ${yen(10 * COIN_PER_XP)}</li><li>町の任務をぜんぶ解決すると、さらに ${yen(SHARD)}</li><li>解決ずみの任務を別の日に復習すると ${yen(REVIEW)}（1日${REVIEW_MAX}つまで）</li><li>銀と金の王冠は、1つ ${yen(Crown.COIN)}</li><li>町の王冠がそろうと、銀の町で ${yen(Crown.TOWN[2])}、金の町で ${yen(Crown.TOWN[3])}</li><li>再襲来のナゼナシを追いはらうと、町と解き方ごとに ${yen(Raid.WIN)}。ノーミスなら、さらに ${yen(Raid.CLEAN)}</li><li>「今日の襲来」を追いはらうと ${yen(Raid.DAY)}（1日1回）</li><li>「今日の任務」を達成すると、1つ ${yen(Today.COIN)}（1日3つ）</li></ul><p>買い物をしても、XPと階級は減りません。</p></details></div></section></div>`;
   }
   function spots() { // もようがえ中にタップできるマス
     const id = edit.id, kind = id && ITEMS[id].kind, out = [], h = data();
@@ -466,7 +467,7 @@ const Home = (() => {
   function refresh(sel) { talk = null; const top = view.scrollTop; render(); view.scrollTop = top; const el = sel && view.querySelector(sel); if (el) el.focus({ preventScroll: true }); }
   /* ボタンの操作。受け取ったら true を返す */
   function click(d) {
-    const h = data(); if (Live.click(d) || Care.click(d)) return true; if (d.poke) { Toys.poke(d.poke); return true; }
+    const h = data(); if (Live.click(d) || Care.click(d) || Today.click(d)) return true; if (d.poke) { Toys.poke(d.poke); return true; }
     if (d.room !== undefined) { go("home", { room: Number(d.room) }).then(() => view.querySelector(`[data-room="${d.room}"]`)?.focus({ preventScroll: true })); return true; }
     if (d.talk !== undefined) { talkTo(walkers()[d.talk]); return true; }
     if (d.act && cur && roomOpen(cur) && ROOMS[cur].click) { ROOMS[cur].click(d.act, d.arg); return true; }

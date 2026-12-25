@@ -12,6 +12,8 @@ const GUIDES = {
     [".ship", ["roku", "歩いている仲間に触れると、なにか話しますも。タンタにも、どうぞですも。", "smile"]],
     ["#sound", ["roku", "音楽と効果音は、ここで入れたり消したりできますも。静かな場所でも安心ですも。"]],
     [".win [data-nav=map]", ["mio", "準備ができたら、ここから地図へ出発しよう。"]] ] },
+  today: { title: "今日の任務", on: "home", when: () => state.done.length && has(".today-link"), open: () => go("home", { room: 0 }, true), steps: [
+    [".today-link", ["mio", "ここに、私とシンとタンタからの小さなお願いが、毎日3つ届くよ。ぜんぶで5分くらい。やってもやらなくても、だいじょうぶだからね。", "smile"]] ] },
   edit: { title: "もようがえ", on: "home", when: () => has(".ship.editing"), open: async () => { await go("home", { room: 0 }, true); Home.click({ home: "edit" }); }, steps: [
     [".goods-grid", ["ao", "飾りたい品物をえらんで、光ったますをタップすると置けるよ。どこに飾ろうかな？", "smile"]],
     [".ship", ["mio", "置いた家具をタップすると、動かす、向きを変える、しまう、ができる。何度やり直してもいいからね。"]],

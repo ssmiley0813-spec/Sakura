@@ -5,6 +5,7 @@
    コインの数(extra、spent)と今日の1問の回数は、前に合わせたときから増えた分を足す。base がないときは大きいほう。
    state に項目を足したときは、文字や数の一覧なら両方が足され、ほかは「変わったほう」になる。別の合わせ方がいるものだけ、下の special に書く。 */
 const Merge = (() => {
+  const ERRAND = 20; // 「今日の任務」1つのコイン(today.js もこれを使う)
   const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
   // 項目の順番がちがっても、中身が同じなら同じ文字になる
   const text = x => JSON.stringify(x, (_, v) => isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
@@ -41,6 +42,8 @@ const Merge = (() => {
       }
       return o;
     }
+    // 今日の任務の報酬。同じ日の同じ任務を、合わせる前に両方の端末で達成していたら、1回分にもどす
+    const twice = () => { const [m, f] = [mine.errand, far.errand]; if (!base || !m || !f || m.day !== f.day) return 0; const old = base.errand?.day === m.day ? base.errand.got : 0; return [1, 2, 4].filter(k => m.got & f.got & ~old & k).length * ERRAND; };
     const best = (m, f) => { const o = {}; for (const k of keys(f, m)) o[k] = Math.max(num(m?.[k]), num(f?.[k])); return o; };
     const over = s => num(s.xp) - 10 * (s.done?.length || 0); // 任務1つが 10 XP。両方で同じ任務を解いても、2回分にしない
     const out = {}, done = union(far.done, mine.done);
@@ -52,7 +55,8 @@ const Merge = (() => {
       raids: () => best(mine.raids, far.raids), raidDay: () => Math.max(num(mine.raidDay), num(far.raidDay)),
       combo: () => { const [b, m, f] = [base?.combo, mine.combo, far.combo], top = Math.max(num(m?.best), num(f?.best)); return { now: Math.min(top, num(pick(b?.now, m?.now, f?.now))), best: top, wins: count(base ? num(b?.wins) : undefined, m?.wins, f?.wins) }; },
       at: () => { const o = {}; for (const k of keys(far.at, mine.at)) o[k] = pick(base?.at?.[k], mine.at?.[k], far.at?.[k]); return o; },
-      home: () => home(base ? base.home || {} : undefined, mine.home, far.home), dbSeen: () => Math.max(num(mine.dbSeen), num(far.dbSeen)),
+      home: () => { const h = home(base ? base.home || {} : undefined, mine.home, far.home), n = twice(); if (h && n) h.extra = Math.max(0, num(h.extra) - n); return h; },
+      errand: () => daily(mine.errand, far.errand, (x, y) => ({ day: y.day, got: x.got | y.got })), dbSeen: () => Math.max(num(mine.dbSeen), num(far.dbSeen)),
       savedAt: () => Math.max(num(mine.savedAt), num(far.savedAt)), story: () => Math.max(num(mine.story), num(far.story))
     };
     for (const k of keys(far, mine)) { const v = Object.hasOwn(special, k) ? special[k]() : flat(mine[k]) && flat(far[k]) ? union(far[k], mine[k]) : pick(base?.[k], mine[k], far[k]); if (v !== undefined) out[k] = v; }
@@ -70,6 +74,6 @@ const Merge = (() => {
     }
     return out;
   }
-  return { states, carry, same, text };
+  return { states, carry, same, text, ERRAND };
 })();
 if (typeof module !== "undefined") module.exports = Merge;

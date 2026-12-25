@@ -83,6 +83,8 @@ const Save = (() => {
     if (isObj(r.raids)) s.raids = Object.fromEntries(Object.entries(r.raids).filter(([id, v]) => /^(\d|1[0-5])-[1-3]$/.test(id) && [1, 2].includes(v))); else delete s.raids;
     if (isObj(r.combo)) { const best = count(r.combo.best, 99999); s.combo = { now: Math.min(best, count(r.combo.now, 99999)), best, wins: count(r.combo.wins, 99999) }; } else delete s.combo;
     if (Number.isInteger(r.raidDay) && r.raidDay > 0 && r.raidDay < 99999) s.raidDay = r.raidDay; else delete s.raidDay;
+    // 今日の任務(today.js)の、報酬を受け取った印。学習の記録(study.js)は state に入れない
+    if (isObj(r.errand) && Number.isInteger(r.errand.day) && r.errand.day > 0 && r.errand.day < 99999) s.errand = { day: r.errand.day, got: count(r.errand.got, 7) }; else delete s.errand;
     return s;
   }
   const fresh = () => ({ done: [], cleared: [], xp: 0, log: [], scenes: [], guides: [], story: 4 });
@@ -146,7 +148,7 @@ const Save = (() => {
   const sure = async (title, html, label) => await ask(title, html, [["no", "やめる"], ["yes", label, "danger"]]) === "yes";
   const who = s => `<p class="ask-who"><b>${esc(nameOf(s))}</b>　${line(s)}</p>`;
   const lost = n => { const s = look(n); return !s ? true : sure(`データ${n}に上書きしますか？`, `${who(s)}<p>いま入っているこの記録は消えて、もとにもどせません。${Link.note(n)}</p>`, "上書きする"); };
-  const put = (n, s) => (Link.cut(n), store.set(keyOf(n), JSON.stringify({ ...s, savedAt: Date.now() })));
+  const put = (n, s) => (Link.cut(n), s === state ? Study.copy(cur, n) : Study.drop(n), store.set(keyOf(n), JSON.stringify({ ...s, savedAt: Date.now() })));
   const failed = () => showToast("この端末では記録を保存できません");
   function again(n) { const top = view.scrollTop; render(); view.scrollTop = top; view.querySelector(`[data-slot="${n}"]`)?.focus({ preventScroll: true }); }
 
@@ -170,7 +172,7 @@ const Save = (() => {
   /* タイトルのボタン。記録が1つならすぐに始め、いくつもあれば選ぶ画面へ。連携中なら、ほかの端末の続きが届くのを少しだけ待つ */
   let waiting = false;
   async function resume() { if (waiting) return; waiting = true; await Link.ready(); waiting = false; const u = used(); if (u.length > 1) return page(); if (u.length && u[0] !== cur) open(u[0]); start(); }
-  function begin() { const free = SLOTS.find(n => !look(n)); if (!free) { page(); return showToast("空きがありません。はじめからにするデータを選んでください"); } Link.cut(free); open(free, fresh()); start(); }
+  function begin() { const free = SLOTS.find(n => !look(n)); if (!free) { page(); return showToast("空きがありません。はじめからにするデータを選んでください"); } Link.cut(free); Study.drop(free); open(free, fresh()); start(); }
   const page = () => go("save", { from: screen === "save" ? params.from : screen });
   async function act(d) {
     const n = Number(d.slot), s = SLOTS.includes(n) ? look(n) : null;
@@ -179,8 +181,8 @@ const Save = (() => {
     if (d.save === "load") { if (n !== cur) open(n); return start(); }
     if (d.save === "export") return showCode(n);
     if (d.save === "copy") { if (!await lost(n)) return; if (!put(n, state)) return failed(); again(n); return showToast(`データ${n}にセーブしました。いま遊んでいるのはデータ${cur}です`); }
-    if (d.save === "new") { if (s && !await sure(`データ${n}をはじめからにしますか？`, `${who(s)}<p>この記録は消えて、もとにもどせません。コインと秘密基地の品物も消えます。${Link.note(n)}</p>`, "消してはじめから")) return; Link.cut(n); store.del(keyOf(n)); open(n, fresh()); return start(); }
-    if (d.save === "erase") { if (!await sure(`データ${n}を消しますか？`, `${who(s)}<p>この記録は消えて、もとにもどせません。コインと秘密基地の品物も消えます。${Link.note(n)}</p>`, "消す")) return; Link.cut(n); store.del(keyOf(n)); if (n === cur) fill(fresh()); if (params.from !== "title" && n === cur) params.from = "title"; again(n); showToast(`データ${n}を消しました`); }
+    if (d.save === "new") { if (s && !await sure(`データ${n}をはじめからにしますか？`, `${who(s)}<p>この記録は消えて、もとにもどせません。コインと秘密基地の品物も消えます。${Link.note(n)}</p>`, "消してはじめから")) return; Link.cut(n); Study.drop(n); store.del(keyOf(n)); open(n, fresh()); return start(); }
+    if (d.save === "erase") { if (!await sure(`データ${n}を消しますか？`, `${who(s)}<p>この記録は消えて、もとにもどせません。コインと秘密基地の品物も消えます。${Link.note(n)}</p>`, "消す")) return; Link.cut(n); Study.drop(n); store.del(keyOf(n)); if (n === cur) fill(fresh()); if (params.from !== "title" && n === cur) params.from = "title"; again(n); showToast(`データ${n}を消しました`); }
   }
   function click(d) { if (d.save === undefined) return false; act(d); return true; }
   document.addEventListener("change", async e => {
