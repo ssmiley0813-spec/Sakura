@@ -200,3 +200,5 @@ html:has(.scene[open]) { overflow: hidden; }
 @media (max-height: 520px) { .title-copy { padding: 8px; } .title-copy .logo { width: 260px; } .title-copy h1 small { margin-top: 4px; font-size: 26px; } .title-copy p { margin-top: 6px; } .title-copy .btn.big { margin-top: 18px; } }
 /* 任務の一覧の「次はここ！」。立ち絵の腰から上を見せる */
 .mission-row .route-me { flex: none; width: 58px; height: 66px; margin: -8px 0; object-fit: cover; object-position: 50% 0; image-rendering: auto; }
+/* 新しい版の知らせ(update.js) */
+.new-version { position: fixed; z-index: 13; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 16px); padding: 8px 8px 8px 16px; border: 3px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 700; transform: translateX(-50%); } .new-version button { flex: none; min-height: 44px; padding: 0 18px; border: 2px solid var(--line); border-radius: 8px; background: var(--gold); color: #33284a; font-weight: 800; }

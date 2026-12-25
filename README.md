@@ -54,6 +54,7 @@ PCとスマホの連携(link.js)は、Firebase の Firestore を保存場所に�
 - boss.js / boss.css: 各町のボス戦(ナゼナシの手下)。町の任務を全部解決すると始まる。式で決まる場面で手を決めて攻撃し、「作戦を立てる」で問題を解くと、いちばん効く手(会心の一撃)がわかる。最後に単元ごとの理解度を ◎○△ で見せる。記録は state の bosses と bossMarks
 - bosses.js: 16体の名前、色、セリフと、絵の名前(art。assets の boss-番号 と boss-番号-face。null にすると黒い影)。絵の入れ方は先頭の説明。9つの町には、手下のくせをうつされた町の人も出る(絵は mobs.js の GUEST、assets の mob-名前)
 - boss-1.js(町0〜7) / boss-2.js(町8〜15): ボス戦の場面と作戦の問題。1つの町に3種類。数字は毎回変わる
+- update.js: 公開サイトの版(?v=)が新しくなると知らせる。?v= は index.html の全ファイルと scenes.js で、いっしょに変える
 - test/boss.test.js: 全部の手を試して、いちばん効く手が1つだけか調べる(node) / test/boss_check.py: 別の計算で確かめる / test/play-boss.js: ブラウザで最後まで戦う
 - today.js / today.css: 今日の任務。秘密基地で、リツ=復習、シン=苦手克服、タンタ=チャレンジの依頼を毎日3つ(ぜんぶで5問)出す。問題は study.js の記録から選び、再襲来の作り方(raid-*.js)で数字を変える。報酬を受け取った印だけが state.errand
 - test/study.test.js: 学習の記録と報酬の合わせ方 / test/play-today.js: 選び方を1500通りの記録で調べ、3つの依頼をブラウザで最後まで解く
