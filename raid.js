@@ -39,13 +39,14 @@ const Raid = (() => {
   const fig = () => document.querySelector(".scene .scene-fig");
   const redraw = (b, cls) => { const bar = fig()?.querySelector(".raid-bar"); if (!bar) return; bar.outerHTML = strip(b); if (cls) fig().querySelector(".raid-nazo").classList.add(cls); };
   function fit(el) { el.style.fontSize = ""; for (let k = 16; k > 6 && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1); ) el.style.fontSize = `${--k}px`; }
+  // b は対決の様子。null なら帯を出さない(今日の任務 today.js)
   function show(b, p) {
     const box = document.querySelector(".scene"), el = box.querySelector(".scene-fig"), ls = lines(p); document.querySelector(".scene .work-kept")?.remove();
     el.hidden = false; el.className = "scene-fig chalk raid-board"; box.classList.add("has-fig", "raid");
-    el.innerHTML = `${strip(b)}<div class="raid-body"><div class="chalk-main${ls.every(wide) ? " words" : ""}">${ls.map(row).join("")}</div><div class="chalk-why"></div></div>`; fit(el);
+    el.innerHTML = `${b ? strip(b) : ""}<div class="raid-body"><div class="chalk-main${ls.every(wide) ? " words" : ""}">${ls.map(row).join("")}</div><div class="chalk-why"></div></div>`; fit(el);
   }
   // 正解したとき: 答えを書き足して、ナゼナシの元気を1つ減らす
-  function strike(b, p) { b.hit++; redraw(b, "hit"); const el = fig(); el.querySelector(".chalk-why").innerHTML = row(p.pre ? `${p.pre}${p.ans}` : p.ans); fit(el);
+  function strike(b, p) { if (b) { b.hit++; redraw(b, "hit"); } const el = fig(); el.querySelector(".chalk-why").innerHTML = row(p.pre ? `${p.pre}${p.ans}` : p.ans); fit(el);
     const body = el.querySelector(".raid-body"), size = parseFloat(el.style.fontSize || 16); if (size < 13) { body.classList.add("side"); fit(el); if (parseFloat(el.style.fontSize || 16) <= size) { body.classList.remove("side"); fit(el); } } // 下に書くと字が小さくなるときは、横に書く
     return wait(350); }
 
@@ -65,7 +66,7 @@ const Raid = (() => {
     const ask = i => { const p = ps[i], P = problem(p); return [
       { head: `再襲来 ${i + 1}/${L.n}｜${chapters[ci].lessons[p.key.split("-")[1]][0]}` },
       { mark: "board", do: fx => { fx.study = true; slip = false; cur = p; run.key = p.key; show(b, p); } },
-      { work: Drill.work(P, run, { to: () => strike(b, p) }, () => { count(c => { if (!slip) c.now++; }); }) },
+      { work: Drill.work(P, run, { to: () => strike(b, p) }, () => { count(c => { if (!slip) c.now++; }); }, `r:${p.key}#${p.no}`) },
       { more: () => over ? [] : i + 1 < L.n ? ask(i + 1) : end() }]; };
     function end() {
       const k = `${ci}-${lv}`, had = rank(ci, lv), got = run.miss ? 1 : 2; let coin = 0;

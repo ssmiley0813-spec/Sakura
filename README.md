@@ -50,6 +50,9 @@ PCとスマホの連携(link.js)は、Firebase の Firestore を保存場所に�
 - raid.js / raid.css: ナゼナシ再襲来。任務を全部解決した町で、数字が毎回変わる問題を解いてナゼナシを追いはらう。記録は state の raids、combo、raidDay
 - raid-1.js(部品と数学Ⅰ) / raid-2.js(数学AとⅡ) / raid-b.js(数学B): 再襲来の問題の作り方。1任務に2〜3種類。答え、まちがいの選択肢と理由、解説も数字から作る
 - test/raid.test.js: 再襲来の問題をたくさん作って形と判定を調べる(node) / test/raid_check.py: 別の計算で答えを確かめる / test/play-raid.js: ブラウザで最後まで対決する / test/raid-board.js: 黒板のはみ出しを全種類で調べる
+- study.js: 学習の記録(問題ごとの初回の正誤、解いた回数、ヒント、最後に解いた日)。端末の中の orbit-math-study だけに保存し、state には入れない(state に入れると、連携と引き継ぎコードで外へ出る)
+- today.js / today.css: 今日の任務。秘密基地で、リツ=復習、シン=苦手克服、タンタ=チャレンジの依頼を毎日3つ(ぜんぶで5問)出す。問題は study.js の記録から選び、再襲来の作り方(raid-*.js)で数字を変える。報酬を受け取った印だけが state.errand
+- test/study.test.js: 学習の記録と報酬の合わせ方 / test/play-today.js: 選び方を1500通りの記録で調べ、3つの依頼をブラウザで最後まで解く
 - lessons.js: 5章・25ステージと、準備の1問目
 - quiz.js: 準備の2・3問目
 - planets.js: 町、25の任務の依頼、その数学が必要な理由、本番の問題

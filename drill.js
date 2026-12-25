@@ -37,11 +37,12 @@ const Drill = (() => {
   const chunks = t => t.split(/(?<=\][^[]*、)/);
 
   /* ui = { box, slot, text, live, fx }  done(会話)を呼ぶと、会話にもどる。
-     run = 任務のあいだ持ちまわる記録 { key, miss: まちがえた数, eased: 1歩ずつに切りかえた数 }
+     run = 任務のあいだ持ちまわる記録 { key, miss: まちがえた数, eased: 1歩ずつに切りかえた数 }。from=はじめの段階、who=解説する人(今日の任務 today.js)
+     id = 学習の記録(study.js)に残す、問題の番号
      再襲来(raid.js)では、level=変えられない段階、onMiss=まちがえたときの処理(会話を返すと、そこで問題をやめる)も入る */
-  function work(P, run, board, last) {
+  function work(P, run, board, last, id) {
     return (ui, done) => {
-      let use = run.level || mode(), at = 0, miss = 0, log = [], list, s, val, slots, cur, dead = false;
+      let use = run.level || run.from || mode(), at = 0, miss = 0, log = [], list, s, val, slots, cur, dead = false; const rec = Study.open(id);
       const { slot, box } = ui, q = x => slot.querySelector(x), alive = () => slot.isConnected && !dead;
       ui.text.innerHTML = T(P.q); slot.className = "scene-choice work"; box.dataset.lesson = run.key;
       slot.innerHTML = `${exOf(P)}<ol class="work-log" aria-label="ここまでに解いたところ"></ol><div class="work-now"></div><div class="work-note" role="status" hidden></div><div class="work-tools"><button type="button" class="mode-btn" data-tool="mode" aria-expanded="false"></button><button type="button" class="hint-btn" data-hint="${run.key}"${P.card ? ` data-card="${P.card}"` : ""}>公式ヒント</button><div class="mode-row" hidden>${MODES.map(m => `<button type="button" class="mode m${m.id}" data-use="${m.id}"><b>${m.name}</b><small>${m.short}</small></button>`).join("")}</div></div>`;
@@ -50,7 +51,7 @@ const Drill = (() => {
       // 解き終わった手を、問いと答えの組で残す。答えと同じ途中の式は、くり返さない
       function record() {
         const bare = t => t.replace(/[\s$]/g, ""), text = s.pick ? s.pick[0] : s.fill ? s.fill : `$${s.pre || ""}${s.parts ? Judge.joined(s, val) : val}$`, a = bare(text.replace(/\[([^\]]*)\]/g, "$1")), l = bare(s.line || "");
-        const answer = s.fill ? filled(i => `<b class="mine">${F(slots[i].v)}</b>`) : s.pick || !s.pre ? T(text) : F(s.pre) + F(s.parts ? Judge.joined(s, val) : val);
+        const answer = s.fill ? filled(i => `<b class="mine">${F(slots[i].v)}</b>`) : s.pick ? T(text) : (s.pre ? F(s.pre) : "") + F(s.parts ? Judge.joined(s, val) : val);
         const rows = [...(l && l.includes(a) ? [] : [answer]), ...(l && (l.includes(a) || !a.includes(l)) ? [T(s.line)] : [])];
         log.push(`<li><span class="log-ask">${T(s.ask || "")}</span>${rows.map(x => `<span class="log-ans">${x}</span>`).join("")}</li>`); drawLog();
       }
@@ -83,7 +84,7 @@ const Drill = (() => {
       }
       const near = P.ex && (!P.ex.includes("、") || P.kind === "ineq"); // もとの式が画面にあるときだけ、「もとの式は…」の確かめ方を見せる
       function wrong(msg, form) {
-        Sound.se("ng"); if (!form) { miss++; run.miss++; const out = run.onMiss?.(P); if (out) { dead = true; return done(out); } }
+        Sound.se("ng"); if (!form) { miss++; run.miss++; rec.miss(); const out = run.onMiss?.(P); if (out) { dead = true; return done(out); } }
         const help = use > 1 && miss > 1 && run.level !== 3 && list !== P.steps && P.steps !== P.build ? `<div class="work-help"><p>ここは、つまずきやすいところだよ。${run.level ? "この問題は、答えを選ぶ形にする？" : "いっしょに1歩ずつ解いてみる？"}</p><button type="button" data-tool="ease">${run.level ? "答えを選ぶ形にする" : "この問題は1歩ずつ解く"}</button>${run.eased && !run.level ? `<button type="button" data-tool="stay">このあとも、ずっと1歩ずつにする</button>` : ""}<button type="button" data-tool="close">このまま続ける</button></div>` : "";
         note(`<p><b>${form ? "値は合っているよ！ あとは書き方だけ。" : pickOne(TRY)}</b> ${T(msg || s.tip || P.tip || "式をもう一度見直してみよう。「公式ヒント」も使えるよ。")}</p>${help}`, form ? "form" : "ng");
       }
@@ -92,8 +93,8 @@ const Drill = (() => {
         const moving = board.to(end ? 9 : s.go || 0); const yes = pickOne(YES);
         if (!end) { note(""); q(".work-log li:last-child .log-ask").insertAdjacentHTML("afterend", `<em>${yes}</em>`); return step(); } // 次の手へ進むときは、残した手の横でほめる
         note(`<p><b>${yes}</b></p>`, "ok");
-        dead = true; q(".work-now").innerHTML = ""; q(".work-tools").hidden = true; ui.live.textContent = "正解。"; if (last) last(use);
-        const word = `正解！ ${Judge.text(P.why)}`; Promise.race([Promise.all([moving, wait(500)]), wait(5200)]).then(() => { if (!slot.isConnected) return; const kept = `<div class="work-kept"><p>${T(P.q)}</p>${exOf(P)}<ol class="work-log" aria-label="解いたところ">${log.join("")}</ol></div>`; done([["mio", word, "smile"]]); slot.insertAdjacentHTML("afterend", kept); }); // 解説を読むあいだも、問題と解いたところを残す
+        dead = true; q(".work-now").innerHTML = ""; q(".work-tools").hidden = true; ui.live.textContent = "正解。"; const alone = rec.done(); if (last) last(use, alone);
+        const word = `正解！ ${Judge.text(P.why)}`; Promise.race([Promise.all([moving, wait(500)]), wait(5200)]).then(() => { if (!slot.isConnected) return; const kept = `<div class="work-kept"><p>${T(P.q)}</p>${exOf(P)}<ol class="work-log" aria-label="解いたところ">${log.join("")}</ol></div>`; done([[run.who || "mio", word, "smile"]]); slot.insertAdjacentHTML("afterend", kept); }); // 解説を読むあいだも、問題と解いたところを残す
       }
       function answer() {
         if (dead || s.pick) return;
@@ -134,7 +135,7 @@ const Drill = (() => {
         if (d.go !== undefined) { if (s.fill && slots.some((x, i) => i > cur && !x.v) && slots[cur].v) { cur = slots.findIndex((x, i) => i > cur && !x.v); return draw(); } return answer(); }
         if (d.tool === "mode") { const r = q(".mode-row"); r.hidden = !r.hidden; b.setAttribute("aria-expanded", !r.hidden); if (!r.hidden) r.scrollIntoView({ block: "nearest" }); return; }
         if (d.use) { q(".mode-row").hidden = true; q(".mode-btn").setAttribute("aria-expanded", false); set(Number(d.use)); return begin(mode()); }
-        if (d.tool === "ease" || d.tool === "stay") { run.eased++; if (d.tool === "stay") set(1); return begin(1); }
+        if (d.tool === "ease" || d.tool === "stay") { run.eased++; rec.help(); if (d.tool === "stay") set(1); return begin(1); }
         if (d.tool === "close") return note("");
       };
       // パソコンのキーボードでも入力できる
@@ -157,14 +158,14 @@ const Drill = (() => {
     const key = `${ci}-${li}`, D = DRILLS[key], m = PLANETS[ci].missions[li], l = chapters[ci].lessons[li], run = { key, miss: 0, eased: 0, used: 3 }, tell = x => x && [x[0], Judge.text(x[1]), ...x.slice(2)];
     const clear = () => { const kept = document.querySelector(".scene .work-kept"); if (kept) kept.remove(); };
     const board = {}, put = fig => ({ mark: "board", do: fx => { fx.study = true; const box = document.querySelector(".scene"), el = box.querySelector(".scene-fig"); el.hidden = false; box.classList.add("has-fig"); clear(); Object.assign(board, Boards.mount(el, fig)); } });
-    const one = (P, head, last) => [{ head }, put(P.fig), ...(P.talk ? [tell(P.talk)] : []), { work: work(P, run, { to: k => board.to(k) }, use => { run.used = Math.min(run.used, use); if (last) last(); }) }];
+    const one = (P, head, last, no = "r") => [{ head }, put(P.fig), ...(P.talk ? [tell(P.talk)] : []), { work: work(P, run, { to: k => board.to(k) }, use => { run.used = Math.min(run.used, use); if (last) last(); }, `d:${key}:${no}`) }];
     const demo = [{ head: `例題｜${l[0]}` }, put(D.demo.fig), ["n", Judge.text(D.demo.q)], ...D.demo.talk.flatMap(x => typeof x[0] === "number" ? [{ mark: "move", do: () => board.to(x[0]) }, tell(x.slice(1))] : [tell(x)])];
     const finish = () => { onSolve(); const best = state.modes?.[key] || 0; if (run.used > best) { state.modes = { ...state.modes, [key]: run.used }; save(); } };
     const start = [["例題を見てから始める", demo], ["すぐに練習を始める", []], ...(isDone(ci, li) ? [["本番だけ解く", [], "real"]] : [])];
     return { title: `依頼${li + 1}｜${m.place}`, quit: "町にもどる", drill: true, hint: key, steps: [{ bg: `job${key}`, lines: [
       ...(isDone(ci, li) ? [["mio", `「${m.place}」は、もう解決ずみだよ。復習する？`, "smile"]] : [...m.talk, ["n", m.why], ["mio", "本番の前に、必要な計算を練習しよう。はじめに、例題を見ておく？"]]),
       { choice: start },
-      ...D.set.flatMap((P, n) => one(P, `練習 ${n + 1}/${D.set.length}｜${l[0]}`)),
+      ...D.set.flatMap((P, n) => one(P, `練習 ${n + 1}/${D.set.length}｜${l[0]}`, null, n)),
       { mark: "real", do: () => {} }, ...one(D.real, `本番｜${m.place}`, finish),
       { head: `解決｜${m.place}`, fig: null, do: fx => { clear(); fx.study = false; fx.step = 4; fx.at = performance.now(); Sound.se("solve"); } }, m.after,
       { more: () => !run.miss && !run.eased && run.used < 3 ? [["mio", `まちがいなしだったね。次は「${MODES[run.used].name}」でも解けそうだよ。気が向いたら、ためしてみて。`, "smile"]] : [] }

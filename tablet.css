@@ -7,7 +7,7 @@
 .btn, .shop-top .btn, .slot .row .btn, .seeds .btn, .guest-list .btn, .editing + .win .row .btn, .guide-list .btn, .care-row .btn, .lab-link .btn, .lab-room header .btn, .to-map, .done-edit { min-height: 44px; font-size: 15px; } .btn.wide { min-height: 52px; font-size: 17px; }
 .course-chip { min-height: 44px; padding: 0 14px; font-size: 16px; } .course-chip i { font-size: 13px; } .now .resume { min-height: 44px; padding: 4px 20px; font-size: 16px; } .roadmap .now { font-size: 15px; } .road-name { font-size: 15px; } .road-unit, .road-count { font-size: 13px; }
 .room-tabs button, .shop-tabs button, .fx-tabs button, .lab-tabs button { min-height: 46px; font-size: 16px; }
-input[type="range"] { height: 44px; margin: 0; } summary { min-height: 44px; } .how summary { display: flex; align-items: center; }
+input[type="range"] { height: 44px; margin: 0; } summary, .today .how summary { min-height: 44px; } .how summary { display: flex; align-items: center; }
 
 /* 下のメニュー: 絵と名前。画面のはしまで使う */
 .tabs { gap: 0; padding: 0 8px env(safe-area-inset-bottom); border-top: 3px solid var(--line); background: var(--paper); }
@@ -23,7 +23,7 @@ input[type="range"] { height: 44px; margin: 0; } summary { min-height: 44px; } .
 .mission-row { min-height: 76px; padding: 12px 14px; } .mission-row b { font-size: 18px; } .mission-row small, .mission-row em { font-size: 14px; line-height: 1.6; } .mode { min-height: 60px; } .mode b { font-size: 17px; } .mode small, .lv-guide, .raid-list li, .raid-log dt, .raid-card h3 em, .raid-card .btn small { font-size: 13px; }
 .map-pin span { font-size: 15px; } .lot-pin span { font-size: 18px; line-height: 26px; min-width: 32px; } .cockpit span { font-size: 16px; } .chat b { font-size: 13px; } .chat p { font-size: 16px; }
 .goods-grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); } .goods b, .goods small, .pots small, .snack small, .seeds small, .seeds p, .shelf small, .rare, .guest-list small, .room-tabs em { font-size: 13px; } .shelf h3 { font-size: 17px; } .shelf p { font-size: 15px; } .shelf .btn { font-size: 16px; }
-.course-units li { font-size: 16px; } .course-units small, .crew small, .slot-who small, .story-note i, .story-list em, .race small { font-size: 13px; } .scene-card { font-size: 14px; } .unit-list li { font-size: 15px; } .emote, .talk-face .emote { font-size: 14px; }
+.course-units li { font-size: 16px; } .course-units small, .crew small, .slot-who small, .story-note i, .story-list em, .race small { font-size: 13px; } .today-what small { font-size: 13px; } .scene-card { font-size: 14px; } .unit-list li { font-size: 15px; } .emote, .talk-face .emote { font-size: 14px; }
 .lab-card small { font-size: 14px; } .lab-card em, .lab-read dt, .lab-note, .versus p, .rmeter { font-size: 13px; } .lab-room header p, .lab-slide span, .lab-input span { font-size: 15px; } .lab-q { font-size: 18px; } .lab-formula { font-size: 22px; } .lab-input input { min-height: 48px; font-size: 18px; } .lab-btns .btn { min-height: 48px; font-size: 16px; }
 .db-card b { font-size: 16px; } .db-card small, .db-src h2, .db-src li { font-size: 14px; } .db-page .win-body > p { font-size: 17px; } .db-src a { display: inline-block; padding: 8px 0; }
 .fx { width: min(760px, calc(100vw - 32px)); } .fx-body { padding: 16px; } .fx-card summary b { font-size: 18px; } .fx-card summary small, .fx-main small, .fx-head p, .fx-sub { font-size: 14px; } .fx-card summary::after, .fx-row > b { font-size: 13px; } .fx-in p { font-size: 17px; } .fx-main p { font-size: 20px; } .fx-fig { width: min(100%, 420px); }

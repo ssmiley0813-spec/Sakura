@@ -124,7 +124,7 @@ const Sound = (() => {
   function scene(bg) {
     if (!bg) over = null; else {
       const at = bg.match(/^(arrive|land|job)(\d+)/);
-      over = at ? [planetTune(at[2]), at[1] === "job"] : /^(drift|wake|hill|hillStar|nazo|core|signal|raid\d+)$/.test(bg) ? ["tense"] : bg === "cabin" ? ["home", true] : /^(bridgeOn|clear)$/.test(bg) ? ["title"] : [{ engineOn: "planet0", towerOn: "planet1", curveOld: "planet2", curveNew: "planet2", triangle: "planet3", scatter: "planet4" }[bg] || "map"];
+      over = at ? [planetTune(at[2]), at[1] === "job"] : /^(drift|wake|hill|hillStar|nazo|core|signal|raid\d+)$/.test(bg) ? ["tense"] : bg === "cabin" || bg === "base" ? ["home", true] : /^(bridgeOn|clear)$/.test(bg) ? ["title"] : [{ engineOn: "planet0", towerOn: "planet1", curveOld: "planet2", curveNew: "planet2", triangle: "planet3", scatter: "planet4" }[bg] || "map"];
     }
     sync();
   }

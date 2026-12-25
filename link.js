@@ -161,7 +161,7 @@ const Link = (() => {
       n = Number(await Save.ask("どのデータで遊びますか？", `${Save.who(theirs)}<p>この記録を入れる場所を選んでください。</p><p>「合わせる」は、解決した任務や品物を両方とも残します。名前や家具の場所は、あとでセーブしたほうになります。あとから2つには分けられません。</p>`, [...open.map(k => { const s = Save.look(k); return [k, s ? `データ${k}と合わせる<small>${esc(s.player ? cleanName(s.player.name) : "名前はまだない")} の記録</small>` : `データ${k}<small>空き</small>`, s ? "sub" : ""]; }), ["0", "やめる"]]));
     }
     if (!n) return;
-    if (!Save.look(n)) { Save.store.del(`orbit-math-state${n === 1 ? "" : "-" + n}`); Save.open(n, Save.fresh()); } else if (n !== Save.now()) Save.open(n);
+    if (!Save.look(n)) { Save.store.del(`orbit-math-state${n === 1 ? "" : "-" + n}`); Study.drop(n); Save.open(n, Save.fresh()); } else if (n !== Save.now()) Save.open(n);
     keep(n, { pass, tag: newTag(), base: null, sent: [] }); await sync(n); redraw(); Sound.se("put");
     showToast(notes[n]?.kind ? TELL[notes[n].kind] : `データ${n}を連携しました`);
   }
