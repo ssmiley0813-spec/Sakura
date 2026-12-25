@@ -11,6 +11,8 @@
 /* パソコンでは、答えのボタンまで1画面に入るよう、上の絵の高さを画面の高さから決める */
 @media (min-width: 701px) {
   .drill .scene-frame { width: min(860px, 100%); } .drill .scene-stage { height: clamp(176px, calc(100dvh - 520px), 440px); } .drill .scene-stage canvas { height: 100%; object-fit: fill; }
+  /* 会話のあいだは、町の絵の縦横の比を変えない(引きのばすのは、問題中の黒板だけ)。問題のパネルがないので、絵を高くする */
+  .drill:not(.has-fig) .scene-stage canvas { object-fit: cover; } .drill:not(.has-fig):not(:has(.scene-choice.work)) .scene-stage { height: clamp(176px, calc(100dvh - 336px), 484px); }
   .drill .scene-fig { left: 50%; top: 5%; width: auto; height: 78%; aspect-ratio: 2; transform: translateX(-50%); }
   .drill .keys.few { grid-template-columns: repeat(12, 1fr); } .drill .scene-box.asking { padding: 10px 22px 12px; }
 }
